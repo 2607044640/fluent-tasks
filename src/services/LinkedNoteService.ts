@@ -28,21 +28,24 @@ export class LinkedNoteService {
         return false;
     }
 
+    private static readonly META_TAG_REGEX = /^#?[^_\s]+_[^_\s]+_[^_\s]+_([A-Za-z0-9]+)$/;
+    private static readonly LEGACY_FOUR_PART_FILENAME_REGEX = /^[^_]+_[^_]+_[^_]+_([A-Za-z0-9]+)$/;
+
     /**
-     * Sanitize task title into a safe Windows / Obsidian filename
-     * Strips <br>, HTML tags, \r, \n and illegal characters / \\ : * ? " < > |
+     * Sanitize task title into a safe Windows / Obsidian filename segment (no newlines, no illegal wikilink/OS chars).
      */
     static sanitizeNoteTitle(title: string): string {
-        if (!title) return "Untitled Note";
+        if (!title) return "Untitled";
         const cleaned = title
             .replace(/<br\s*\/?>/gi, " ")
             .replace(/<[^>]+>/g, " ")
             .replace(/[\r\n]+/g, " ")
-            .replace(/[\\/:*?"<>|]/g, " ")
+            .replace(/[\\/:*?"<>|#^[\]\x00-\x1f]/g, " ")
             .replace(/\s+/g, " ")
-            .replace(/^[\s.-]+|[\s.-]+$/g, "")
+            .replace(/^[\s._-]+|[\s._-]+$/g, "")
             .trim();
-        return cleaned.slice(0, 100) || "Untitled Note";
+        const sliced = cleaned.slice(0, 80).replace(/[\s._-]+$/g, "").trim();
+        return sliced || "Untitled";
     }
 
     /**
@@ -92,10 +95,10 @@ export class LinkedNoteService {
     }
 
     /**
-     * Note basename: <first 5 title chars>_<List>_<Group>_<taskId>
-     * e.g. my1ni_note_daily_oigj31o  (title "my1\nniceday", list note, group daily)
+     * Build frontmatter tag identifier: <first 5 title chars>_<List>_<Group>_<taskId>
+     * e.g. googl_编程_ABS_l0qztr
      */
-    static buildNoteBasename(title: string, listName: string, groupName: string, taskId: string): string {
+    static buildNoteMetaTag(title: string, listName: string, groupName: string, taskId: string): string {
         const prefix = this.noteTitlePrefix(title);
         const list = this.sanitizeFilenameSegment(listName);
         const group = this.sanitizeFilenameSegment(groupName || "ungrouped");
@@ -104,42 +107,151 @@ export class LinkedNoteService {
     }
 
     /**
+     * Note basename: <List>_<SanitizedTitle>
+     * e.g. 编程_googlexxxx
+     */
+    static buildNoteBasename(title: string, listName: string, _groupName = "ungrouped", _taskId = ""): string {
+        const list = this.sanitizeFilenameSegment(listName);
+        const cleanTitle = this.sanitizeNoteTitle(title);
+        return `${list}_${cleanTitle}`;
+    }
+
+    /**
      * Determine standard note path for a task:
-     * TodoData/<List>/<title5>_<List>_<Group>_<taskId>.md
+     * TodoData/<List>/<List>_<SanitizedTitle>.md (disambiguated with __<taskId> if another task owns that exact filename)
      */
     static getStandardNotePath(
         categoryFilepath: string,
         taskId: string,
         title = "",
-        groupName = "ungrouped"
+        groupName = "ungrouped",
+        app?: App,
+        currentFilePath?: string
     ): string {
         const categoryName = this.getCategoryName(categoryFilepath);
         const targetFolder = `${DATA_FOLDER}/${categoryName}`;
         const basename = this.buildNoteBasename(title, categoryName, groupName, taskId);
-        return `${targetFolder}/${basename}.md`;
+        const candidatePath = `${targetFolder}/${basename}.md`;
+
+        if (app && taskId) {
+            const existing = app.vault.getAbstractFileByPath(candidatePath);
+            if (existing instanceof TFile && existing.path !== currentFilePath) {
+                const ownerId = this.extractTaskIdFromFile(app, existing);
+                if (ownerId && ownerId !== taskId) {
+                    const idSeg = this.sanitizeFilenameSegment(taskId);
+                    return `${targetFolder}/${basename}__${idSeg}.md`;
+                }
+            }
+        }
+        return candidatePath;
+    }
+
+    /** Extract taskId from a <title5>_<List>_<Group>_<taskId> tag token. */
+    static extractTaskIdFromTag(rawTag: unknown): string | null {
+        if (typeof rawTag !== "string") return null;
+        const clean = rawTag.trim();
+        const m = clean.match(this.META_TAG_REGEX);
+        return m ? m[1] : null;
+    }
+
+    /** Extract taskId from frontmatter object (checking `tags`, `tag`, and legacy `taskId`). */
+    static extractTaskIdFromFrontmatterObj(fm?: Record<string, any> | null): string | null {
+        if (!fm || typeof fm !== "object") return null;
+        if (typeof fm.taskId === "string" && fm.taskId.trim()) {
+            return fm.taskId.trim();
+        }
+        const rawTags = fm.tags ?? fm.tag;
+        if (Array.isArray(rawTags)) {
+            for (const item of rawTags) {
+                const id = this.extractTaskIdFromTag(item);
+                if (id) return id;
+            }
+        } else if (typeof rawTags === "string") {
+            const parts = rawTags.split(/[\s,]+/);
+            for (const part of parts) {
+                const id = this.extractTaskIdFromTag(part);
+                if (id) return id;
+            }
+        }
+        return null;
+    }
+
+    /** Extract taskId from raw markdown frontmatter block when metadataCache is not yet populated. */
+    static extractTaskIdFromRawFrontmatter(content: string): string | null {
+        if (!content) return null;
+        const fmMatch = content.slice(0, 1200).match(/^---\r?\n([\s\S]*?)\r?\n---/);
+        if (!fmMatch) return null;
+        const block = fmMatch[1];
+        const legacyMatch = block.match(/^\s*taskId:\s*["']?([^"'\r\n]+)["']?/m);
+        if (legacyMatch && legacyMatch[1].trim()) {
+            return legacyMatch[1].trim();
+        }
+        const tokens = block.split(/[\s,\-[\]"']+/);
+        for (const tok of tokens) {
+            const id = this.extractTaskIdFromTag(tok);
+            if (id) return id;
+        }
+        return null;
     }
 
     /**
-     * Extract task ID from a note filename.
-     * Current names end in _<taskId>; legacy names end in " <taskId>".
+     * Extract task ID from a note filename when it uses collision suffix `__<taskId>`,
+     * legacy 4-part `<title5>_<List>_<Group>_<taskId>`, or legacy `<List> <taskId>`.
      */
     static extractTaskIdFromFilename(basename: string): string | null {
         const clean = basename.replace(/\.md$/, "").trim();
-        const lastUnderscore = clean.lastIndexOf("_");
-        if (lastUnderscore !== -1 && lastUnderscore < clean.length - 1) {
-            const candidate = clean.slice(lastUnderscore + 1).trim();
-            if (candidate && !candidate.includes(" ")) return candidate;
+        const doubleUnderscore = clean.lastIndexOf("__");
+        if (doubleUnderscore !== -1 && doubleUnderscore < clean.length - 2) {
+            const candidate = clean.slice(doubleUnderscore + 2).trim();
+            if (/^[A-Za-z0-9]+$/.test(candidate)) return candidate;
         }
-        const lastSpace = clean.lastIndexOf(" ");
-        if (lastSpace === -1) return null;
-        const legacy = clean.slice(lastSpace + 1).trim();
-        return legacy || null;
+        const fourPart = clean.match(this.LEGACY_FOUR_PART_FILENAME_REGEX);
+        if (fourPart) return fourPart[1];
+
+        if (!clean.includes("_")) {
+            const lastSpace = clean.lastIndexOf(" ");
+            if (lastSpace !== -1) {
+                const legacy = clean.slice(lastSpace + 1).trim();
+                if (/^[A-Za-z0-9]+$/.test(legacy)) return legacy;
+            }
+        }
+        return null;
     }
 
-    /** True when a basename ends with the task id, current `_id` or legacy ` id`. */
+    /** True when a basename explicitly encodes the given taskId (legacy `_id`, collision `__id`, or legacy ` id`). */
     static filenameHasTaskId(basename: string, taskId: string): boolean {
         if (!basename || !taskId) return false;
-        return basename.endsWith(`_${taskId}`) || basename.endsWith(` ${taskId}`);
+        const clean = basename.replace(/\.md$/, "").trim();
+        if (clean.endsWith(`__${taskId}`)) return true;
+        if (this.LEGACY_FOUR_PART_FILENAME_REGEX.test(clean) && clean.endsWith(`_${taskId}`)) return true;
+        if (!clean.includes("_") && clean.endsWith(` ${taskId}`)) return true;
+        return false;
+    }
+
+    /** Extract taskId from a TFile via metadataCache frontmatter tags/taskId or legacy filename. */
+    static extractTaskIdFromFile(app: App, file: TFile): string | null {
+        const cache = app.metadataCache?.getFileCache(file);
+        const fromFm = this.extractTaskIdFromFrontmatterObj(cache?.frontmatter);
+        if (fromFm) return fromFm;
+        return this.extractTaskIdFromFilename(file.basename);
+    }
+
+    /** Async taskId extraction falling back to raw frontmatter read when metadataCache is stale. */
+    static async extractTaskIdFromFileAsync(app: App, file: TFile): Promise<string | null> {
+        const syncId = this.extractTaskIdFromFile(app, file);
+        if (syncId) return syncId;
+        try {
+            const raw = await app.vault.read(file);
+            return this.extractTaskIdFromRawFrontmatter(raw);
+        } catch {
+            return null;
+        }
+    }
+
+    /** True if file is bound to taskId via frontmatter tag, frontmatter taskId, or legacy filename. */
+    static fileMatchesTaskId(app: App, file: TFile, taskId: string): boolean {
+        if (!file || !taskId) return false;
+        return this.extractTaskIdFromFile(app, file) === taskId || this.filenameHasTaskId(file.basename, taskId);
     }
 
     /**
