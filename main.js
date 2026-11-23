@@ -2708,14 +2708,14 @@ var LinkedNoteService = class {
     return false;
   }
   /**
-   * Sanitize task title into a safe Windows / Obsidian filename
-   * Strips <br>, HTML tags, \r, \n and illegal characters / \\ : * ? " < > |
+   * Sanitize task title into a safe Windows / Obsidian filename segment (no newlines, no illegal wikilink/OS chars).
    */
   static sanitizeNoteTitle(title) {
     if (!title)
-      return "Untitled Note";
-    const cleaned = title.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ").replace(/[\r\n]+/g, " ").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").replace(/^[\s.-]+|[\s.-]+$/g, "").trim();
-    return cleaned.slice(0, 100) || "Untitled Note";
+      return "Untitled";
+    const cleaned = title.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ").replace(/[\r\n\t]+/g, " ").replace(/[\\/:*?"<>|#^[\]]/g, " ").replace(/\s+/g, " ").replace(/^[\s._-]+|[\s._-]+$/g, "").trim();
+    const sliced = cleaned.slice(0, 80).replace(/[\s._-]+$/g, "").trim();
+    return sliced || "Untitled";
   }
   /**
    * First 5 filename-safe characters of a task title.
@@ -2755,10 +2755,10 @@ var LinkedNoteService = class {
     return `${DATA_FOLDER}/${listName}`;
   }
   /**
-   * Note basename: <first 5 title chars>_<List>_<Group>_<taskId>
-   * e.g. my1ni_note_daily_oigj31o  (title "my1\nniceday", list note, group daily)
+   * Build frontmatter tag identifier: <first 5 title chars>_<List>_<Group>_<taskId>
+   * e.g. googl_编程_ABS_l0qztr
    */
-  static buildNoteBasename(title, listName, groupName, taskId) {
+  static buildNoteMetaTag(title, listName, groupName, taskId) {
     const prefix = this.noteTitlePrefix(title);
     const list = this.sanitizeFilenameSegment(listName);
     const group = this.sanitizeFilenameSegment(groupName || "ungrouped");
@@ -2766,38 +2766,152 @@ var LinkedNoteService = class {
     return `${prefix}_${list}_${group}_${id}`;
   }
   /**
-   * Determine standard note path for a task:
-   * TodoData/<List>/<title5>_<List>_<Group>_<taskId>.md
+   * Note basename: <List>_<SanitizedTitle>
+   * e.g. 编程_googlexxxx
    */
-  static getStandardNotePath(categoryFilepath, taskId, title = "", groupName = "ungrouped") {
+  static buildNoteBasename(title, listName, _groupName = "ungrouped", _taskId = "") {
+    const list = this.sanitizeFilenameSegment(listName);
+    const cleanTitle = this.sanitizeNoteTitle(title);
+    return `${list}_${cleanTitle}`;
+  }
+  /**
+   * Determine standard note path for a task:
+   * TodoData/<List>/<List>_<SanitizedTitle>.md (disambiguated with __<taskId> if another task owns that exact filename)
+   */
+  static getStandardNotePath(categoryFilepath, taskId, title = "", groupName = "ungrouped", app, currentFilePath) {
     const categoryName = this.getCategoryName(categoryFilepath);
     const targetFolder = `${DATA_FOLDER}/${categoryName}`;
     const basename = this.buildNoteBasename(title, categoryName, groupName, taskId);
-    return `${targetFolder}/${basename}.md`;
+    const candidatePath = `${targetFolder}/${basename}.md`;
+    if (app && taskId) {
+      const existing = app.vault.getAbstractFileByPath(candidatePath);
+      if (existing instanceof import_obsidian6.TFile && existing.path !== currentFilePath) {
+        const ownerId = this.extractTaskIdFromFile(app, existing);
+        if (ownerId && ownerId !== taskId) {
+          const idSeg = this.sanitizeFilenameSegment(taskId);
+          return `${targetFolder}/${basename}__${idSeg}.md`;
+        }
+      }
+    }
+    return candidatePath;
+  }
+  /** Extract taskId from a <title5>_<List>_<Group>_<taskId> tag token. */
+  static extractTaskIdFromTag(rawTag) {
+    if (typeof rawTag !== "string")
+      return null;
+    const clean = rawTag.trim();
+    const m = clean.match(this.META_TAG_REGEX);
+    return m ? m[1] : null;
+  }
+  /** Extract taskId from frontmatter object (checking `tags`, `tag`, and legacy `taskId`). */
+  static extractTaskIdFromFrontmatterObj(fm) {
+    var _a;
+    if (!fm || typeof fm !== "object")
+      return null;
+    if (typeof fm.taskId === "string" && fm.taskId.trim()) {
+      return fm.taskId.trim();
+    }
+    const rawTags = (_a = fm.tags) != null ? _a : fm.tag;
+    if (Array.isArray(rawTags)) {
+      for (const item of rawTags) {
+        const id = this.extractTaskIdFromTag(item);
+        if (id)
+          return id;
+      }
+    } else if (typeof rawTags === "string") {
+      const parts = rawTags.split(/[\s,]+/);
+      for (const part of parts) {
+        const id = this.extractTaskIdFromTag(part);
+        if (id)
+          return id;
+      }
+    }
+    return null;
+  }
+  /** Extract taskId from raw markdown frontmatter block when metadataCache is not yet populated. */
+  static extractTaskIdFromRawFrontmatter(content) {
+    if (!content)
+      return null;
+    const fmMatch = content.slice(0, 1200).match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    if (!fmMatch)
+      return null;
+    const block = fmMatch[1];
+    const legacyMatch = block.match(/^\s*taskId:\s*["']?([^"'\r\n]+)["']?/m);
+    if (legacyMatch && legacyMatch[1].trim()) {
+      return legacyMatch[1].trim();
+    }
+    const tokens = block.split(/[\s,\-[\]"']+/);
+    for (const tok of tokens) {
+      const id = this.extractTaskIdFromTag(tok);
+      if (id)
+        return id;
+    }
+    return null;
   }
   /**
-   * Extract task ID from a note filename.
-   * Current names end in _<taskId>; legacy names end in " <taskId>".
+   * Extract task ID from a note filename when it uses collision suffix `__<taskId>`,
+   * legacy 4-part `<title5>_<List>_<Group>_<taskId>`, or legacy `<List> <taskId>`.
    */
   static extractTaskIdFromFilename(basename) {
     const clean = basename.replace(/\.md$/, "").trim();
-    const lastUnderscore = clean.lastIndexOf("_");
-    if (lastUnderscore !== -1 && lastUnderscore < clean.length - 1) {
-      const candidate = clean.slice(lastUnderscore + 1).trim();
-      if (candidate && !candidate.includes(" "))
+    const doubleUnderscore = clean.lastIndexOf("__");
+    if (doubleUnderscore !== -1 && doubleUnderscore < clean.length - 2) {
+      const candidate = clean.slice(doubleUnderscore + 2).trim();
+      if (/^[A-Za-z0-9]+$/.test(candidate))
         return candidate;
     }
-    const lastSpace = clean.lastIndexOf(" ");
-    if (lastSpace === -1)
-      return null;
-    const legacy = clean.slice(lastSpace + 1).trim();
-    return legacy || null;
+    const fourPart = clean.match(this.LEGACY_FOUR_PART_FILENAME_REGEX);
+    if (fourPart)
+      return fourPart[1];
+    if (!clean.includes("_")) {
+      const lastSpace = clean.lastIndexOf(" ");
+      if (lastSpace !== -1) {
+        const legacy = clean.slice(lastSpace + 1).trim();
+        if (/^[A-Za-z0-9]+$/.test(legacy))
+          return legacy;
+      }
+    }
+    return null;
   }
-  /** True when a basename ends with the task id, current `_id` or legacy ` id`. */
+  /** True when a basename explicitly encodes the given taskId (legacy `_id`, collision `__id`, or legacy ` id`). */
   static filenameHasTaskId(basename, taskId) {
     if (!basename || !taskId)
       return false;
-    return basename.endsWith(`_${taskId}`) || basename.endsWith(` ${taskId}`);
+    const clean = basename.replace(/\.md$/, "").trim();
+    if (clean.endsWith(`__${taskId}`))
+      return true;
+    if (this.LEGACY_FOUR_PART_FILENAME_REGEX.test(clean) && clean.endsWith(`_${taskId}`))
+      return true;
+    if (!clean.includes("_") && clean.endsWith(` ${taskId}`))
+      return true;
+    return false;
+  }
+  /** Extract taskId from a TFile via metadataCache frontmatter tags/taskId or legacy filename. */
+  static extractTaskIdFromFile(app, file) {
+    var _a;
+    const cache = (_a = app.metadataCache) == null ? void 0 : _a.getFileCache(file);
+    const fromFm = this.extractTaskIdFromFrontmatterObj(cache == null ? void 0 : cache.frontmatter);
+    if (fromFm)
+      return fromFm;
+    return this.extractTaskIdFromFilename(file.basename);
+  }
+  /** Async taskId extraction falling back to raw frontmatter read when metadataCache is stale. */
+  static async extractTaskIdFromFileAsync(app, file) {
+    const syncId = this.extractTaskIdFromFile(app, file);
+    if (syncId)
+      return syncId;
+    try {
+      const raw = await app.vault.read(file);
+      return this.extractTaskIdFromRawFrontmatter(raw);
+    } catch (e) {
+      return null;
+    }
+  }
+  /** True if file is bound to taskId via frontmatter tag, frontmatter taskId, or legacy filename. */
+  static fileMatchesTaskId(app, file, taskId) {
+    if (!file || !taskId)
+      return false;
+    return this.extractTaskIdFromFile(app, file) === taskId || this.filenameHasTaskId(file.basename, taskId);
   }
   /**
    * Ensure a vault folder exists, creating parents if missing
@@ -2821,29 +2935,19 @@ var LinkedNoteService = class {
     }
   }
   /**
-   * Search for a note file by taskId (checking standard filename ending or YAML frontmatter taskId)
+   * Search for a note file by taskId (checking frontmatter tag `<title5>_<List>_<Group>_<taskId>`,
+   * legacy frontmatter `taskId`, or legacy filename ending).
    */
   static findFileByTaskId(app, taskId, categoryFilepath) {
-    var _a, _b, _c, _d;
     if (!app || !taskId)
       return null;
-    if (categoryFilepath) {
-      const stdPath = this.getStandardNotePath(categoryFilepath, taskId);
-      const file = app.vault.getAbstractFileByPath(stdPath);
-      if (file instanceof import_obsidian6.TFile)
-        return file;
-    }
     if (categoryFilepath) {
       const folderPath = this.getTaskNotesFolder(categoryFilepath).replace(/\\/g, "/");
       const folder = app.vault.getAbstractFileByPath(folderPath);
       if (folder && folder instanceof import_obsidian6.TFolder) {
         for (const child of folder.children) {
           if (child instanceof import_obsidian6.TFile && child.extension === "md") {
-            if (this.filenameHasTaskId(child.basename, taskId)) {
-              return child;
-            }
-            const cache = (_a = app.metadataCache) == null ? void 0 : _a.getFileCache(child);
-            if (((_b = cache == null ? void 0 : cache.frontmatter) == null ? void 0 : _b.taskId) === taskId) {
+            if (this.fileMatchesTaskId(app, child, taskId)) {
               return child;
             }
           }
@@ -2861,11 +2965,7 @@ var LinkedNoteService = class {
           } else if (child instanceof import_obsidian6.TFile && child.extension === "md") {
             if (this.isCategoryListFile(child))
               continue;
-            if (this.filenameHasTaskId(child.basename, taskId)) {
-              return child;
-            }
-            const cache = (_c = app.metadataCache) == null ? void 0 : _c.getFileCache(child);
-            if (((_d = cache == null ? void 0 : cache.frontmatter) == null ? void 0 : _d.taskId) === taskId) {
+            if (this.fileMatchesTaskId(app, child, taskId)) {
               return child;
             }
           }
@@ -2881,7 +2981,9 @@ var LinkedNoteService = class {
     const syncMatch = this.findFileByTaskId(app, taskId, categoryFilepath);
     if (syncMatch)
       return syncMatch;
-    if (categoryFilepath && app) {
+    if (!app || !taskId)
+      return null;
+    if (categoryFilepath) {
       const folderPath = this.getTaskNotesFolder(categoryFilepath).replace(/\\/g, "/");
       const folder = app.vault.getAbstractFileByPath(folderPath);
       if (folder && folder instanceof import_obsidian6.TFolder) {
@@ -2889,16 +2991,9 @@ var LinkedNoteService = class {
           if (child instanceof import_obsidian6.TFile && child.extension === "md") {
             if (this.isCategoryListFile(child))
               continue;
-            if (this.filenameHasTaskId(child.basename, taskId)) {
+            const extracted = await this.extractTaskIdFromFileAsync(app, child);
+            if (extracted === taskId) {
               return child;
-            }
-            try {
-              const content = await app.vault.read(child);
-              const match = content.slice(0, 300).match(/^---\r?\n[\s\S]*?taskId:\s*["']?([^"'\r\n]+)["']?[\s\S]*?\r?\n---/);
-              if (match && match[1].trim() === taskId) {
-                return child;
-              }
-            } catch (e) {
             }
           }
         }
@@ -3090,28 +3185,35 @@ var LinkedNoteService = class {
     if (!app || !task)
       return null;
     const effectiveCategoryPath = categoryFilepath === STARRED_CATEGORY_PATH && task.sourceFilepath ? task.sourceFilepath : categoryFilepath || task.sourceFilepath || "";
-    if (effectiveCategoryPath && task.id) {
-      const stdPath = this.getStandardNotePath(effectiveCategoryPath, task.id, task.title || "");
-      const stdFile = app.vault.getAbstractFileByPath(stdPath);
-      if (stdFile instanceof import_obsidian6.TFile && !this.isCategoryListFile(stdFile))
-        return stdFile;
-    }
     if (task.task_note) {
       const resolved = this.resolveNoteLinkInternal(app, task.task_note, effectiveCategoryPath);
       if (resolved instanceof import_obsidian6.TFile && this.isHardBoundNote(resolved.path) && !this.isCategoryListFile(resolved)) {
-        return resolved;
+        const ownerId = this.extractTaskIdFromFile(app, resolved);
+        if (!ownerId || !task.id || ownerId === task.id) {
+          return resolved;
+        }
       }
     }
     if (task.note_link && this.isHardBoundNote(task.note_link)) {
       const resolved = this.resolveNoteLinkInternal(app, task.note_link, effectiveCategoryPath);
       if (resolved instanceof import_obsidian6.TFile && this.isHardBoundNote(resolved.path) && !this.isCategoryListFile(resolved)) {
-        return resolved;
+        const ownerId = this.extractTaskIdFromFile(app, resolved);
+        if (!ownerId || !task.id || ownerId === task.id) {
+          return resolved;
+        }
       }
     }
     if (task.id) {
       const fileByTaskId = this.findFileByTaskId(app, task.id, effectiveCategoryPath);
       if (fileByTaskId instanceof import_obsidian6.TFile && this.isHardBoundNote(fileByTaskId.path) && !this.isCategoryListFile(fileByTaskId)) {
         return fileByTaskId;
+      }
+    }
+    if (effectiveCategoryPath && task.id) {
+      const stdPath = this.getStandardNotePath(effectiveCategoryPath, task.id, task.title || "", "ungrouped", app);
+      const stdFile = app.vault.getAbstractFileByPath(stdPath);
+      if (stdFile instanceof import_obsidian6.TFile && !this.isCategoryListFile(stdFile) && this.fileMatchesTaskId(app, stdFile, task.id)) {
+        return stdFile;
       }
     }
     return null;
@@ -3208,37 +3310,90 @@ var LinkedNoteService = class {
       counter++;
     }
   }
+  /** True when cached frontmatter already holds the exact title and metaTag. */
+  static fileHasExpectedFrontmatter(app, file, expectedTitle, expectedMetaTag) {
+    var _a, _b, _c;
+    const fm = (_b = (_a = app.metadataCache) == null ? void 0 : _a.getFileCache(file)) == null ? void 0 : _b.frontmatter;
+    if (!fm || fm.title !== expectedTitle)
+      return false;
+    const rawTags = (_c = fm.tags) != null ? _c : fm.tag;
+    if (Array.isArray(rawTags)) {
+      return rawTags.some((t2) => typeof t2 === "string" && t2.replace(/^#/, "").trim() === expectedMetaTag);
+    }
+    if (typeof rawTags === "string") {
+      return rawTags.split(/[\s,]+/).some((t2) => t2.replace(/^#/, "").trim() === expectedMetaTag);
+    }
+    return false;
+  }
   /**
-   * Update frontmatter title property in note file, removing legacy taskId property
+   * Update frontmatter `title` and `tags` (`<title5>_<List>_<Group>_<taskId>`) in note file,
+   * preserving any user-added tags while replacing older generated task tags and legacy `taskId`.
    */
-  static async updateNoteFrontmatterTitle(app, file, title) {
+  static async updateNoteFrontmatterTitle(app, file, title, metaTag, taskId) {
+    const cleanMetaTag = (metaTag == null ? void 0 : metaTag.replace(/^#/, "").trim()) || "";
     try {
       await app.fileManager.processFrontMatter(file, (fm) => {
+        var _a;
         fm.title = title;
         if ("taskId" in fm) {
           delete fm.taskId;
         }
+        if (cleanMetaTag) {
+          const existingTags = [];
+          const raw = (_a = fm.tags) != null ? _a : fm.tag;
+          if (Array.isArray(raw)) {
+            for (const item of raw) {
+              if (typeof item === "string" && item.trim())
+                existingTags.push(item.replace(/^#/, "").trim());
+            }
+          } else if (typeof raw === "string" && raw.trim()) {
+            for (const part of raw.split(/[\s,]+/)) {
+              if (part.trim())
+                existingTags.push(part.replace(/^#/, "").trim());
+            }
+          }
+          const userTags = existingTags.filter((t2) => {
+            if (t2 === cleanMetaTag)
+              return false;
+            const extracted = this.extractTaskIdFromTag(t2);
+            if (!extracted)
+              return true;
+            return Boolean(taskId && extracted !== taskId);
+          });
+          fm.tags = [cleanMetaTag, ...userTags];
+          if ("tag" in fm)
+            delete fm.tag;
+        }
       });
-    } catch (err) {
+    } catch (e) {
       await app.vault.process(file, (content) => {
         const fmRegex = /^---\r?\n([\s\S]*?)\r?\n---/;
         const match = content.match(fmRegex);
         const escapedTitle = JSON.stringify(title);
+        const tagBlock = cleanMetaTag ? `tags:
+  - ${cleanMetaTag}` : "";
         if (match) {
-          let lines = match[1].split(/\r?\n/).filter((l) => !l.trim().startsWith("taskId:"));
+          const lines = match[1].split(/\r?\n/).filter((l) => !l.trim().startsWith("taskId:"));
           const titleIdx = lines.findIndex((l) => l.trim().startsWith("title:"));
           if (titleIdx >= 0) {
             lines[titleIdx] = `title: ${escapedTitle}`;
           } else {
-            lines.push(`title: ${escapedTitle}`);
+            lines.unshift(`title: ${escapedTitle}`);
+          }
+          if (cleanMetaTag && !match[1].includes(cleanMetaTag)) {
+            lines.push(tagBlock);
           }
           return content.replace(fmRegex, `---
 ${lines.join("\n")}
 ---`);
         } else {
-          return `---
+          const header = cleanMetaTag ? `---
 title: ${escapedTitle}
----
+${tagBlock}
+---` : `---
+title: ${escapedTitle}
+---`;
+          return `${header}
 
 ${content}`;
         }
@@ -3247,40 +3402,49 @@ ${content}`;
   }
   /**
    * Create or retrieve the dedicated task note for a task.
-   * Note file: TodoData/<List>/<title5>_<List>_<Group>_<taskId>.md
-   * Frontmatter `title` stays the full task title.
+   * Note file: TodoData/<List>/<List>_<SanitizedTitle>.md
+   * Frontmatter `title` is the full task title; frontmatter `tags` holds `<title5>_<List>_<Group>_<taskId>`.
    */
   static async createOrGetTaskNote(app, task, categoryFilepath, dataService) {
     const effectiveCategoryPath = categoryFilepath === STARRED_CATEGORY_PATH && task.sourceFilepath ? task.sourceFilepath : categoryFilepath;
+    const categoryName = this.getCategoryName(effectiveCategoryPath);
     const groupName = dataService ? await dataService.findGroupNameForCategory(effectiveCategoryPath) : "ungrouped";
-    const standardPath = this.getStandardNotePath(effectiveCategoryPath, task.id, task.title || "", groupName);
-    const stdFile = app.vault.getAbstractFileByPath(standardPath);
-    if (stdFile instanceof import_obsidian6.TFile) {
-      const cleanPath2 = stdFile.path.replace(/\.md$/, "");
-      const noteLink2 = `[[${cleanPath2}]]`;
-      return { file: stdFile, noteLink: noteLink2, cleanPath: cleanPath2 };
-    }
+    const metaTag = this.buildNoteMetaTag(task.title || "", categoryName, groupName, task.id);
     const existingFile = this.resolveTaskNoteFile(app, task, effectiveCategoryPath) || (task.id ? await this.findFileByTaskIdAsync(app, task.id, effectiveCategoryPath) : null);
+    const standardPath = this.getStandardNotePath(
+      effectiveCategoryPath,
+      task.id,
+      task.title || "",
+      groupName,
+      app,
+      existingFile == null ? void 0 : existingFile.path
+    );
     if (existingFile && existingFile.path.startsWith(`${DATA_FOLDER}/`)) {
+      let targetFile = existingFile;
       if (existingFile.path !== standardPath) {
         await this.ensureFolderExists(app, this.getTaskNotesFolder(effectiveCategoryPath));
         this.markInternalRename(existingFile.path, standardPath);
+        if (dataService) {
+          dataService.markInternalWrite(existingFile.path, 3e3);
+          dataService.markInternalWrite(standardPath, 3e3);
+        }
         try {
           await app.fileManager.renameFile(existingFile, standardPath);
           const renamedFile = app.vault.getAbstractFileByPath(standardPath);
           if (renamedFile instanceof import_obsidian6.TFile) {
-            await this.updateNoteFrontmatterTitle(app, renamedFile, task.title);
-            const cleanPath3 = standardPath.replace(/\.md$/, "");
-            const noteLink3 = `[[${cleanPath3}]]`;
-            return { file: renamedFile, noteLink: noteLink3, cleanPath: cleanPath3 };
+            targetFile = renamedFile;
           }
         } catch (err) {
           void Logger.log(`[TaskNote] Failed to rename old note to standard path:`, err);
         }
       }
-      const cleanPath2 = existingFile.path.replace(/\.md$/, "");
+      if (dataService) {
+        dataService.markInternalWrite(targetFile.path, 3e3);
+      }
+      await this.updateNoteFrontmatterTitle(app, targetFile, task.title, metaTag, task.id);
+      const cleanPath2 = targetFile.path.replace(/\.md$/, "");
       const noteLink2 = `[[${cleanPath2}]]`;
-      return { file: existingFile, noteLink: noteLink2, cleanPath: cleanPath2 };
+      return { file: targetFile, noteLink: noteLink2, cleanPath: cleanPath2 };
     }
     const targetFolder = this.getTaskNotesFolder(effectiveCategoryPath);
     await this.ensureFolderExists(app, targetFolder);
@@ -3288,14 +3452,21 @@ ${content}`;
     const noteBody = task.note ? task.note.trim() : "";
     const content = noteBody ? `---
 title: ${escapedTitle}
+tags:
+  - ${metaTag}
 ---
 
 ${noteBody}
 ` : `---
 title: ${escapedTitle}
+tags:
+  - ${metaTag}
 ---
 
 `;
+    if (dataService) {
+      dataService.markInternalWrite(standardPath, 3e3);
+    }
     const file = await app.vault.create(standardPath, content);
     const cleanPath = standardPath.replace(/\.md$/, "");
     const noteLink = `[[${cleanPath}]]`;
@@ -3318,14 +3489,23 @@ title: ${escapedTitle}
     if (!task.task_note && !task.note_link && !task.id)
       return { noteRenamed: false };
     const effectiveCategoryPath = categoryFilepath === STARRED_CATEGORY_PATH && task.sourceFilepath ? task.sourceFilepath : categoryFilepath;
+    const categoryName = this.getCategoryName(effectiveCategoryPath);
     const groupName = dataService ? await dataService.findGroupNameForCategory(effectiveCategoryPath) : "ungrouped";
-    const standardPath = this.getStandardNotePath(effectiveCategoryPath, task.id, task.title || "", groupName);
+    const metaTag = this.buildNoteMetaTag(task.title || "", categoryName, groupName, task.id);
     let file = this.resolveTaskNoteFile(app, task, effectiveCategoryPath);
     if (!file && task.id) {
       file = await this.findFileByTaskIdAsync(app, task.id, effectiveCategoryPath);
     }
     if (!file || !file.path.startsWith(`${DATA_FOLDER}/`))
       return { noteRenamed: false };
+    const standardPath = this.getStandardNotePath(
+      effectiveCategoryPath,
+      task.id,
+      task.title || "",
+      groupName,
+      app,
+      file.path
+    );
     let noteRenamed = false;
     if (file.path.startsWith(`${DATA_FOLDER}/`) && file.path !== standardPath) {
       const targetFolder = this.getTaskNotesFolder(effectiveCategoryPath);
@@ -3358,7 +3538,7 @@ title: ${escapedTitle}
       if (dataService) {
         dataService.markInternalWrite(file.path, 3e3);
       }
-      await this.updateNoteFrontmatterTitle(app, file, task.title);
+      await this.updateNoteFrontmatterTitle(app, file, task.title, metaTag, task.id);
     }
     return {
       newNoteLink: noteRenamed || linkHealed ? task.task_note : void 0,
@@ -3371,7 +3551,7 @@ title: ${escapedTitle}
    * When note is renamed in Obsidian, updates task title & note_link in real-time
    */
   static async syncNoteRenameToTasks(app, dataService, oldPath, newFile) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c;
     if (!newFile || newFile.extension !== "md")
       return false;
     const oldClean = oldPath.replace(/\.md$/, "");
@@ -3379,17 +3559,7 @@ title: ${escapedTitle}
     const newTitle = newFile.basename;
     const normalizedOldClean = oldClean.replace(/\\/g, "/");
     const normalizedOldPath = oldPath.replace(/\\/g, "/");
-    let frontmatterTaskId = (_c = (_b = (_a = app.metadataCache) == null ? void 0 : _a.getFileCache(newFile)) == null ? void 0 : _b.frontmatter) == null ? void 0 : _c.taskId;
-    if (!frontmatterTaskId) {
-      try {
-        const content = await app.vault.read(newFile);
-        const match = content.match(/^---\r?\n[\s\S]*?taskId:\s*["']?([^"'\r\n]+)["']?[\s\S]*?\r?\n---/);
-        if (match) {
-          frontmatterTaskId = match[1].trim();
-        }
-      } catch (e) {
-      }
-    }
+    const frontmatterTaskId = await this.extractTaskIdFromFileAsync(app, newFile);
     const categories = await dataService.getCategories();
     let anyUpdated = false;
     for (const cat of categories) {
@@ -3438,18 +3608,29 @@ title: ${escapedTitle}
         }
         if (isTaskNoteMatch) {
           task.task_note = `[[${newClean}]]`;
-          const fmTitle = (_f = (_e = (_d = app.metadataCache) == null ? void 0 : _d.getFileCache(newFile)) == null ? void 0 : _e.frontmatter) == null ? void 0 : _f.title;
+          const fmTitle = (_c = (_b = (_a = app.metadataCache) == null ? void 0 : _a.getFileCache(newFile)) == null ? void 0 : _b.frontmatter) == null ? void 0 : _c.title;
           const isStandardIdFilename = this.filenameHasTaskId(newTitle, task.id);
-          if (!isStandardIdFilename && fmTitle === void 0) {
-            const cleanNewTitle = this.stripCollisionSuffix(newTitle) || newTitle;
+          const listSeg = this.sanitizeFilenameSegment(cat.name);
+          let rawRenamedTitle = this.stripCollisionSuffix(newTitle.replace(new RegExp(`__${task.id}$`), ""));
+          if (rawRenamedTitle.startsWith(`${listSeg}_`)) {
+            rawRenamedTitle = rawRenamedTitle.slice(listSeg.length + 1).trim();
+          } else if (rawRenamedTitle.startsWith(`${cat.name}_`)) {
+            rawRenamedTitle = rawRenamedTitle.slice(cat.name.length + 1).trim();
+          }
+          const currentSanitized = this.sanitizeNoteTitle(task.title);
+          if (!isStandardIdFilename && rawRenamedTitle && rawRenamedTitle !== currentSanitized) {
             const hasLineBreaks = task.title && (task.title.includes("\n") || /<br\s*\/?>/i.test(task.title));
             if (hasLineBreaks) {
               const lines = task.title.split(/\r?\n|<br\s*\/?>/i);
-              lines[0] = cleanNewTitle;
+              lines[0] = rawRenamedTitle;
               task.title = lines.join("\n");
             } else {
-              task.title = cleanNewTitle;
+              task.title = rawRenamedTitle;
             }
+            const groupName = await dataService.findGroupNameForCategory(cat.filepath);
+            const metaTag = this.buildNoteMetaTag(task.title, cat.name, groupName, task.id);
+            dataService.markInternalWrite(newFile.path, 3e3);
+            await this.updateNoteFrontmatterTitle(app, newFile, task.title, metaTag, task.id);
           } else if (fmTitle && typeof fmTitle === "string" && fmTitle.trim() && task.title !== fmTitle.trim()) {
             task.title = fmTitle.trim();
           }
@@ -3504,7 +3685,7 @@ title: ${escapedTitle}
     }
     if (noteTitle === void 0)
       return false;
-    const taskId = oldTaskId || this.extractTaskIdFromFilename(file.basename);
+    const taskId = oldTaskId || await this.extractTaskIdFromFileAsync(app, file);
     if (!taskId)
       return false;
     let tasks2;
@@ -3536,6 +3717,10 @@ title: ${escapedTitle}
       return false;
     if (targetTask.title !== noteTitle) {
       targetTask.title = noteTitle;
+      const syncRes = await this.syncTaskTitleToNote(app, targetTask, targetCatPath, dataService);
+      if (syncRes.newTaskNote) {
+        targetTask.task_note = syncRes.newTaskNote;
+      }
       dataService.markInternalWrite(targetCatPath, 3e3);
       await dataService.updateTask(targetCatPath, targetTask);
       EventBus.emit("task:updated" /* TASK_UPDATED */, {
@@ -3607,7 +3792,6 @@ title: ${escapedTitle}
    * and point task_note at that path.
    */
   static async autoSyncCategoryLinkedNotes(app, dataService, categoryFilepath) {
-    var _a, _b, _c, _d;
     const targetFolderPath = this.getTaskNotesFolder(categoryFilepath).replace(/\\/g, "/");
     let healedNotesCount = 0;
     let updatedTasksCount = 0;
@@ -3617,15 +3801,27 @@ title: ${escapedTitle}
     } catch (e) {
       return { healedNotesCount: 0, updatedTasksCount: 0 };
     }
+    const categoryName = this.getCategoryName(categoryFilepath);
     const groupName = await dataService.findGroupNameForCategory(categoryFilepath);
     let tasksChanged = false;
     for (const task of tasks2) {
-      const standardPath = this.getStandardNotePath(categoryFilepath, task.id, task.title || "", groupName);
+      let noteFile = this.resolveTaskNoteFile(app, task, categoryFilepath) || (task.id ? await this.findFileByTaskIdAsync(app, task.id, categoryFilepath) : null);
+      const standardPath = this.getStandardNotePath(
+        categoryFilepath,
+        task.id,
+        task.title || "",
+        groupName,
+        app,
+        noteFile == null ? void 0 : noteFile.path
+      );
       const standardClean = standardPath.replace(/\.md$/, "");
       const standardNoteLink = `[[${standardClean}]]`;
-      let noteFile = app.vault.getAbstractFileByPath(standardPath);
+      const metaTag = this.buildNoteMetaTag(task.title || "", categoryName, groupName, task.id);
       if (!(noteFile instanceof import_obsidian6.TFile)) {
-        noteFile = this.resolveTaskNoteFile(app, task, categoryFilepath) || (task.id ? await this.findFileByTaskIdAsync(app, task.id, categoryFilepath) : null);
+        const candidate = app.vault.getAbstractFileByPath(standardPath);
+        if (candidate instanceof import_obsidian6.TFile && this.fileMatchesTaskId(app, candidate, task.id)) {
+          noteFile = candidate;
+        }
       }
       if (noteFile instanceof import_obsidian6.TFile && noteFile.path.startsWith(`${DATA_FOLDER}/`)) {
         if (noteFile.path !== standardPath) {
@@ -3642,21 +3838,22 @@ title: ${escapedTitle}
             void Logger.log(`[TaskNote AutoSync] Failed to rename ${noteFile.path} to ${standardPath}:`, e);
           }
         }
-        if (task.task_note !== standardNoteLink) {
-          task.task_note = standardNoteLink;
+        const freshFile = app.vault.getAbstractFileByPath(standardPath);
+        const activeFile = freshFile instanceof import_obsidian6.TFile ? freshFile : noteFile;
+        const activeClean = activeFile.path.replace(/\.md$/, "");
+        const activeNoteLink = `[[${activeClean}]]`;
+        if (task.task_note !== activeNoteLink) {
+          task.task_note = activeNoteLink;
           tasksChanged = true;
           updatedTasksCount++;
         }
-        if (task.note_link === standardNoteLink) {
+        if (task.note_link === activeNoteLink || task.note_link === standardNoteLink) {
           delete task.note_link;
           tasksChanged = true;
         }
-        const freshFile = app.vault.getAbstractFileByPath(standardPath);
-        if (freshFile instanceof import_obsidian6.TFile) {
-          const cache = (_a = app.metadataCache) == null ? void 0 : _a.getFileCache(freshFile);
-          if (((_b = cache == null ? void 0 : cache.frontmatter) == null ? void 0 : _b.title) === void 0 && task.title) {
-            await this.updateNoteFrontmatterTitle(app, freshFile, task.title);
-          }
+        if (!this.fileHasExpectedFrontmatter(app, activeFile, task.title || "", metaTag)) {
+          dataService.markInternalWrite(activeFile.path, 4e3);
+          await this.updateNoteFrontmatterTitle(app, activeFile, task.title || "", metaTag, task.id);
         }
       }
     }
@@ -3666,29 +3863,20 @@ title: ${escapedTitle}
       for (const child of children2) {
         if (!(child instanceof import_obsidian6.TFile) || child.extension !== "md")
           continue;
-        let taskId = this.extractTaskIdFromFilename(child.basename);
-        if (!taskId) {
-          const cache = (_c = app.metadataCache) == null ? void 0 : _c.getFileCache(child);
-          taskId = ((_d = cache == null ? void 0 : cache.frontmatter) == null ? void 0 : _d.taskId) || null;
-        }
-        if (!taskId) {
-          try {
-            const raw = await app.vault.read(child);
-            const m = raw.slice(0, 500).match(/^---\r?\n[\s\S]*?taskId:\s*["']?([^"'\r\n]+)["']?[\s\S]*?\r?\n---/);
-            if (m)
-              taskId = m[1].trim();
-          } catch (e) {
-          }
-        }
+        const taskId = await this.extractTaskIdFromFileAsync(app, child);
         if (taskId) {
           const matchingTask = tasks2.find((t2) => t2.id === taskId);
-          const expectedPath = matchingTask ? this.getStandardNotePath(categoryFilepath, taskId, matchingTask.title || "", groupName) : `${targetFolderPath}/${child.basename}.md`;
+          const expectedPath = matchingTask ? this.getStandardNotePath(categoryFilepath, taskId, matchingTask.title || "", groupName, app, child.path) : `${targetFolderPath}/${child.basename}.md`;
+          let activeChild = child;
           if (child.path !== expectedPath) {
             this.markInternalRename(child.path, expectedPath);
             dataService.markInternalWrite(child.path, 4e3);
             dataService.markInternalWrite(expectedPath, 4e3);
             try {
               await app.fileManager.renameFile(child, expectedPath);
+              const renamed = app.vault.getAbstractFileByPath(expectedPath);
+              if (renamed instanceof import_obsidian6.TFile)
+                activeChild = renamed;
               healedNotesCount++;
               void Logger.log(`[LinkedNote AutoSync] Re-aligned folder note: ${child.path} -> ${expectedPath}`);
             } catch (e) {
@@ -3696,7 +3884,12 @@ title: ${escapedTitle}
             }
           }
           if (matchingTask) {
-            const cleanPath = expectedPath.replace(/\.md$/, "");
+            const metaTag = this.buildNoteMetaTag(matchingTask.title || "", categoryName, groupName, matchingTask.id);
+            if (!this.fileHasExpectedFrontmatter(app, activeChild, matchingTask.title || "", metaTag)) {
+              dataService.markInternalWrite(activeChild.path, 4e3);
+              await this.updateNoteFrontmatterTitle(app, activeChild, matchingTask.title || "", metaTag, matchingTask.id);
+            }
+            const cleanPath = activeChild.path.replace(/\.md$/, "");
             const expectedLink = `[[${cleanPath}]]`;
             if (matchingTask.task_note !== expectedLink) {
               matchingTask.task_note = expectedLink;
@@ -3738,7 +3931,15 @@ title: ${escapedTitle}
     const targetFolder = this.getTaskNotesFolder(targetCategoryFilepath);
     await this.ensureFolderExists(app, targetFolder);
     const groupName = await dataService.findGroupNameForCategory(targetCategoryFilepath);
-    const newStandardPath = this.getStandardNotePath(targetCategoryFilepath, task.id, task.title || "", groupName);
+    const newStandardPath = this.getStandardNotePath(
+      targetCategoryFilepath,
+      task.id,
+      task.title || "",
+      groupName,
+      app,
+      noteFile.path
+    );
+    const metaTag = this.buildNoteMetaTag(task.title || "", targetCatName, groupName, task.id);
     if (noteFile.path === newStandardPath)
       return false;
     this.markInternalRename(noteFile.path, newStandardPath);
@@ -3746,6 +3947,11 @@ title: ${escapedTitle}
     dataService.markInternalWrite(newStandardPath, 4e3);
     try {
       await app.fileManager.renameFile(noteFile, newStandardPath);
+      const movedFile = app.vault.getAbstractFileByPath(newStandardPath);
+      if (movedFile instanceof import_obsidian6.TFile) {
+        dataService.markInternalWrite(movedFile.path, 4e3);
+        await this.updateNoteFrontmatterTitle(app, movedFile, task.title || "", metaTag, task.id);
+      }
       const cleanPath = newStandardPath.replace(/\.md$/, "");
       task.task_note = `[[${cleanPath}]]`;
       if (task.note_link && this.isHardBoundNote(task.note_link)) {
@@ -3815,14 +4021,18 @@ title: ${escapedTitle}
           }
         }
         const taskTitle = targetTask ? targetTask.title : noteFile.basename;
+        const targetCatName = this.getCategoryName(targetCatPath);
         const groupName = await dataService.findGroupNameForCategory(targetCatPath);
         const standardPath = this.getStandardNotePath(
           targetCatPath,
           oldTaskId,
           taskTitle,
-          groupName
+          groupName,
+          app,
+          noteFile.path
         );
-        await this.updateNoteFrontmatterTitle(app, noteFile, taskTitle);
+        const metaTag = this.buildNoteMetaTag(taskTitle, targetCatName, groupName, oldTaskId);
+        await this.updateNoteFrontmatterTitle(app, noteFile, taskTitle, metaTag, oldTaskId);
         let finalFile = noteFile;
         if (noteFile.path !== standardPath) {
           this.markInternalRename(noteFile.path, standardPath);
@@ -3874,6 +4084,8 @@ title: ${escapedTitle}
   }
 };
 LinkedNoteService.internalRenames = /* @__PURE__ */ new Map();
+LinkedNoteService.META_TAG_REGEX = /^#?[^_\s]+_[^_\s]+_[^_\s]+_([A-Za-z0-9]+)$/;
+LinkedNoteService.LEGACY_FOUR_PART_FILENAME_REGEX = /^[^_]+_[^_]+_[^_]+_([A-Za-z0-9]+)$/;
 
 // src/DataService.ts
 var DataService = class {

@@ -39,8 +39,8 @@ export class LinkedNoteService {
         const cleaned = title
             .replace(/<br\s*\/?>/gi, " ")
             .replace(/<[^>]+>/g, " ")
-            .replace(/[\r\n]+/g, " ")
-            .replace(/[\\/:*?"<>|#^[\]\x00-\x1f]/g, " ")
+            .replace(/[\r\n\t]+/g, " ")
+            .replace(/[\\/:*?"<>|#^[\]]/g, " ")
             .replace(/\s+/g, " ")
             .replace(/^[\s._-]+|[\s._-]+$/g, "")
             .trim();
@@ -278,30 +278,20 @@ export class LinkedNoteService {
     }
 
     /**
-     * Search for a note file by taskId (checking standard filename ending or YAML frontmatter taskId)
+     * Search for a note file by taskId (checking frontmatter tag `<title5>_<List>_<Group>_<taskId>`,
+     * legacy frontmatter `taskId`, or legacy filename ending).
      */
     static findFileByTaskId(app: App, taskId: string, categoryFilepath?: string): TFile | null {
         if (!app || !taskId) return null;
 
-        // 1. Direct standard path lookup if categoryFilepath is provided (O(1))
-        if (categoryFilepath) {
-            const stdPath = this.getStandardNotePath(categoryFilepath, taskId);
-            const file = app.vault.getAbstractFileByPath(stdPath);
-            if (file instanceof TFile) return file;
-        }
-
-        // 2. Search in category's dedicated notes folder first (fastest & most targeted)
+        // 1. Search in category's dedicated notes folder first (fastest & most targeted)
         if (categoryFilepath) {
             const folderPath = this.getTaskNotesFolder(categoryFilepath).replace(/\\/g, "/");
             const folder = app.vault.getAbstractFileByPath(folderPath);
             if (folder && folder instanceof TFolder) {
                 for (const child of folder.children) {
                     if (child instanceof TFile && child.extension === "md") {
-                        if (this.filenameHasTaskId(child.basename, taskId)) {
-                            return child;
-                        }
-                        const cache = app.metadataCache?.getFileCache(child);
-                        if (cache?.frontmatter?.taskId === taskId) {
+                        if (this.fileMatchesTaskId(app, child, taskId)) {
                             return child;
                         }
                     }
@@ -309,7 +299,7 @@ export class LinkedNoteService {
             }
         }
 
-        // 3. Fallback: Search all markdown files in DATA_FOLDER
+        // 2. Fallback: Search all markdown files in DATA_FOLDER
         const dataFolder = app.vault.getAbstractFileByPath(DATA_FOLDER);
         if (dataFolder && dataFolder instanceof TFolder) {
             const stack: TFolder[] = [dataFolder];
@@ -320,11 +310,7 @@ export class LinkedNoteService {
                         stack.push(child);
                     } else if (child instanceof TFile && child.extension === "md") {
                         if (this.isCategoryListFile(child)) continue; // Never match category list files
-                        if (this.filenameHasTaskId(child.basename, taskId)) {
-                            return child;
-                        }
-                        const cache = app.metadataCache?.getFileCache(child);
-                        if (cache?.frontmatter?.taskId === taskId) {
+                        if (this.fileMatchesTaskId(app, child, taskId)) {
                             return child;
                         }
                     }
@@ -342,23 +328,19 @@ export class LinkedNoteService {
         const syncMatch = this.findFileByTaskId(app, taskId, categoryFilepath);
         if (syncMatch) return syncMatch;
 
-        if (categoryFilepath && app) {
+        if (!app || !taskId) return null;
+
+        if (categoryFilepath) {
             const folderPath = this.getTaskNotesFolder(categoryFilepath).replace(/\\/g, "/");
             const folder = app.vault.getAbstractFileByPath(folderPath);
             if (folder && folder instanceof TFolder) {
                 for (const child of folder.children) {
                     if (child instanceof TFile && child.extension === "md") {
                         if (this.isCategoryListFile(child)) continue;
-                        if (this.filenameHasTaskId(child.basename, taskId)) {
+                        const extracted = await this.extractTaskIdFromFileAsync(app, child);
+                        if (extracted === taskId) {
                             return child;
                         }
-                        try {
-                            const content = await app.vault.read(child);
-                            const match = content.slice(0, 300).match(/^---\r?\n[\s\S]*?taskId:\s*["']?([^"'\r\n]+)["']?[\s\S]*?\r?\n---/);
-                            if (match && match[1].trim() === taskId) {
-                                return child;
-                            }
-                        } catch { /* ignore */ }
                     }
                 }
             }
@@ -593,34 +575,42 @@ export class LinkedNoteService {
             ? task.sourceFilepath
             : (categoryFilepath || task.sourceFilepath || "");
 
-        // 1. Direct standard path lookup: TodoData/<List>/<title5>_<List>_<Group>_<taskId>.md
-        if (effectiveCategoryPath && task.id) {
-            const stdPath = this.getStandardNotePath(effectiveCategoryPath, task.id, task.title || "");
-            const stdFile = app.vault.getAbstractFileByPath(stdPath);
-            if (stdFile instanceof TFile && !this.isCategoryListFile(stdFile)) return stdFile;
-        }
-
-        // 2. If task.task_note is explicitly set, resolve it and verify it's under DATA_FOLDER (and not a category file)
+        // 1. If task.task_note is explicitly set, resolve it and verify it's under DATA_FOLDER (and not owned by another task)
         if (task.task_note) {
             const resolved = this.resolveNoteLinkInternal(app, task.task_note, effectiveCategoryPath);
             if (resolved instanceof TFile && this.isHardBoundNote(resolved.path) && !this.isCategoryListFile(resolved)) {
-                return resolved;
+                const ownerId = this.extractTaskIdFromFile(app, resolved);
+                if (!ownerId || !task.id || ownerId === task.id) {
+                    return resolved;
+                }
             }
         }
 
-        // 3. Backward compatibility: if task.note_link was a hard-bound note under DATA_FOLDER
+        // 2. Backward compatibility: if task.note_link was a hard-bound note under DATA_FOLDER
         if (task.note_link && this.isHardBoundNote(task.note_link)) {
             const resolved = this.resolveNoteLinkInternal(app, task.note_link, effectiveCategoryPath);
             if (resolved instanceof TFile && this.isHardBoundNote(resolved.path) && !this.isCategoryListFile(resolved)) {
-                return resolved;
+                const ownerId = this.extractTaskIdFromFile(app, resolved);
+                if (!ownerId || !task.id || ownerId === task.id) {
+                    return resolved;
+                }
             }
         }
 
-        // 4. Fallback search by taskId ONLY within the category's dedicated notes folder in DATA_FOLDER
+        // 3. Search by taskId within the category's dedicated notes folder (matches frontmatter tag or legacy filename)
         if (task.id) {
             const fileByTaskId = this.findFileByTaskId(app, task.id, effectiveCategoryPath);
             if (fileByTaskId instanceof TFile && this.isHardBoundNote(fileByTaskId.path) && !this.isCategoryListFile(fileByTaskId)) {
                 return fileByTaskId;
+            }
+        }
+
+        // 4. Direct standard path lookup only if the file on disk actually matches this task's id
+        if (effectiveCategoryPath && task.id) {
+            const stdPath = this.getStandardNotePath(effectiveCategoryPath, task.id, task.title || "", "ungrouped", app);
+            const stdFile = app.vault.getAbstractFileByPath(stdPath);
+            if (stdFile instanceof TFile && !this.isCategoryListFile(stdFile) && this.fileMatchesTaskId(app, stdFile, task.id)) {
+                return stdFile;
             }
         }
 
@@ -722,34 +712,84 @@ export class LinkedNoteService {
         }
     }
 
+    /** True when cached frontmatter already holds the exact title and metaTag. */
+    static fileHasExpectedFrontmatter(app: App, file: TFile, expectedTitle: string, expectedMetaTag: string): boolean {
+        const fm = app.metadataCache?.getFileCache(file)?.frontmatter;
+        if (!fm || fm.title !== expectedTitle) return false;
+        const rawTags = fm.tags ?? fm.tag;
+        if (Array.isArray(rawTags)) {
+            return rawTags.some(t => typeof t === "string" && t.replace(/^#/, "").trim() === expectedMetaTag);
+        }
+        if (typeof rawTags === "string") {
+            return rawTags.split(/[\s,]+/).some(t => t.replace(/^#/, "").trim() === expectedMetaTag);
+        }
+        return false;
+    }
+
     /**
-     * Update frontmatter title property in note file, removing legacy taskId property
+     * Update frontmatter `title` and `tags` (`<title5>_<List>_<Group>_<taskId>`) in note file,
+     * preserving any user-added tags while replacing older generated task tags and legacy `taskId`.
      */
-    static async updateNoteFrontmatterTitle(app: App, file: TFile, title: string): Promise<void> {
+    static async updateNoteFrontmatterTitle(
+        app: App,
+        file: TFile,
+        title: string,
+        metaTag?: string,
+        taskId?: string
+    ): Promise<void> {
+        const cleanMetaTag = metaTag?.replace(/^#/, "").trim() || "";
         try {
             await app.fileManager.processFrontMatter(file, (fm) => {
                 fm.title = title;
                 if ("taskId" in fm) {
                     delete fm.taskId;
                 }
+                if (cleanMetaTag) {
+                    const existingTags: string[] = [];
+                    const raw = fm.tags ?? fm.tag;
+                    if (Array.isArray(raw)) {
+                        for (const item of raw) {
+                            if (typeof item === "string" && item.trim()) existingTags.push(item.replace(/^#/, "").trim());
+                        }
+                    } else if (typeof raw === "string" && raw.trim()) {
+                        for (const part of raw.split(/[\s,]+/)) {
+                            if (part.trim()) existingTags.push(part.replace(/^#/, "").trim());
+                        }
+                    }
+                    const userTags = existingTags.filter(t => {
+                        if (t === cleanMetaTag) return false;
+                        const extracted = this.extractTaskIdFromTag(t);
+                        if (!extracted) return true;
+                        return Boolean(taskId && extracted !== taskId);
+                    });
+                    fm.tags = [cleanMetaTag, ...userTags];
+                    if ("tag" in fm) delete fm.tag;
+                }
             });
-        } catch (err) {
+        } catch {
             // Fallback via vault.process if processFrontMatter throws
             await app.vault.process(file, (content) => {
                 const fmRegex = /^---\r?\n([\s\S]*?)\r?\n---/;
                 const match = content.match(fmRegex);
                 const escapedTitle = JSON.stringify(title);
+                const tagBlock = cleanMetaTag ? `tags:\n  - ${cleanMetaTag}` : "";
                 if (match) {
-                    let lines = match[1].split(/\r?\n/).filter(l => !l.trim().startsWith("taskId:"));
+                    const lines = match[1].split(/\r?\n/).filter(l => !l.trim().startsWith("taskId:"));
                     const titleIdx = lines.findIndex(l => l.trim().startsWith("title:"));
                     if (titleIdx >= 0) {
                         lines[titleIdx] = `title: ${escapedTitle}`;
                     } else {
-                        lines.push(`title: ${escapedTitle}`);
+                        lines.unshift(`title: ${escapedTitle}`);
+                    }
+                    if (cleanMetaTag && !match[1].includes(cleanMetaTag)) {
+                        lines.push(tagBlock);
                     }
                     return content.replace(fmRegex, `---\n${lines.join("\n")}\n---`);
                 } else {
-                    return `---\ntitle: ${escapedTitle}\n---\n\n${content}`;
+                    const header = cleanMetaTag
+                        ? `---\ntitle: ${escapedTitle}\n${tagBlock}\n---`
+                        : `---\ntitle: ${escapedTitle}\n---`;
+                    return `${header}\n\n${content}`;
                 }
             });
         }
@@ -757,8 +797,8 @@ export class LinkedNoteService {
 
     /**
      * Create or retrieve the dedicated task note for a task.
-     * Note file: TodoData/<List>/<title5>_<List>_<Group>_<taskId>.md
-     * Frontmatter `title` stays the full task title.
+     * Note file: TodoData/<List>/<List>_<SanitizedTitle>.md
+     * Frontmatter `title` is the full task title; frontmatter `tags` holds `<title5>_<List>_<Group>_<taskId>`.
      */
     static async createOrGetTaskNote(
         app: App,
@@ -769,58 +809,68 @@ export class LinkedNoteService {
         const effectiveCategoryPath = (categoryFilepath === STARRED_CATEGORY_PATH && task.sourceFilepath)
             ? task.sourceFilepath
             : categoryFilepath;
+        const categoryName = this.getCategoryName(effectiveCategoryPath);
         const groupName = dataService
             ? await dataService.findGroupNameForCategory(effectiveCategoryPath)
             : "ungrouped";
-        const standardPath = this.getStandardNotePath(effectiveCategoryPath, task.id, task.title || "", groupName);
+        const metaTag = this.buildNoteMetaTag(task.title || "", categoryName, groupName, task.id);
 
-        // 1. Check if standard note file already exists
-        const stdFile = app.vault.getAbstractFileByPath(standardPath);
-        if (stdFile instanceof TFile) {
-            const cleanPath = stdFile.path.replace(/\.md$/, "");
-            const noteLink = `[[${cleanPath}]]`;
-            return { file: stdFile, noteLink, cleanPath };
-        }
-
-        // 2. Check if an existing dedicated task note exists (strictly under DATA_FOLDER)
+        // 1. Check if an existing dedicated task note exists (strictly under DATA_FOLDER)
         const existingFile = this.resolveTaskNoteFile(app, task, effectiveCategoryPath)
             || (task.id ? await this.findFileByTaskIdAsync(app, task.id, effectiveCategoryPath) : null);
 
+        const standardPath = this.getStandardNotePath(
+            effectiveCategoryPath,
+            task.id,
+            task.title || "",
+            groupName,
+            app,
+            existingFile?.path
+        );
+
         if (existingFile && existingFile.path.startsWith(`${DATA_FOLDER}/`)) {
-            // If it's an internal note under DATA_FOLDER with a non-standard path, migrate it to standardPath!
+            let targetFile = existingFile;
             if (existingFile.path !== standardPath) {
                 await this.ensureFolderExists(app, this.getTaskNotesFolder(effectiveCategoryPath));
                 this.markInternalRename(existingFile.path, standardPath);
+                if (dataService) {
+                    dataService.markInternalWrite(existingFile.path, 3000);
+                    dataService.markInternalWrite(standardPath, 3000);
+                }
                 try {
                     await app.fileManager.renameFile(existingFile, standardPath);
                     const renamedFile = app.vault.getAbstractFileByPath(standardPath);
                     if (renamedFile instanceof TFile) {
-                        await this.updateNoteFrontmatterTitle(app, renamedFile, task.title);
-                        const cleanPath = standardPath.replace(/\.md$/, "");
-                        const noteLink = `[[${cleanPath}]]`;
-                        return { file: renamedFile, noteLink, cleanPath };
+                        targetFile = renamedFile;
                     }
                 } catch (err) {
                     void Logger.log(`[TaskNote] Failed to rename old note to standard path:`, err);
                 }
             }
-            const cleanPath = existingFile.path.replace(/\.md$/, "");
+            if (dataService) {
+                dataService.markInternalWrite(targetFile.path, 3000);
+            }
+            await this.updateNoteFrontmatterTitle(app, targetFile, task.title, metaTag, task.id);
+            const cleanPath = targetFile.path.replace(/\.md$/, "");
             const noteLink = `[[${cleanPath}]]`;
-            return { file: existingFile, noteLink, cleanPath };
+            return { file: targetFile, noteLink, cleanPath };
         }
 
-        // 3. Ensure target folder exists
+        // 2. Ensure target folder exists
         const targetFolder = this.getTaskNotesFolder(effectiveCategoryPath);
         await this.ensureFolderExists(app, targetFolder);
 
-        // 4. Initial note content with frontmatter title property
+        // 3. Initial note content with frontmatter title + metaTag in tags
         const escapedTitle = JSON.stringify(task.title || "");
         const noteBody = task.note ? task.note.trim() : "";
         const content = noteBody
-            ? `---\ntitle: ${escapedTitle}\n---\n\n${noteBody}\n`
-            : `---\ntitle: ${escapedTitle}\n---\n\n`;
+            ? `---\ntitle: ${escapedTitle}\ntags:\n  - ${metaTag}\n---\n\n${noteBody}\n`
+            : `---\ntitle: ${escapedTitle}\ntags:\n  - ${metaTag}\n---\n\n`;
 
-        // 5. Create note file in vault at standardPath
+        // 4. Create note file in vault at standardPath
+        if (dataService) {
+            dataService.markInternalWrite(standardPath, 3000);
+        }
         const file = await app.vault.create(standardPath, content);
         const cleanPath = standardPath.replace(/\.md$/, "");
         const noteLink = `[[${cleanPath}]]`;
@@ -859,15 +909,25 @@ export class LinkedNoteService {
             ? task.sourceFilepath
             : categoryFilepath;
 
+        const categoryName = this.getCategoryName(effectiveCategoryPath);
         const groupName = dataService
             ? await dataService.findGroupNameForCategory(effectiveCategoryPath)
             : "ungrouped";
-        const standardPath = this.getStandardNotePath(effectiveCategoryPath, task.id, task.title || "", groupName);
+        const metaTag = this.buildNoteMetaTag(task.title || "", categoryName, groupName, task.id);
         let file = this.resolveTaskNoteFile(app, task, effectiveCategoryPath);
         if (!file && task.id) {
             file = await this.findFileByTaskIdAsync(app, task.id, effectiveCategoryPath);
         }
         if (!file || !file.path.startsWith(`${DATA_FOLDER}/`)) return { noteRenamed: false };
+
+        const standardPath = this.getStandardNotePath(
+            effectiveCategoryPath,
+            task.id,
+            task.title || "",
+            groupName,
+            app,
+            file.path
+        );
 
         let noteRenamed = false;
         // If file is an internal note under DATA_FOLDER at a non-standard path, rename to standardPath
@@ -900,11 +960,11 @@ export class LinkedNoteService {
                 linkHealed = true;
             }
 
-            // Update YAML frontmatter title property (No disk file rename needed!)
+            // Update YAML frontmatter title & tags
             if (dataService) {
                 dataService.markInternalWrite(file.path, 3000);
             }
-            await this.updateNoteFrontmatterTitle(app, file, task.title);
+            await this.updateNoteFrontmatterTitle(app, file, task.title, metaTag, task.id);
         }
 
         return {
@@ -932,19 +992,8 @@ export class LinkedNoteService {
         const normalizedOldClean = oldClean.replace(/\\/g, "/");
         const normalizedOldPath = oldPath.replace(/\\/g, "/");
 
-        // Check frontmatter taskId: 1st via metadataCache, 2nd via direct file read fallback
-        let frontmatterTaskId = app.metadataCache?.getFileCache(newFile)?.frontmatter?.taskId;
-        if (!frontmatterTaskId) {
-            try {
-                const content = await app.vault.read(newFile);
-                const match = content.match(/^---\r?\n[\s\S]*?taskId:\s*["']?([^"'\r\n]+)["']?[\s\S]*?\r?\n---/);
-                if (match) {
-                    frontmatterTaskId = match[1].trim();
-                }
-            } catch {
-                // Fallback to path matching below
-            }
-        }
+        // Check frontmatter tag / legacy taskId / legacy filename
+        const frontmatterTaskId = await this.extractTaskIdFromFileAsync(app, newFile);
 
         // Get all categories in TodoData
         const categories = await dataService.getCategories();
@@ -1004,16 +1053,28 @@ export class LinkedNoteService {
                     task.task_note = `[[${newClean}]]`;
                     const fmTitle = app.metadataCache?.getFileCache(newFile)?.frontmatter?.title;
                     const isStandardIdFilename = this.filenameHasTaskId(newTitle, task.id);
-                    if (!isStandardIdFilename && fmTitle === undefined) {
-                        const cleanNewTitle = this.stripCollisionSuffix(newTitle) || newTitle;
+                    const listSeg = this.sanitizeFilenameSegment(cat.name);
+                    let rawRenamedTitle = this.stripCollisionSuffix(newTitle.replace(new RegExp(`__${task.id}$`), ""));
+                    if (rawRenamedTitle.startsWith(`${listSeg}_`)) {
+                        rawRenamedTitle = rawRenamedTitle.slice(listSeg.length + 1).trim();
+                    } else if (rawRenamedTitle.startsWith(`${cat.name}_`)) {
+                        rawRenamedTitle = rawRenamedTitle.slice(cat.name.length + 1).trim();
+                    }
+                    const currentSanitized = this.sanitizeNoteTitle(task.title);
+
+                    if (!isStandardIdFilename && rawRenamedTitle && rawRenamedTitle !== currentSanitized) {
                         const hasLineBreaks = task.title && (task.title.includes("\n") || /<br\s*\/?>/i.test(task.title));
                         if (hasLineBreaks) {
                             const lines = task.title.split(/\r?\n|<br\s*\/?>/i);
-                            lines[0] = cleanNewTitle;
+                            lines[0] = rawRenamedTitle;
                             task.title = lines.join("\n");
                         } else {
-                            task.title = cleanNewTitle;
+                            task.title = rawRenamedTitle;
                         }
+                        const groupName = await dataService.findGroupNameForCategory(cat.filepath);
+                        const metaTag = this.buildNoteMetaTag(task.title, cat.name, groupName, task.id);
+                        dataService.markInternalWrite(newFile.path, 3000);
+                        await this.updateNoteFrontmatterTitle(app, newFile, task.title, metaTag, task.id);
                     } else if (fmTitle && typeof fmTitle === "string" && fmTitle.trim() && task.title !== fmTitle.trim()) {
                         task.title = fmTitle.trim();
                     }
@@ -1076,8 +1137,8 @@ export class LinkedNoteService {
 
         if (noteTitle === undefined) return false;
 
-        // 2. Identify task ID: either from frontmatter taskId (old) or filename ending (new)
-        const taskId = oldTaskId || this.extractTaskIdFromFilename(file.basename);
+        // 2. Identify task ID: from frontmatter tag, legacy frontmatter taskId, or legacy filename ending
+        const taskId = oldTaskId || await this.extractTaskIdFromFileAsync(app, file);
         if (!taskId) return false;
 
         // 3. Find the task in category
@@ -1109,9 +1170,13 @@ export class LinkedNoteService {
 
         if (!targetTask) return false;
 
-        // 4. If title differs, update task title
+        // 4. If title differs, update task title and realign note filename & tag
         if (targetTask.title !== noteTitle) {
             targetTask.title = noteTitle;
+            const syncRes = await this.syncTaskTitleToNote(app, targetTask, targetCatPath, dataService);
+            if (syncRes.newTaskNote) {
+                targetTask.task_note = syncRes.newTaskNote;
+            }
             dataService.markInternalWrite(targetCatPath, 3000);
             await dataService.updateTask(targetCatPath, targetTask);
             EventBus.emit(EventName.TASK_UPDATED, {
@@ -1214,19 +1279,32 @@ export class LinkedNoteService {
             return { healedNotesCount: 0, updatedTasksCount: 0 };
         }
 
+        const categoryName = this.getCategoryName(categoryFilepath);
         const groupName = await dataService.findGroupNameForCategory(categoryFilepath);
         let tasksChanged = false;
 
         // 1. Check each task in category
         for (const task of tasks) {
-            const standardPath = this.getStandardNotePath(categoryFilepath, task.id, task.title || "", groupName);
+            let noteFile = this.resolveTaskNoteFile(app, task, categoryFilepath)
+                || (task.id ? await this.findFileByTaskIdAsync(app, task.id, categoryFilepath) : null);
+
+            const standardPath = this.getStandardNotePath(
+                categoryFilepath,
+                task.id,
+                task.title || "",
+                groupName,
+                app,
+                noteFile?.path
+            );
             const standardClean = standardPath.replace(/\.md$/, "");
             const standardNoteLink = `[[${standardClean}]]`;
+            const metaTag = this.buildNoteMetaTag(task.title || "", categoryName, groupName, task.id);
 
-            let noteFile = app.vault.getAbstractFileByPath(standardPath);
             if (!(noteFile instanceof TFile)) {
-                noteFile = this.resolveTaskNoteFile(app, task, categoryFilepath)
-                    || (task.id ? await this.findFileByTaskIdAsync(app, task.id, categoryFilepath) : null);
+                const candidate = app.vault.getAbstractFileByPath(standardPath);
+                if (candidate instanceof TFile && this.fileMatchesTaskId(app, candidate, task.id)) {
+                    noteFile = candidate;
+                }
             }
 
             if (noteFile instanceof TFile && noteFile.path.startsWith(`${DATA_FOLDER}/`)) {
@@ -1245,57 +1323,50 @@ export class LinkedNoteService {
                     }
                 }
 
-                if (task.task_note !== standardNoteLink) {
-                    task.task_note = standardNoteLink;
+                const freshFile = app.vault.getAbstractFileByPath(standardPath);
+                const activeFile = freshFile instanceof TFile ? freshFile : noteFile;
+                const activeClean = activeFile.path.replace(/\.md$/, "");
+                const activeNoteLink = `[[${activeClean}]]`;
+
+                if (task.task_note !== activeNoteLink) {
+                    task.task_note = activeNoteLink;
                     tasksChanged = true;
                     updatedTasksCount++;
                 }
-                if (task.note_link === standardNoteLink) {
+                if (task.note_link === activeNoteLink || task.note_link === standardNoteLink) {
                     delete task.note_link;
                     tasksChanged = true;
                 }
 
-                const freshFile = app.vault.getAbstractFileByPath(standardPath);
-                if (freshFile instanceof TFile) {
-                    const cache = app.metadataCache?.getFileCache(freshFile);
-                    if (cache?.frontmatter?.title === undefined && task.title) {
-                        await this.updateNoteFrontmatterTitle(app, freshFile, task.title);
-                    }
+                if (!this.fileHasExpectedFrontmatter(app, activeFile, task.title || "", metaTag)) {
+                    dataService.markInternalWrite(activeFile.path, 4000);
+                    await this.updateNoteFrontmatterTitle(app, activeFile, task.title || "", metaTag, task.id);
                 }
             }
         }
 
-        // 2. Scan notes folder directly for any notes whose filename doesn't start with categoryName
+        // 2. Scan notes folder directly for any notes that still need realignment
         const targetFolder = app.vault.getAbstractFileByPath(targetFolderPath);
         if (targetFolder && targetFolder instanceof TFolder) {
             const children = [...targetFolder.children];
             for (const child of children) {
                 if (!(child instanceof TFile) || child.extension !== "md") continue;
 
-                let taskId = this.extractTaskIdFromFilename(child.basename);
-                if (!taskId) {
-                    const cache = app.metadataCache?.getFileCache(child);
-                    taskId = cache?.frontmatter?.taskId || null;
-                }
-                if (!taskId) {
-                    try {
-                        const raw = await app.vault.read(child);
-                        const m = raw.slice(0, 500).match(/^---\r?\n[\s\S]*?taskId:\s*["']?([^"'\r\n]+)["']?[\s\S]*?\r?\n---/);
-                        if (m) taskId = m[1].trim();
-                    } catch {}
-                }
-
+                const taskId = await this.extractTaskIdFromFileAsync(app, child);
                 if (taskId) {
                     const matchingTask = tasks.find(t => t.id === taskId);
                     const expectedPath = matchingTask
-                        ? this.getStandardNotePath(categoryFilepath, taskId, matchingTask.title || "", groupName)
+                        ? this.getStandardNotePath(categoryFilepath, taskId, matchingTask.title || "", groupName, app, child.path)
                         : `${targetFolderPath}/${child.basename}.md`;
+                    let activeChild: TFile = child;
                     if (child.path !== expectedPath) {
                         this.markInternalRename(child.path, expectedPath);
                         dataService.markInternalWrite(child.path, 4000);
                         dataService.markInternalWrite(expectedPath, 4000);
                         try {
                             await app.fileManager.renameFile(child, expectedPath);
+                            const renamed = app.vault.getAbstractFileByPath(expectedPath);
+                            if (renamed instanceof TFile) activeChild = renamed;
                             healedNotesCount++;
                             void Logger.log(`[LinkedNote AutoSync] Re-aligned folder note: ${child.path} -> ${expectedPath}`);
                         } catch (e) {
@@ -1304,7 +1375,12 @@ export class LinkedNoteService {
                     }
 
                     if (matchingTask) {
-                        const cleanPath = expectedPath.replace(/\.md$/, "");
+                        const metaTag = this.buildNoteMetaTag(matchingTask.title || "", categoryName, groupName, matchingTask.id);
+                        if (!this.fileHasExpectedFrontmatter(app, activeChild, matchingTask.title || "", metaTag)) {
+                            dataService.markInternalWrite(activeChild.path, 4000);
+                            await this.updateNoteFrontmatterTitle(app, activeChild, matchingTask.title || "", metaTag, matchingTask.id);
+                        }
+                        const cleanPath = activeChild.path.replace(/\.md$/, "");
                         const expectedLink = `[[${cleanPath}]]`;
                         if (matchingTask.task_note !== expectedLink) {
                             matchingTask.task_note = expectedLink;
@@ -1363,7 +1439,15 @@ export class LinkedNoteService {
         await this.ensureFolderExists(app, targetFolder);
 
         const groupName = await dataService.findGroupNameForCategory(targetCategoryFilepath);
-        const newStandardPath = this.getStandardNotePath(targetCategoryFilepath, task.id, task.title || "", groupName);
+        const newStandardPath = this.getStandardNotePath(
+            targetCategoryFilepath,
+            task.id,
+            task.title || "",
+            groupName,
+            app,
+            noteFile.path
+        );
+        const metaTag = this.buildNoteMetaTag(task.title || "", targetCatName, groupName, task.id);
         if (noteFile.path === newStandardPath) return false;
 
         this.markInternalRename(noteFile.path, newStandardPath);
@@ -1371,6 +1455,11 @@ export class LinkedNoteService {
         dataService.markInternalWrite(newStandardPath, 4000);
         try {
             await app.fileManager.renameFile(noteFile, newStandardPath);
+            const movedFile = app.vault.getAbstractFileByPath(newStandardPath);
+            if (movedFile instanceof TFile) {
+                dataService.markInternalWrite(movedFile.path, 4000);
+                await this.updateNoteFrontmatterTitle(app, movedFile, task.title || "", metaTag, task.id);
+            }
             const cleanPath = newStandardPath.replace(/\.md$/, "");
             task.task_note = `[[${cleanPath}]]`;
             if (task.note_link && this.isHardBoundNote(task.note_link)) {
@@ -1445,13 +1534,15 @@ export class LinkedNoteService {
                 }
 
                 const taskTitle = targetTask ? targetTask.title : noteFile.basename;
+                const targetCatName = this.getCategoryName(targetCatPath);
                 const groupName = await dataService.findGroupNameForCategory(targetCatPath);
                 const standardPath = this.getStandardNotePath(
-                    targetCatPath, oldTaskId, taskTitle, groupName
+                    targetCatPath, oldTaskId, taskTitle, groupName, app, noteFile.path
                 );
+                const metaTag = this.buildNoteMetaTag(taskTitle, targetCatName, groupName, oldTaskId);
 
-                // 2. Update frontmatter: replace taskId with title
-                await this.updateNoteFrontmatterTitle(app, noteFile, taskTitle);
+                // 2. Update frontmatter: replace taskId with title and tag
+                await this.updateNoteFrontmatterTitle(app, noteFile, taskTitle, metaTag, oldTaskId);
 
                 // 3. Rename file if path differs
                 let finalFile = noteFile;
