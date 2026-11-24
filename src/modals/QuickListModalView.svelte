@@ -218,7 +218,7 @@
         type: "category",
         isSmartList: true
     } as CategoryInfo;
-    $: isStarredMatching = starredCount > 0 && (!isFiltering || STARRED_CATEGORY_NAME.toLowerCase().includes(searchQuery.toLowerCase()));
+    $: isStarredMatching = (isFocusedListMode || starredCount > 0) && (!isFiltering || STARRED_CATEGORY_NAME.toLowerCase().includes(searchQuery.toLowerCase()));
     $: flatCategories = isStarredMatching
         ? [starredCategory, ...getFlatCategories(filteredItems)]
         : getFlatCategories(filteredItems);

@@ -29747,11 +29747,11 @@ function instance6($$self, $$props, $$invalidate) {
       $:
         $$invalidate(13, filteredItems = searchMode === "list" && searchQuery.trim() ? filterSidebarTree(sidebarItems, searchQuery) : sidebarItems);
     }
-    if ($$self.$$.dirty[0] & /*starredCount, searchQuery*/
-    48 | $$self.$$.dirty[3] & /*isFiltering*/
+    if ($$self.$$.dirty[0] & /*isFocusedListMode, starredCount, searchQuery*/
+    56 | $$self.$$.dirty[3] & /*isFiltering*/
     4) {
       $:
-        $$invalidate(15, isStarredMatching = starredCount > 0 && (!isFiltering || STARRED_CATEGORY_NAME.toLowerCase().includes(searchQuery.toLowerCase())));
+        $$invalidate(15, isStarredMatching = (isFocusedListMode || starredCount > 0) && (!isFiltering || STARRED_CATEGORY_NAME.toLowerCase().includes(searchQuery.toLowerCase())));
     }
     if ($$self.$$.dirty[0] & /*isStarredMatching, starredCategory, filteredItems*/
     57344) {
