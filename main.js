@@ -14140,10 +14140,18 @@ function formatTaskAsAiXml(task, options) {
   if (!task)
     return "";
   const sections = [];
-  if (task.title && task.title.trim()) {
-    sections.push(`<Title>
-${task.title.trim()}
+  if (task.title && task.title.trim() || task.titleImages && task.titleImages.length > 0) {
+    let titleText = (task.title || "").trim();
+    if (task.titleImages && task.titleImages.length > 0) {
+      const titleImgs = task.titleImages.map((img) => `![[${img}]]`).join("\n");
+      titleText = titleText ? `${titleText}
+${titleImgs}` : titleImgs;
+    }
+    if (titleText) {
+      sections.push(`<Title>
+${titleText}
 </Title>`);
+    }
   }
   const effectiveSteps = (options == null ? void 0 : options.steps) || task.steps;
   if (effectiveSteps && effectiveSteps.length > 0) {

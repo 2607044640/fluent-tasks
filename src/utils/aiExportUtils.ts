@@ -26,8 +26,15 @@ export function formatTaskAsAiXml(task: TaskItem | null | undefined, options?: A
     const sections: string[] = [];
 
     // Title
-    if (task.title && task.title.trim()) {
-        sections.push(`<Title>\n${task.title.trim()}\n</Title>`);
+    if ((task.title && task.title.trim()) || (task.titleImages && task.titleImages.length > 0)) {
+        let titleText = (task.title || "").trim();
+        if (task.titleImages && task.titleImages.length > 0) {
+            const titleImgs = task.titleImages.map(img => `![[${img}]]`).join("\n");
+            titleText = titleText ? `${titleText}\n${titleImgs}` : titleImgs;
+        }
+        if (titleText) {
+            sections.push(`<Title>\n${titleText}\n</Title>`);
+        }
     }
 
     // Steps / Items
