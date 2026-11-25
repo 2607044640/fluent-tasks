@@ -22,8 +22,8 @@ Obsidian plugin shell: registers three `ItemView` wrappers, commands, ribbon, va
 1. `FluentTasksPlugin.onload` constructs `DataService(app)`, `SidebarCoordinator(this)`, adds `FluentTasksSettingTab`, `Logger.init(app)`, `loadSettings()`, then `registerView` for `VIEW_TYPE_SIDEBAR|MAIN|DETAIL`.
 2. Global `UndoToastContainer` (bottom-right 2.5s delete undo) and `HistoryToastContainer` (top-right `Ctrl+Z` / `Ctrl+Y` feedback) mount to `document.body`.
 3. `HistoryService` initializes and binds to `DataService`. Global capture `keydown` listener intercepts `Ctrl+Z` and `Ctrl+Y` when `isFluentTasksFocused() && !isUserActivelyTyping()`.
-4. Commands (`open-all-views`, `open-sidebar`, `open-main-view`, `open-detail-view`, `undo-action`, `redo-action`, `navigate-list-back`, `navigate-list-forward`, `open-backup-modal`, etc.) and `refreshRibbonIcon()` register immediately; vault/folder work is deferred to `onLayoutReady`.
-5. On layout ready: `dataService.ensureDataFolder()`, `applySettings()`, vault `modify`/`create`/`delete`/`rename`, EventBus handlers for `DETAIL_CLOSE`, `CATEGORY_SELECTED`, `TASK_SELECTED`, `CATEGORY_LIST_CHANGED`.
+4. Commands (`open-all-views`, `open-sidebar`, `open-main-view`, `open-detail-view`, `undo-action`, `redo-action`, `navigate-list-back`, `navigate-list-forward`, `open-backup-modal`, etc.), `refreshRibbonIcon()`, and the `obsidian://fluent-tasks` protocol handler (`handleProtocolOpen`) register immediately; vault/folder work is deferred to `onLayoutReady`.
+5. On layout ready: `dataService.ensureDataFolder()`, `applySettings()`, `active-leaf-change` + `file-open` redirection for flat `TodoData/*.md` category files (`redirectMarkdownCategoryLeaf`, when `openListFilesInPluginView` is true), vault `modify`/`create`/`delete`/`rename`, EventBus handlers for `DETAIL_CLOSE`, `CATEGORY_SELECTED`, `TASK_SELECTED`, `CATEGORY_LIST_CHANGED`.
 6. `CATEGORY_SELECTED` activates/reveals the main leaf and `setViewState` (skipped when `fromHistory` to avoid history loops).
 7. `TASK_SELECTED` either `openTaskDetailModal` or `activateView(VIEW_TYPE_DETAIL, "right")` then `TaskDetailView.loadTask`.
 8. `checkRecurringTasksRollover(true)` runs once; then every 10s and on `window` `focus`. Non-force calls no-op when `lastRolloverDate === today`.
@@ -44,6 +44,9 @@ Obsidian plugin shell: registers three `ItemView` wrappers, commands, ribbon, va
 | `FluentTasksPlugin.openTaskDetailModal` | `(task?, categoryFilepath?): void` | Opens or reuses `TaskDetailModal` |
 | `FluentTasksPlugin.isFluentTasksFocused` | `(): boolean` | Pure query; returns false inside notes/settings/prompts |
 | `FluentTasksPlugin.isUserActivelyTyping` | `(): boolean` | Pure query; checks for active text in focused inputs |
+| `FluentTasksPlugin.openCategoryInMainView` | `(category, options?): Promise<void>` | Reuses or converts leaf to `VIEW_TYPE_MAIN`, loads list, optional `TASK_NAVIGATE` |
+| `FluentTasksPlugin.redirectMarkdownCategoryLeaf` | `(leaf): Promise<void>` | Redirects raw Markdown leaf of flat `TodoData/*.md` into `VIEW_TYPE_MAIN` |
+| `FluentTasksPlugin.handleProtocolOpen` | `(params): Promise<void>` | Handles `obsidian://fluent-tasks` URIs (`list`, `file`, `starred`, `task`) |
 | `EventBus.emit` | `(event: string, payload?: unknown): void` | Synchronously invokes listeners |
 | `Logger.log` | `(...args: unknown[]): Promise<void>` | Creates/appends `TodoData/debug.log` |
 

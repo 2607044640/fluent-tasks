@@ -58672,6 +58672,7 @@ var DEFAULT_SETTINGS = {
   hideDetailBadge: false,
   minimalPlaceholders: false,
   injectAiArchiveDirective: true,
+  openListFilesInPluginView: false,
   hideLeftSidebar: false,
   autoExpandSidebarOnDrag: false,
   dragToEdgeToExpandSidebar: false,
@@ -58955,6 +58956,13 @@ var FluentTasksSettingTab = class extends import_obsidian23.PluginSettingTab {
       var _a;
       return slider.setLimits(0.1, 10, 0.1).setValue((_a = this.plugin.settings.undoDurationSeconds) != null ? _a : 2.5).setDynamicTooltip().onChange(async (value) => {
         this.plugin.settings.undoDurationSeconds = value;
+        await this.plugin.saveSettings();
+      });
+    });
+    new import_obsidian23.Setting(containerEl).setName("System: Open external TodoData list links in Fluent Tasks").setDesc("When enabled (off by default), external links opening top-level TodoData list markdown files (e.g. obsidian://open) redirect to the Fluent Tasks view instead of the raw Markdown editor, without interrupting in-app search results.").addToggle((toggle) => {
+      var _a;
+      return toggle.setValue((_a = this.plugin.settings.openListFilesInPluginView) != null ? _a : false).onChange(async (value) => {
+        this.plugin.settings.openListFilesInPluginView = value;
         await this.plugin.saveSettings();
       });
     });
@@ -66762,8 +66770,8 @@ var SidebarCoordinator = class {
     let lastActiveViewType = ((_a = this.host.app.workspace.getActiveViewOfType(import_obsidian28.ItemView)) == null ? void 0 : _a.getViewType()) || "";
     plugin.registerEvent(
       this.host.app.workspace.on("active-leaf-change", (leaf) => {
-        var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
-        if (!leaf || !leaf.view)
+        var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
+        if (!leaf || !leaf.view || ((_b = (_a2 = this.host).shouldRedirectCategoryLeaf) == null ? void 0 : _b.call(_a2, leaf)))
           return;
         const currentType = leaf.view.getViewType();
         const isPluginView = currentType === VIEW_TYPE_MAIN || currentType === VIEW_TYPE_SIDEBAR || currentType === VIEW_TYPE_DETAIL;
@@ -66782,9 +66790,9 @@ var SidebarCoordinator = class {
             }
           }
         }
-        if (!isPluginView && wasPluginView && ((_a2 = this.host.settings.autoCollapseSidebarOnSwitch) != null ? _a2 : true)) {
-          const isInsideLeftSidebar = ((_b = leaf.getRoot) == null ? void 0 : _b.call(leaf)) === this.host.app.workspace.leftSplit || !!(((_d = (_c = leaf.containerEl) == null ? void 0 : _c.closest) == null ? void 0 : _d.call(_c, ".mod-left-split")) || ((_g = (_f = (_e = leaf.view) == null ? void 0 : _e.containerEl) == null ? void 0 : _f.closest) == null ? void 0 : _g.call(_f, ".mod-left-split")));
-          const isInsideRightSidebar = ((_h = leaf.getRoot) == null ? void 0 : _h.call(leaf)) === this.host.app.workspace.rightSplit || !!(((_j = (_i = leaf.containerEl) == null ? void 0 : _i.closest) == null ? void 0 : _j.call(_i, ".mod-right-split")) || ((_m = (_l = (_k = leaf.view) == null ? void 0 : _k.containerEl) == null ? void 0 : _l.closest) == null ? void 0 : _m.call(_l, ".mod-right-split")));
+        if (!isPluginView && wasPluginView && ((_c = this.host.settings.autoCollapseSidebarOnSwitch) != null ? _c : true)) {
+          const isInsideLeftSidebar = ((_d = leaf.getRoot) == null ? void 0 : _d.call(leaf)) === this.host.app.workspace.leftSplit || !!(((_f = (_e = leaf.containerEl) == null ? void 0 : _e.closest) == null ? void 0 : _f.call(_e, ".mod-left-split")) || ((_i = (_h = (_g = leaf.view) == null ? void 0 : _g.containerEl) == null ? void 0 : _h.closest) == null ? void 0 : _i.call(_h, ".mod-left-split")));
+          const isInsideRightSidebar = ((_j = leaf.getRoot) == null ? void 0 : _j.call(leaf)) === this.host.app.workspace.rightSplit || !!(((_l = (_k = leaf.containerEl) == null ? void 0 : _k.closest) == null ? void 0 : _l.call(_k, ".mod-right-split")) || ((_o = (_n = (_m = leaf.view) == null ? void 0 : _m.containerEl) == null ? void 0 : _n.closest) == null ? void 0 : _o.call(_n, ".mod-right-split")));
           this.collapseSidebars(0, false, !isInsideLeftSidebar, !isInsideRightSidebar);
         }
         lastActiveViewType = currentType;
@@ -67336,9 +67344,24 @@ var TaskMainViewWrapper = class extends import_obsidian29.ItemView {
     };
   }
   async setState(state, result) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     await super.setState(state, result);
     if (state && state.categoryFilepath) {
+      if (state.categoryFilepath === STARRED_CATEGORY_PATH) {
+        const cat = {
+          id: STARRED_CATEGORY_PATH,
+          type: "category",
+          name: state.categoryName || STARRED_CATEGORY_NAME,
+          filepath: STARRED_CATEGORY_PATH,
+          isSmartList: true
+        };
+        if (this.component) {
+          await this.component.loadCategory(cat);
+        }
+        (_b = (_a = this.leaf).updateHeader) == null ? void 0 : _b.call(_a);
+        EventBus.emit("category:selected" /* CATEGORY_SELECTED */, { category: cat, fromHistory: true });
+        return;
+      }
       const file = this.app.vault.getAbstractFileByPath(state.categoryFilepath);
       if (file && file instanceof import_obsidian29.TFile) {
         const cat = {
@@ -67350,7 +67373,7 @@ var TaskMainViewWrapper = class extends import_obsidian29.ItemView {
         if (this.component) {
           await this.component.loadCategory(cat);
         }
-        (_b = (_a = this.leaf).updateHeader) == null ? void 0 : _b.call(_a);
+        (_d = (_c = this.leaf).updateHeader) == null ? void 0 : _d.call(_c);
         EventBus.emit("category:selected" /* CATEGORY_SELECTED */, { category: cat, fromHistory: true });
       }
     }
@@ -67374,15 +67397,26 @@ var TaskMainViewWrapper = class extends import_obsidian29.ItemView {
     });
     const state = this.getState();
     if (state == null ? void 0 : state.categoryFilepath) {
-      const file = this.app.vault.getAbstractFileByPath(state.categoryFilepath);
-      if (file && file instanceof import_obsidian29.TFile) {
+      if (state.categoryFilepath === STARRED_CATEGORY_PATH) {
         const cat = {
-          id: state.categoryFilepath,
+          id: STARRED_CATEGORY_PATH,
           type: "category",
-          name: state.categoryName || file.basename,
-          filepath: state.categoryFilepath
+          name: state.categoryName || STARRED_CATEGORY_NAME,
+          filepath: STARRED_CATEGORY_PATH,
+          isSmartList: true
         };
         await this.component.loadCategory(cat);
+      } else {
+        const file = this.app.vault.getAbstractFileByPath(state.categoryFilepath);
+        if (file && file instanceof import_obsidian29.TFile) {
+          const cat = {
+            id: state.categoryFilepath,
+            type: "category",
+            name: state.categoryName || file.basename,
+            filepath: state.categoryFilepath
+          };
+          await this.component.loadCategory(cat);
+        }
       }
     }
     this.updateHeaderTitle();
@@ -67468,6 +67502,9 @@ var FluentTasksPlugin = class extends import_obsidian29.Plugin {
     this.isRollingOver = false;
     this.lastRolloverDate = "";
     this.registeredCategoryCommandIds = /* @__PURE__ */ new Set();
+    this.redirectingCategoryLeaves = /* @__PURE__ */ new Set();
+    this.lastInAppInputAt = 0;
+    this.lastWindowBlurAt = 0;
   }
   get isSidebarTemporarilyExpandedForDrag() {
     var _a, _b;
@@ -67534,6 +67571,18 @@ var FluentTasksPlugin = class extends import_obsidian29.Plugin {
     this.registerView(VIEW_TYPE_SIDEBAR, (leaf) => new TaskSidebarViewWrapper(leaf, this.dataService, this));
     this.registerView(VIEW_TYPE_MAIN, (leaf) => new TaskMainViewWrapper(leaf, this.dataService, this));
     this.registerView(VIEW_TYPE_DETAIL, (leaf) => new TaskDetailViewWrapper(leaf, this.dataService, this));
+    this.registerObsidianProtocolHandler("fluent-tasks", (params) => {
+      void this.handleProtocolOpen(params);
+    });
+    const markInAppInput = () => {
+      this.lastInAppInputAt = Date.now();
+    };
+    this.registerDomEvent(window, "pointerdown", markInAppInput, true);
+    this.registerDomEvent(window, "click", markInAppInput, true);
+    this.registerDomEvent(window, "keydown", markInAppInput, true);
+    this.registerDomEvent(window, "blur", () => {
+      this.lastWindowBlurAt = Date.now();
+    });
     this.undoContainerEl = document.body.createDiv({ cls: "fluent-tasks-undo-root" });
     this.undoToastComponent = new UndoToastContainer_default({
       target: this.undoContainerEl,
@@ -67764,18 +67813,30 @@ var FluentTasksPlugin = class extends import_obsidian29.Plugin {
             void Logger.log(`[LinkedNote] Auto-migrated ${res.migratedCount} legacy linked note(s):`, res.details);
           }
         });
+        this.registerEvent(
+          this.app.workspace.on("active-leaf-change", (leaf) => {
+            void this.redirectMarkdownCategoryLeaf(leaf);
+          })
+        );
+        this.registerEvent(
+          this.app.workspace.on("file-open", (file) => {
+            var _a;
+            if (!file || !this.isCategoryFile(file.path) || !this.settings.openListFilesInPluginView) {
+              return;
+            }
+            for (const mdLeaf of this.app.workspace.getLeavesOfType("markdown")) {
+              if (mdLeaf.view instanceof import_obsidian29.MarkdownView && ((_a = mdLeaf.view.file) == null ? void 0 : _a.path) === file.path) {
+                void this.redirectMarkdownCategoryLeaf(mdLeaf);
+              }
+            }
+          })
+        );
         this.sidebarCoordinator.registerEventListeners(this);
-        const isCategoryFile = (path) => {
-          if (!path || !path.startsWith(DATA_FOLDER + "/") || !path.endsWith(".md"))
-            return false;
-          const relPath = path.slice(DATA_FOLDER.length + 1);
-          return !relPath.includes("/") && !relPath.includes("\\");
-        };
         this.registerEvent(
           this.app.vault.on("modify", (file) => {
             if (!file || !(file instanceof import_obsidian29.TFile))
               return;
-            if (isCategoryFile(file.path)) {
+            if (this.isCategoryFile(file.path)) {
               if (this.dataService.isInternalWrite(file.path)) {
                 return;
               }
@@ -67792,7 +67853,7 @@ var FluentTasksPlugin = class extends import_obsidian29.Plugin {
         );
         this.registerEvent(
           this.app.metadataCache.on("changed", (file) => {
-            if (file instanceof import_obsidian29.TFile && file.path.startsWith(DATA_FOLDER + "/") && file.extension === "md" && !isCategoryFile(file.path)) {
+            if (file instanceof import_obsidian29.TFile && file.path.startsWith(DATA_FOLDER + "/") && file.extension === "md" && !this.isCategoryFile(file.path)) {
               if (!this.dataService.isInternalWrite(file.path)) {
                 void LinkedNoteService.syncNotePropertyToTask(this.app, this.dataService, file);
               }
@@ -67800,7 +67861,7 @@ var FluentTasksPlugin = class extends import_obsidian29.Plugin {
           })
         );
         const handleCategoryVaultChange = (file) => {
-          if (file && isCategoryFile(file.path)) {
+          if (file && this.isCategoryFile(file.path)) {
             void this.registerCategoryCommands();
           }
         };
@@ -67809,7 +67870,7 @@ var FluentTasksPlugin = class extends import_obsidian29.Plugin {
         this.registerEvent(
           this.app.vault.on("rename", (file, oldPath) => {
             handleCategoryVaultChange(file);
-            if (isCategoryFile(oldPath) && file && isCategoryFile(file.path) && !this.dataService.isInternalWrite(file.path)) {
+            if (this.isCategoryFile(oldPath) && file && this.isCategoryFile(file.path) && !this.dataService.isInternalWrite(file.path)) {
               void LinkedNoteService.handleCategoryRename(
                 this.app,
                 this.dataService,
@@ -68265,6 +68326,141 @@ var FluentTasksPlugin = class extends import_obsidian29.Plugin {
       void workspace.revealLeaf(leaf);
     }
     return leaf;
+  }
+  isCategoryFile(path) {
+    if (!path || !path.startsWith(DATA_FOLDER + "/") || !path.endsWith(".md"))
+      return false;
+    const relPath = path.slice(DATA_FOLDER.length + 1);
+    return !relPath.includes("/") && !relPath.includes("\\");
+  }
+  isLikelyExternalOpen(leaf) {
+    var _a, _b, _c, _d, _e;
+    const root = (_a = leaf.getRoot) == null ? void 0 : _a.call(leaf);
+    if (root === this.app.workspace.leftSplit || root === this.app.workspace.rightSplit) {
+      return false;
+    }
+    if ((_d = (_c = (_b = leaf.view) == null ? void 0 : _b.containerEl) == null ? void 0 : _c.closest) == null ? void 0 : _d.call(_c, ".hover-popover")) {
+      return false;
+    }
+    if (((_e = this.app.workspace.getActiveViewOfType(import_obsidian29.ItemView)) == null ? void 0 : _e.getViewType()) === "search") {
+      return false;
+    }
+    const now2 = Date.now();
+    const hasRecentInAppInput = this.lastInAppInputAt > 0 && now2 - this.lastInAppInputAt < 1500;
+    const inputSinceLastBlur = this.lastInAppInputAt > this.lastWindowBlurAt;
+    return !(hasRecentInAppInput && inputSinceLastBlur);
+  }
+  shouldRedirectCategoryLeaf(leaf) {
+    var _a, _b;
+    if (!((_a = this.settings) == null ? void 0 : _a.openListFilesInPluginView))
+      return false;
+    if (!((leaf == null ? void 0 : leaf.view) instanceof import_obsidian29.MarkdownView))
+      return false;
+    if (!this.isCategoryFile((_b = leaf.view.file) == null ? void 0 : _b.path))
+      return false;
+    return this.isLikelyExternalOpen(leaf);
+  }
+  async buildCategoryInfoForFile(file) {
+    var _a;
+    const categories = await this.dataService.getCategories();
+    return (_a = categories.find((c) => c.filepath === file.path)) != null ? _a : {
+      id: file.path,
+      type: "category",
+      name: file.basename,
+      filepath: file.path
+    };
+  }
+  async openCategoryInMainView(category, options) {
+    var _a;
+    const existingMainLeaf = (_a = this.app.workspace.getLeavesOfType(VIEW_TYPE_MAIN)[0]) != null ? _a : null;
+    let targetLeaf = existingMainLeaf;
+    if (existingMainLeaf) {
+      if ((options == null ? void 0 : options.replaceLeaf) && options.replaceLeaf !== existingMainLeaf) {
+        options.replaceLeaf.detach();
+      }
+    } else if (options == null ? void 0 : options.replaceLeaf) {
+      targetLeaf = options.replaceLeaf;
+    } else {
+      targetLeaf = await this.activateView(VIEW_TYPE_MAIN, "center");
+    }
+    if (!targetLeaf)
+      return;
+    await targetLeaf.setViewState({
+      type: VIEW_TYPE_MAIN,
+      state: {
+        categoryFilepath: category.filepath,
+        categoryName: category.name
+      },
+      active: true
+    });
+    void this.app.workspace.revealLeaf(targetLeaf);
+    if (options == null ? void 0 : options.taskId) {
+      const tasks2 = await this.dataService.getTasks(category.filepath);
+      const matched = tasks2.find((task) => task.id === options.taskId);
+      EventBus.emit("task:navigate" /* TASK_NAVIGATE */, {
+        taskId: options.taskId,
+        isCompleted: Boolean(matched == null ? void 0 : matched.completed)
+      });
+    }
+  }
+  async redirectMarkdownCategoryLeaf(leaf) {
+    if (!leaf || this.redirectingCategoryLeaves.has(leaf) || !this.shouldRedirectCategoryLeaf(leaf)) {
+      return;
+    }
+    const file = leaf.view.file;
+    if (!file)
+      return;
+    this.redirectingCategoryLeaves.add(leaf);
+    try {
+      const category = await this.buildCategoryInfoForFile(file);
+      await this.openCategoryInMainView(category, { replaceLeaf: leaf });
+    } finally {
+      this.redirectingCategoryLeaves.delete(leaf);
+    }
+  }
+  async resolveCategoryFromProtocolParams(params) {
+    var _a, _b;
+    const rawList = (params.list || params.category || "").trim();
+    const rawFile = (params.file || "").trim().replace(/\\/g, "/").replace(/^\/+/, "");
+    const isStarred = params.starred === "1" || params.starred === "true" || rawList === STARRED_CATEGORY_PATH || rawFile === STARRED_CATEGORY_PATH;
+    if (isStarred) {
+      return {
+        id: STARRED_CATEGORY_PATH,
+        type: "category",
+        name: STARRED_CATEGORY_NAME,
+        filepath: STARRED_CATEGORY_PATH,
+        isSmartList: true
+      };
+    }
+    if (rawFile) {
+      const withExt = rawFile.endsWith(".md") ? rawFile : `${rawFile}.md`;
+      const candidates = withExt.includes("/") ? [withExt] : [`${DATA_FOLDER}/${withExt}`, withExt];
+      for (const candidate of candidates) {
+        const file = this.app.vault.getAbstractFileByPath(candidate);
+        if (file instanceof import_obsidian29.TFile && this.isCategoryFile(file.path)) {
+          return this.buildCategoryInfoForFile(file);
+        }
+      }
+    }
+    if (rawList) {
+      const categories = await this.dataService.getCategories();
+      const lower = rawList.toLowerCase();
+      return (_b = (_a = categories.find((c) => c.name === rawList)) != null ? _a : categories.find((c) => c.name.toLowerCase() === lower)) != null ? _b : null;
+    }
+    return null;
+  }
+  async handleProtocolOpen(params) {
+    if (!this.app.workspace.layoutReady) {
+      await new Promise((resolve) => this.app.workspace.onLayoutReady(resolve));
+    }
+    const category = await this.resolveCategoryFromProtocolParams(params);
+    if (!category) {
+      const target = params.list || params.category || params.file || "";
+      new import_obsidian29.Notice(target ? `Fluent Tasks: list not found (${target})` : "Fluent Tasks: missing list or file parameter");
+      return;
+    }
+    const taskId = (params.task || params.id || "").trim() || void 0;
+    await this.openCategoryInMainView(category, { taskId });
   }
   isQuickListModalOpen() {
     return Boolean(document.querySelector(".task-quick-list-modal, .quick-modal-container"));

@@ -10,6 +10,7 @@ export interface ISidebarPluginHost {
     settings: FluentTasksSettings;
     activateView(viewType: string, position: "left" | "center" | "right"): Promise<WorkspaceLeaf | null>;
     getActiveCenterCategory(): CategoryInfo | null;
+    shouldRedirectCategoryLeaf?(leaf: WorkspaceLeaf): boolean;
 }
 
 export class SidebarCoordinator {
@@ -40,7 +41,7 @@ export class SidebarCoordinator {
 
         plugin.registerEvent(
             this.host.app.workspace.on("active-leaf-change", (leaf) => {
-                if (!leaf || !leaf.view) return;
+                if (!leaf || !leaf.view || this.host.shouldRedirectCategoryLeaf?.(leaf)) return;
                 const currentType = leaf.view.getViewType();
 
                 const isPluginView = currentType === VIEW_TYPE_MAIN || 

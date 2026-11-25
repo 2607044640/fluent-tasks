@@ -45,6 +45,7 @@ export interface FluentTasksSettings {
     hideDetailBadge: boolean;
     minimalPlaceholders: boolean;
     injectAiArchiveDirective: boolean;
+    openListFilesInPluginView: boolean;
 }
 
 export const DEFAULT_SETTINGS: FluentTasksSettings = {
@@ -55,6 +56,7 @@ export const DEFAULT_SETTINGS: FluentTasksSettings = {
     hideDetailBadge: false,
     minimalPlaceholders: false,
     injectAiArchiveDirective: true,
+    openListFilesInPluginView: false,
     hideLeftSidebar: false,
     autoExpandSidebarOnDrag: false,
     dragToEdgeToExpandSidebar: false,
@@ -506,6 +508,16 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                 .setDynamicTooltip()
                 .onChange(async (value) => {
                     this.plugin.settings.undoDurationSeconds = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        new Setting(containerEl)
+            .setName("System: Open external TodoData list links in Fluent Tasks")
+            .setDesc("When enabled (off by default), external links opening top-level TodoData list markdown files (e.g. obsidian://open) redirect to the Fluent Tasks view instead of the raw Markdown editor, without interrupting in-app search results.")
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.openListFilesInPluginView ?? false)
+                .onChange(async (value) => {
+                    this.plugin.settings.openListFilesInPluginView = value;
                     await this.plugin.saveSettings();
                 }));
 

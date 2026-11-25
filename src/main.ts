@@ -12,8 +12,8 @@
  * All data I/O flows through DataService.
  */
 
-import { Plugin, ItemView, WorkspaceLeaf, TFile, Scope, App, ViewStateResult, Notice } from "obsidian";
-import { VIEW_TYPE_SIDEBAR, VIEW_TYPE_MAIN, VIEW_TYPE_DETAIL, DATA_FOLDER, EventName, type CategoryInfo, type TaskItem, STARRED_CATEGORY_PATH } from "./types";
+import { Plugin, ItemView, WorkspaceLeaf, TFile, Scope, App, ViewStateResult, Notice, MarkdownView, type ObsidianProtocolData } from "obsidian";
+import { VIEW_TYPE_SIDEBAR, VIEW_TYPE_MAIN, VIEW_TYPE_DETAIL, DATA_FOLDER, EventName, type CategoryInfo, type TaskItem, STARRED_CATEGORY_PATH, STARRED_CATEGORY_NAME } from "./types";
 import { EventBus } from "./EventBus";
 import { Logger } from "./Logger";
 import { DataService } from "./DataService";
@@ -227,6 +227,21 @@ class TaskMainViewWrapper extends ItemView {
     async setState(state: any, result: ViewStateResult): Promise<void> {
         await super.setState(state, result);
         if (state && state.categoryFilepath) {
+            if (state.categoryFilepath === STARRED_CATEGORY_PATH) {
+                const cat: CategoryInfo = {
+                    id: STARRED_CATEGORY_PATH,
+                    type: "category",
+                    name: state.categoryName || STARRED_CATEGORY_NAME,
+                    filepath: STARRED_CATEGORY_PATH,
+                    isSmartList: true,
+                };
+                if (this.component) {
+                    await this.component.loadCategory(cat);
+                }
+                (this.leaf as any).updateHeader?.();
+                EventBus.emit(EventName.CATEGORY_SELECTED, { category: cat, fromHistory: true });
+                return;
+            }
             const file = this.app.vault.getAbstractFileByPath(state.categoryFilepath);
             if (file && file instanceof TFile) {
                 const cat: CategoryInfo = {
@@ -268,15 +283,26 @@ class TaskMainViewWrapper extends ItemView {
         // Restore initial state if available
         const state = this.getState();
         if (state?.categoryFilepath) {
-            const file = this.app.vault.getAbstractFileByPath(state.categoryFilepath);
-            if (file && file instanceof TFile) {
+            if (state.categoryFilepath === STARRED_CATEGORY_PATH) {
                 const cat: CategoryInfo = {
-                    id: state.categoryFilepath,
+                    id: STARRED_CATEGORY_PATH,
                     type: "category",
-                    name: state.categoryName || file.basename,
-                    filepath: state.categoryFilepath
+                    name: state.categoryName || STARRED_CATEGORY_NAME,
+                    filepath: STARRED_CATEGORY_PATH,
+                    isSmartList: true,
                 };
                 await this.component.loadCategory(cat);
+            } else {
+                const file = this.app.vault.getAbstractFileByPath(state.categoryFilepath);
+                if (file && file instanceof TFile) {
+                    const cat: CategoryInfo = {
+                        id: state.categoryFilepath,
+                        type: "category",
+                        name: state.categoryName || file.basename,
+                        filepath: state.categoryFilepath
+                    };
+                    await this.component.loadCategory(cat);
+                }
             }
         }
 
@@ -450,6 +476,22 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         this.registerView(VIEW_TYPE_SIDEBAR, (leaf) => new TaskSidebarViewWrapper(leaf, this.dataService, this));
         this.registerView(VIEW_TYPE_MAIN, (leaf) => new TaskMainViewWrapper(leaf, this.dataService, this));
         this.registerView(VIEW_TYPE_DETAIL, (leaf) => new TaskDetailViewWrapper(leaf, this.dataService, this));
+
+        // Register custom URI handler: obsidian://fluent-tasks?vault=...&list=Meta_D (or file=TodoData/Meta_D, task=<id>)
+        this.registerObsidianProtocolHandler("fluent-tasks", (params) => {
+            void this.handleProtocolOpen(params);
+        });
+
+        // Track recent in-app input & window focus/blur so TodoData/*.md opens from internal UI (e.g. Ctrl+Shift+F) stay in Markdown
+        const markInAppInput = () => {
+            this.lastInAppInputAt = Date.now();
+        };
+        this.registerDomEvent(window, "pointerdown", markInAppInput, true);
+        this.registerDomEvent(window, "click", markInAppInput, true);
+        this.registerDomEvent(window, "keydown", markInAppInput, true);
+        this.registerDomEvent(window, "blur", () => {
+            this.lastWindowBlurAt = Date.now();
+        });
 
         // Mount global Undo Toast container to document.body
         this.undoContainerEl = document.body.createDiv({ cls: "fluent-tasks-undo-root" });
@@ -706,20 +748,33 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
                     }
                 });
 
+                // Redirect top-level TodoData list files from raw Markdown view to Fluent Tasks view
+                this.registerEvent(
+                    this.app.workspace.on("active-leaf-change", (leaf) => {
+                        void this.redirectMarkdownCategoryLeaf(leaf);
+                    })
+                );
+                this.registerEvent(
+                    this.app.workspace.on("file-open", (file) => {
+                        if (!file || !this.isCategoryFile(file.path) || !this.settings.openListFilesInPluginView) {
+                            return;
+                        }
+                        for (const mdLeaf of this.app.workspace.getLeavesOfType("markdown")) {
+                            if (mdLeaf.view instanceof MarkdownView && mdLeaf.view.file?.path === file.path) {
+                                void this.redirectMarkdownCategoryLeaf(mdLeaf);
+                            }
+                        }
+                    })
+                );
+
                 // Register coordinated sidebar events (active-leaf-change, Ctrl+B)
                 this.sidebarCoordinator.registerEventListeners(this);
-
-            const isCategoryFile = (path?: string) => {
-                if (!path || !path.startsWith(DATA_FOLDER + "/") || !path.endsWith(".md")) return false;
-                const relPath = path.slice(DATA_FOLDER.length + 1);
-                return !relPath.includes("/") && !relPath.includes("\\");
-            };
 
             // Listen for external file modifications (AI, sync, external editors)
             this.registerEvent(
                 this.app.vault.on("modify", (file) => {
                     if (!file || !(file instanceof TFile)) return;
-                    if (isCategoryFile(file.path)) {
+                    if (this.isCategoryFile(file.path)) {
                         if (this.dataService.isInternalWrite(file.path)) {
                             return; // Skip self-generated optimistic writes
                         }
@@ -737,7 +792,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
 
             this.registerEvent(
                 this.app.metadataCache.on("changed", (file) => {
-                    if (file instanceof TFile && file.path.startsWith(DATA_FOLDER + "/") && file.extension === "md" && !isCategoryFile(file.path)) {
+                    if (file instanceof TFile && file.path.startsWith(DATA_FOLDER + "/") && file.extension === "md" && !this.isCategoryFile(file.path)) {
                         if (!this.dataService.isInternalWrite(file.path)) {
                             void LinkedNoteService.syncNotePropertyToTask(this.app, this.dataService, file);
                         }
@@ -747,7 +802,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
 
             // Listen for category creation, deletion, and renaming to update commands in real-time
             const handleCategoryVaultChange = (file: any) => {
-                if (file && isCategoryFile(file.path)) {
+                if (file && this.isCategoryFile(file.path)) {
                     void this.registerCategoryCommands();
                 }
             };
@@ -758,7 +813,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
                     handleCategoryVaultChange(file);
 
                     // If a category list file was renamed externally
-                    if (isCategoryFile(oldPath) && file && isCategoryFile(file.path) && !this.dataService.isInternalWrite(file.path)) {
+                    if (this.isCategoryFile(oldPath) && file && this.isCategoryFile(file.path) && !this.dataService.isInternalWrite(file.path)) {
                         void LinkedNoteService.handleCategoryRename(
                             this.app,
                             this.dataService,
@@ -1303,6 +1358,165 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         }
 
         return leaf;
+    }
+
+    private redirectingCategoryLeaves = new Set<WorkspaceLeaf>();
+    private lastInAppInputAt = 0;
+    private lastWindowBlurAt = 0;
+
+    private isCategoryFile(path?: string): boolean {
+        if (!path || !path.startsWith(DATA_FOLDER + "/") || !path.endsWith(".md")) return false;
+        const relPath = path.slice(DATA_FOLDER.length + 1);
+        return !relPath.includes("/") && !relPath.includes("\\");
+    }
+
+    private isLikelyExternalOpen(leaf: WorkspaceLeaf): boolean {
+        const root = leaf.getRoot?.();
+        if (root === this.app.workspace.leftSplit || root === this.app.workspace.rightSplit) {
+            return false;
+        }
+        if (leaf.view?.containerEl?.closest?.(".hover-popover")) {
+            return false;
+        }
+        if (this.app.workspace.getActiveViewOfType(ItemView)?.getViewType() === "search") {
+            return false;
+        }
+
+        const now = Date.now();
+        const hasRecentInAppInput = this.lastInAppInputAt > 0 && (now - this.lastInAppInputAt) < 1500;
+        const inputSinceLastBlur = this.lastInAppInputAt > this.lastWindowBlurAt;
+        return !(hasRecentInAppInput && inputSinceLastBlur);
+    }
+
+    shouldRedirectCategoryLeaf(leaf: WorkspaceLeaf): boolean {
+        if (!this.settings?.openListFilesInPluginView) return false;
+        if (!(leaf?.view instanceof MarkdownView)) return false;
+        if (!this.isCategoryFile(leaf.view.file?.path)) return false;
+        return this.isLikelyExternalOpen(leaf);
+    }
+
+    private async buildCategoryInfoForFile(file: TFile): Promise<CategoryInfo> {
+        const categories = await this.dataService.getCategories();
+        return categories.find((c) => c.filepath === file.path) ?? {
+            id: file.path,
+            type: "category",
+            name: file.basename,
+            filepath: file.path,
+        };
+    }
+
+    async openCategoryInMainView(
+        category: CategoryInfo,
+        options?: { replaceLeaf?: WorkspaceLeaf; taskId?: string }
+    ): Promise<void> {
+        const existingMainLeaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_MAIN)[0] ?? null;
+        let targetLeaf: WorkspaceLeaf | null = existingMainLeaf;
+
+        if (existingMainLeaf) {
+            if (options?.replaceLeaf && options.replaceLeaf !== existingMainLeaf) {
+                options.replaceLeaf.detach();
+            }
+        } else if (options?.replaceLeaf) {
+            targetLeaf = options.replaceLeaf;
+        } else {
+            targetLeaf = await this.activateView(VIEW_TYPE_MAIN, "center");
+        }
+
+        if (!targetLeaf) return;
+
+        await targetLeaf.setViewState({
+            type: VIEW_TYPE_MAIN,
+            state: {
+                categoryFilepath: category.filepath,
+                categoryName: category.name,
+            },
+            active: true,
+        });
+        void this.app.workspace.revealLeaf(targetLeaf);
+
+        if (options?.taskId) {
+            const tasks = await this.dataService.getTasks(category.filepath);
+            const matched = tasks.find((task) => task.id === options.taskId);
+            EventBus.emit(EventName.TASK_NAVIGATE, {
+                taskId: options.taskId,
+                isCompleted: Boolean(matched?.completed),
+            });
+        }
+    }
+
+    async redirectMarkdownCategoryLeaf(leaf: WorkspaceLeaf | null): Promise<void> {
+        if (!leaf || this.redirectingCategoryLeaves.has(leaf) || !this.shouldRedirectCategoryLeaf(leaf)) {
+            return;
+        }
+        const file = (leaf.view as MarkdownView).file;
+        if (!file) return;
+
+        this.redirectingCategoryLeaves.add(leaf);
+        try {
+            const category = await this.buildCategoryInfoForFile(file);
+            await this.openCategoryInMainView(category, { replaceLeaf: leaf });
+        } finally {
+            this.redirectingCategoryLeaves.delete(leaf);
+        }
+    }
+
+    private async resolveCategoryFromProtocolParams(params: ObsidianProtocolData): Promise<CategoryInfo | null> {
+        const rawList = (params.list || params.category || "").trim();
+        const rawFile = (params.file || "").trim().replace(/\\/g, "/").replace(/^\/+/, "");
+        const isStarred =
+            params.starred === "1" ||
+            params.starred === "true" ||
+            rawList === STARRED_CATEGORY_PATH ||
+            rawFile === STARRED_CATEGORY_PATH;
+
+        if (isStarred) {
+            return {
+                id: STARRED_CATEGORY_PATH,
+                type: "category",
+                name: STARRED_CATEGORY_NAME,
+                filepath: STARRED_CATEGORY_PATH,
+                isSmartList: true,
+            };
+        }
+
+        if (rawFile) {
+            const withExt = rawFile.endsWith(".md") ? rawFile : `${rawFile}.md`;
+            const candidates = withExt.includes("/") ? [withExt] : [`${DATA_FOLDER}/${withExt}`, withExt];
+            for (const candidate of candidates) {
+                const file = this.app.vault.getAbstractFileByPath(candidate);
+                if (file instanceof TFile && this.isCategoryFile(file.path)) {
+                    return this.buildCategoryInfoForFile(file);
+                }
+            }
+        }
+
+        if (rawList) {
+            const categories = await this.dataService.getCategories();
+            const lower = rawList.toLowerCase();
+            return (
+                categories.find((c) => c.name === rawList) ??
+                categories.find((c) => c.name.toLowerCase() === lower) ??
+                null
+            );
+        }
+
+        return null;
+    }
+
+    async handleProtocolOpen(params: ObsidianProtocolData): Promise<void> {
+        if (!this.app.workspace.layoutReady) {
+            await new Promise<void>((resolve) => this.app.workspace.onLayoutReady(resolve));
+        }
+
+        const category = await this.resolveCategoryFromProtocolParams(params);
+        if (!category) {
+            const target = params.list || params.category || params.file || "";
+            new Notice(target ? `Fluent Tasks: list not found (${target})` : "Fluent Tasks: missing list or file parameter");
+            return;
+        }
+
+        const taskId = (params.task || params.id || "").trim() || undefined;
+        await this.openCategoryInMainView(category, { taskId });
     }
 
     private isQuickListModalOpen(): boolean {
