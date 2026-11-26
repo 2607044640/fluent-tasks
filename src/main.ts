@@ -1067,6 +1067,8 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         (window as Window & { __mstodo_drag_data?: unknown }).__mstodo_drag_data = null;
 
         document.body.classList.remove("minimal-placeholders");
+        document.body.classList.remove("fluent-md-enabled");
+        document.body.removeAttribute("data-fluent-md-theme");
 
         void Logger.log("Fluent Tasks plugin unloaded.");
     }
@@ -1140,6 +1142,8 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
             "--task-separator-display": separatorWidth === 0 ? "none" : "block",
         });
         document.body.classList.toggle("minimal-placeholders", !!this.settings.minimalPlaceholders);
+        document.body.classList.toggle("fluent-md-enabled", this.settings.enableMarkdownRendering !== false);
+        document.body.setAttribute("data-fluent-md-theme", this.settings.markdownTheme || "opencode-sky");
     }
 
     // =============================================

@@ -31,6 +31,7 @@
     import { isStepCollapsed, getCollapsedStepPreview, isStepEmpty } from "../utils/taskUtils";
     import { formatTaskAsAiXml } from "../utils/aiExportUtils";
     import { copyTextToClipboard } from "../utils/clipboardUtils";
+    import { renderTaskMarkdown } from "../utils/markdownRenderUtils";
 
     // =============================================
     // Props
@@ -55,6 +56,8 @@
     let newStepText: string = "";
     let newStepImages: string[] = [];
     let focusedStepId: string | null = null;
+    let editingStepId: string | null = null;
+    let enableMarkdownRendering: boolean = plugin?.settings?.enableMarkdownRendering ?? true;
     let hoveredImageRef: { imageRef: string; stepId?: string; isNewDraft?: boolean } | null = null;
     let addInputEl: HTMLTextAreaElement;
     let modalBodyEl: HTMLElement;
@@ -585,6 +588,9 @@
     }
 
     function handleStepBlur(stepId?: string) {
+        if (stepId && editingStepId === stepId) {
+            editingStepId = null;
+        }
         if (stepId) {
             const step = steps.find(s => s.id === stepId);
             if (step && isStepEmpty(step)) {
@@ -678,6 +684,25 @@
         return false;
     }
 
+    async function startEditingStep(stepId: string) {
+        editingStepId = stepId;
+        await tick();
+        const stepEl = modalBodyEl?.querySelector(`.steps-modal-item[data-step-id="${stepId}"]`) || document.querySelector(`.steps-modal-item[data-step-id="${stepId}"]`);
+        const textarea = stepEl?.querySelector("textarea") as HTMLTextAreaElement | null;
+        if (textarea) {
+            textarea.focus();
+            const len = textarea.value.length;
+            textarea.setSelectionRange(len, len);
+        }
+    }
+
+    function handleMarkdownPreviewClick(e: MouseEvent, startFn: () => Promise<void> | void) {
+        const target = e.target as HTMLElement | null;
+        if (target?.closest("a")) return;
+        if (shouldIgnoreContainerClick(e)) return;
+        void startFn();
+    }
+
     function handleStepItemClick(e: MouseEvent, stepId?: string) {
         if (!stepId) return;
         const step = steps.find(s => s.id === stepId);
@@ -687,24 +712,20 @@
             expandedStepIds.add(stepId);
             expandedStepIds = new Set(expandedStepIds);
             steps = [...steps];
-            const stepEl = e.currentTarget as HTMLElement | null;
-            void tick().then(() => {
-                const textarea = stepEl?.querySelector('textarea') as HTMLTextAreaElement | null;
-                if (textarea) {
-                    textarea.focus();
-                    const len = textarea.value.length;
-                    textarea.setSelectionRange(len, len);
-                }
-            });
+            void startEditingStep(stepId);
             return;
         }
 
         const target = e.target as HTMLElement | null;
         if (!target) return;
         const textarea = (e.currentTarget as HTMLElement).querySelector('textarea') as HTMLTextAreaElement | null;
-        if (!textarea || target === textarea) return;
+        if (target === textarea) return;
         if (shouldIgnoreContainerClick(e)) return;
-        if (target.closest('.steps-modal-left-controls, .steps-modal-right-controls, .steps-modal-delete-btn, .step-collapse-btn, .task-image-thumbnail, .task-img-strip-actions, button, [role="button"]')) {
+        if (target.closest('.steps-modal-left-controls, .steps-modal-right-controls, .steps-modal-delete-btn, .step-collapse-btn, .task-image-thumbnail, .task-img-strip-actions, button, [role="button"], a')) {
+            return;
+        }
+        if (!textarea) {
+            void startEditingStep(stepId);
             return;
         }
         textarea.focus();
@@ -835,7 +856,15 @@
         window.addEventListener("mouseup", handleGlobalMouseUp, true);
         window.addEventListener("blur", handleWindowBlur);
         window.addEventListener("beforeunload", handleBeforeUnload);
+        const handleSettingsChanged = (payload?: any) => {
+            enableMarkdownRendering = payload?.settings?.enableMarkdownRendering ?? plugin?.settings?.enableMarkdownRendering ?? true;
+            collapseCompletedSteps = payload?.settings?.collapseCompletedSteps ?? plugin?.settings?.collapseCompletedSteps ?? true;
+            minimalPlaceholders = payload?.settings?.minimalPlaceholders ?? plugin?.settings?.minimalPlaceholders ?? false;
+            centerAlignTasks = payload?.settings?.centerAlignTasks ?? plugin?.settings?.centerAlignTasks ?? true;
+        };
+
         EventBus.on(EventName.TASK_UPDATED, handleExternalTaskUpdate);
+        EventBus.on(EventName.SETTINGS_CHANGED, handleSettingsChanged);
 
         return () => {
             window.removeEventListener("wheel", handleWheelDuringDnd, { capture: true });
@@ -852,6 +881,7 @@
                 globalMouseUpTimeout = null;
             }
             EventBus.off(EventName.TASK_UPDATED, handleExternalTaskUpdate);
+            EventBus.off(EventName.SETTINGS_CHANGED, handleSettingsChanged);
             flushSaveSync();
         };
     });
@@ -1063,6 +1093,7 @@
                     <!-- svelte-ignore a11y-no-static-element-interactions -->
                     <div
                         class="steps-modal-item"
+                        data-step-id={step.id}
                         class:is-done={step.done}
                         class:is-center-aligned={centerAlignTasks}
                         class:is-step-collapsed={isStepCollapsed(step, expandedStepIds, collapseCompletedSteps, true)}
@@ -1154,23 +1185,36 @@
                                     />
                                 {/if}
                                 <div class="steps-modal-text-wrapper">
-                                    {#if showSearchBar && searchQuery.trim()}
-                                        <div class="steps-modal-text-backdrop" aria-hidden="true">
-                                            {@html renderHighlightedText(step.text, step.id, searchQuery, activeMatchIndex)}
+                                    {#if !enableMarkdownRendering || (showSearchBar && searchQuery.trim()) || editingStepId === step.id || !(step.text || "").trim()}
+                                        {#if showSearchBar && searchQuery.trim()}
+                                            <div class="steps-modal-text-backdrop" aria-hidden="true">
+                                                {@html renderHighlightedText(step.text, step.id, searchQuery, activeMatchIndex)}
+                                            </div>
+                                        {/if}
+                                        <textarea
+                                            use:autosize={step.text}
+                                            rows="1"
+                                            class="steps-modal-textarea"
+                                            class:completed={step.done}
+                                            value={step.text}
+                                            placeholder="Step description..."
+                                            on:focus={() => { focusedStepId = step.id || null; }}
+                                            on:input={(e) => handleStepInput(step.id, e.currentTarget.value)}
+                                            on:blur={() => handleStepBlur(step.id)}
+                                            on:keydown={(e) => handleStepKeydown(e, step.id)}
+                                        />
+                                    {:else}
+                                        <!-- svelte-ignore a11y-click-events-have-key-events -->
+                                        <!-- svelte-ignore a11y-no-static-element-interactions -->
+                                        <div
+                                            class="steps-modal-md-preview fluent-md-preview fluent-md-content"
+                                            class:completed={step.done}
+                                            class:is-center-aligned={centerAlignTasks}
+                                            on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, () => { if (step.id) void startEditingStep(step.id); })}
+                                        >
+                                            {@html renderTaskMarkdown(step.text)}
                                         </div>
                                     {/if}
-                                    <textarea
-                                        use:autosize={step.text}
-                                        rows="1"
-                                        class="steps-modal-textarea"
-                                        class:completed={step.done}
-                                        value={step.text}
-                                        placeholder="Step description..."
-                                        on:focus={() => { focusedStepId = step.id || null; }}
-                                        on:input={(e) => handleStepInput(step.id, e.currentTarget.value)}
-                                        on:blur={() => handleStepBlur(step.id)}
-                                        on:keydown={(e) => handleStepKeydown(e, step.id)}
-                                    />
                                 </div>
                             </div>
                         {/if}

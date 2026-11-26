@@ -2,6 +2,7 @@ import { App, PluginSettingTab, Setting } from "obsidian";
 import type FluentTasksPlugin from "./main";
 import { t } from "./lang/helpers";
 import { MarkdownParser } from "./MarkdownParser";
+import { MARKDOWN_THEME_OPTIONS, type MarkdownThemeId } from "./utils/markdownRenderUtils";
 
 export interface FluentTasksSettings {
     accentColor: string;
@@ -46,6 +47,8 @@ export interface FluentTasksSettings {
     minimalPlaceholders: boolean;
     injectAiArchiveDirective: boolean;
     openListFilesInPluginView: boolean;
+    enableMarkdownRendering: boolean;
+    markdownTheme: MarkdownThemeId;
 }
 
 export const DEFAULT_SETTINGS: FluentTasksSettings = {
@@ -57,6 +60,8 @@ export const DEFAULT_SETTINGS: FluentTasksSettings = {
     minimalPlaceholders: false,
     injectAiArchiveDirective: true,
     openListFilesInPluginView: false,
+    enableMarkdownRendering: true,
+    markdownTheme: "opencode-sky",
     hideLeftSidebar: false,
     autoExpandSidebarOnDrag: false,
     dragToEdgeToExpandSidebar: false,
@@ -167,6 +172,31 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     this.plugin.settings.enableFocusedLists = value;
                     await this.plugin.saveSettings();
                 }));
+
+        new Setting(containerEl)
+            .setName("Appearance: Render Markdown in tasks")
+            .setDesc("Render Markdown headings, inline code pills, bold highlights, and lists in task cards and detail/step views (clicking a detail or step field switches to raw text editing).")
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.enableMarkdownRendering ?? true)
+                .onChange(async (value) => {
+                    this.plugin.settings.enableMarkdownRendering = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        new Setting(containerEl)
+            .setName("Appearance: Markdown theme")
+            .setDesc("Color theme used for rendered Markdown headings, inline code pills, and list markers.")
+            .addDropdown(dropdown => {
+                for (const opt of MARKDOWN_THEME_OPTIONS) {
+                    dropdown.addOption(opt.id, opt.label);
+                }
+                dropdown
+                    .setValue(this.plugin.settings.markdownTheme ?? "opencode-sky")
+                    .onChange(async (value: string) => {
+                        this.plugin.settings.markdownTheme = value as MarkdownThemeId;
+                        await this.plugin.saveSettings();
+                    });
+            });
 
         // =============================================
         // 2. Task List & Layout / 任务列表与布局

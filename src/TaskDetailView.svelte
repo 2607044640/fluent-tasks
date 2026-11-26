@@ -29,6 +29,7 @@
         getTitleImages,
         getNoteImages,
         getStepImages,
+        cleanDisplayTitle,
         getAllImagesInTask,
         removeImageFromTaskTitle,
         removeImageFromTaskNote,
@@ -40,6 +41,7 @@
         cleanupOrphanImages,
     } from "./utils/imageAttachmentUtils";
     import { ImagePreviewModal } from "./modals/ImagePreviewModal";
+    import { renderTaskMarkdown } from "./utils/markdownRenderUtils";
 
     const DND_FLIP_DURATION = 150;
 
@@ -53,6 +55,7 @@
     export let centerAlignTasks: boolean = plugin?.settings?.centerAlignTasks ?? true;
     export let collapseCompletedSteps: boolean = plugin?.settings?.collapseCompletedSteps ?? true;
     export let minimalPlaceholders: boolean = plugin?.settings?.minimalPlaceholders ?? false;
+    let enableMarkdownRendering: boolean = plugin?.settings?.enableMarkdownRendering ?? true;
     export let onCloseModal: (() => void) | undefined = undefined;
     export let onToggleFullscreen: ((fullscreen: boolean) => void) | undefined = undefined;
 
@@ -83,6 +86,7 @@
     let isDraggingSteps: boolean = false;
     let preDndSteps: TaskStep[] = [];
     let expandedStepIds = new Set<string>();
+    let editingField: { type: "title" | "note" | "step"; stepId?: string } | null = null;
 
     function toggleStepCollapse(stepId?: string) {
         if (!stepId) return;
@@ -412,6 +416,7 @@
         isFullscreen = payload?.settings?.fullscreenDetailModal ?? plugin?.settings?.fullscreenDetailModal ?? true;
         collapseCompletedSteps = payload?.settings?.collapseCompletedSteps ?? plugin?.settings?.collapseCompletedSteps ?? true;
         minimalPlaceholders = payload?.settings?.minimalPlaceholders ?? plugin?.settings?.minimalPlaceholders ?? false;
+        enableMarkdownRendering = payload?.settings?.enableMarkdownRendering ?? plugin?.settings?.enableMarkdownRendering ?? true;
         task = task;
     }
 
@@ -465,6 +470,7 @@
         task = { ...t, steps: ensureStepIds(t.id, t.steps ? t.steps.map(s => ({ ...s })) : []) };
         categoryFilepath = filepath;
         expandedStepIds = new Set<string>();
+        editingField = null;
         showScheduleSection = false;
         showRepeatPicker = false;
         showAddMetaModal = false;
@@ -648,6 +654,9 @@
         if (isComposingTitle) {
             isComposingTitle = false;
         }
+        if (editingField?.type === "title") {
+            editingField = null;
+        }
         if (task && isTaskEmpty(task)) {
             void checkAndDeleteEmptyTask();
             return;
@@ -659,27 +668,68 @@
     let noteTextareaEl: HTMLTextAreaElement | null = null;
     let addStepInputEl: HTMLTextAreaElement | null = null;
 
+    async function startEditingTitle() {
+        editingField = { type: "title" };
+        await tick();
+        if (titleTextareaEl) {
+            titleTextareaEl.focus();
+            const len = titleTextareaEl.value.length;
+            titleTextareaEl.setSelectionRange(len, len);
+        }
+    }
+
+    async function startEditingStep(stepId: string) {
+        editingField = { type: "step", stepId };
+        await tick();
+        const stepEl = detailBodyEl?.querySelector(`.step-item[data-step-id="${stepId}"]`) || document.querySelector(`.step-item[data-step-id="${stepId}"]`);
+        const textarea = stepEl?.querySelector("textarea") as HTMLTextAreaElement | null;
+        if (textarea) {
+            textarea.focus();
+            const len = textarea.value.length;
+            textarea.setSelectionRange(len, len);
+        }
+    }
+
+    async function startEditingNote() {
+        editingField = { type: "note" };
+        await tick();
+        if (noteTextareaEl) {
+            noteTextareaEl.focus();
+            const len = noteTextareaEl.value.length;
+            noteTextareaEl.setSelectionRange(len, len);
+        }
+    }
+
+    function handleMarkdownPreviewClick(e: MouseEvent, startFn: () => Promise<void> | void) {
+        const target = e.target as HTMLElement | null;
+        if (target?.closest("a")) return;
+        if (shouldIgnoreContainerClick(e)) return;
+        void startFn();
+    }
+
     function handleDetailHeaderClick(e: MouseEvent) {
         const target = e.target as HTMLElement | null;
         if (!target) return;
         // Never hijack focus if clicking inside steps, controls, or action buttons
-        if (target.closest('.steps-container, .step-item, .add-step-card, .checkbox, .title-right-actions, .task-image-thumbnail, .task-img-strip-actions, button, [role="button"]')) {
+        if (target.closest('.steps-container, .step-item, .add-step-card, .checkbox, .title-right-actions, .task-image-thumbnail, .task-img-strip-actions, button, [role="button"], a')) {
             return;
         }
         if (target.tagName === 'INPUT' || (target.tagName === 'TEXTAREA' && target !== titleTextareaEl)) {
             return;
         }
         if (shouldIgnoreContainerClick(e)) return;
-        if (titleTextareaEl) {
-            titleTextareaEl.focus();
-            if (target !== titleTextareaEl) {
-                const rect = titleTextareaEl.getBoundingClientRect();
-                if (e.clientX < rect.left) {
-                    titleTextareaEl.setSelectionRange(0, 0);
-                } else {
-                    const len = titleTextareaEl.value.length;
-                    titleTextareaEl.setSelectionRange(len, len);
-                }
+        if (!titleTextareaEl) {
+            void startEditingTitle();
+            return;
+        }
+        titleTextareaEl.focus();
+        if (target !== titleTextareaEl) {
+            const rect = titleTextareaEl.getBoundingClientRect();
+            if (e.clientX < rect.left) {
+                titleTextareaEl.setSelectionRange(0, 0);
+            } else {
+                const len = titleTextareaEl.value.length;
+                titleTextareaEl.setSelectionRange(len, len);
             }
         }
     }
@@ -693,24 +743,20 @@
             expandedStepIds.add(stepId);
             expandedStepIds = new Set(expandedStepIds);
             task = task;
-            const stepEl = e.currentTarget as HTMLElement | null;
-            void tick().then(() => {
-                const textarea = stepEl?.querySelector('textarea') as HTMLTextAreaElement | null;
-                if (textarea) {
-                    textarea.focus();
-                    const len = textarea.value.length;
-                    textarea.setSelectionRange(len, len);
-                }
-            });
+            void startEditingStep(stepId);
             return;
         }
 
         const target = e.target as HTMLElement | null;
         if (!target) return;
         const textarea = (e.currentTarget as HTMLElement).querySelector('textarea') as HTMLTextAreaElement | null;
-        if (!textarea || target === textarea) return;
+        if (target === textarea) return;
         if (shouldIgnoreContainerClick(e)) return;
-        if (target.closest('.step-left-controls, .step-right-controls, .delete-step, .step-collapse-btn, .task-image-thumbnail, .task-img-strip-actions, button, [role="button"]')) {
+        if (target.closest('.step-left-controls, .step-right-controls, .delete-step, .step-collapse-btn, .task-image-thumbnail, .task-img-strip-actions, button, [role="button"], a')) {
+            return;
+        }
+        if (!textarea) {
+            void startEditingStep(stepId);
             return;
         }
         textarea.focus();
@@ -737,14 +783,16 @@
         const target = e.target as HTMLElement | null;
         if (!target || target === noteTextareaEl) return;
         if (shouldIgnoreContainerClick(e)) return;
-        if (target.closest('.task-image-thumbnail, .task-img-strip-actions, button, [role="button"]')) {
+        if (target.closest('.task-image-thumbnail, .task-img-strip-actions, button, [role="button"], a')) {
             return;
         }
-        if (noteTextareaEl) {
-            noteTextareaEl.focus();
-            const len = noteTextareaEl.value.length;
-            noteTextareaEl.setSelectionRange(len, len);
+        if (!noteTextareaEl) {
+            void startEditingNote();
+            return;
         }
+        noteTextareaEl.focus();
+        const len = noteTextareaEl.value.length;
+        noteTextareaEl.setSelectionRange(len, len);
     }
 
     function handleTitleKeydown(e: KeyboardEvent) {
@@ -997,6 +1045,9 @@
     }
 
     function handleStepBlur(stepId: string | undefined) {
+        if (editingField?.type === "step" && editingField.stepId === stepId) {
+            editingField = null;
+        }
         if (stepId && task?.steps) {
             const step = task.steps.find(s => s.id === stepId);
             if (step && isStepEmpty(step)) {
@@ -1880,21 +1931,33 @@
                             }}
                         />
                     {/if}
-                    <textarea
-                        bind:this={titleTextareaEl}
-                        use:autosize={task.title}
-                        class="detail-title-input"
-                        class:is-center-aligned={centerAlignTasks}
-                        rows="1"
-                        bind:value={task.title}
-                        on:focus={() => { focusedTarget = { type: 'title' }; }}
-                        on:input={handleTitleInput}
-                        on:compositionstart={handleTitleCompositionStart}
-                        on:compositionend={handleTitleCompositionEnd}
-                        on:blur={handleTitleBlur}
-                        on:keydown={handleTitleKeydown}
-                        placeholder="Task title"
-                    />
+                    {#if !enableMarkdownRendering || editingField?.type === "title" || !(task.title || "").trim()}
+                        <textarea
+                            bind:this={titleTextareaEl}
+                            use:autosize={task.title}
+                            class="detail-title-input"
+                            class:is-center-aligned={centerAlignTasks}
+                            rows="1"
+                            bind:value={task.title}
+                            on:focus={() => { focusedTarget = { type: 'title' }; }}
+                            on:input={handleTitleInput}
+                            on:compositionstart={handleTitleCompositionStart}
+                            on:compositionend={handleTitleCompositionEnd}
+                            on:blur={handleTitleBlur}
+                            on:keydown={handleTitleKeydown}
+                            placeholder="Task title"
+                        />
+                    {:else}
+                        <!-- svelte-ignore a11y-click-events-have-key-events -->
+                        <!-- svelte-ignore a11y-no-static-element-interactions -->
+                        <div
+                            class="detail-title-md-preview fluent-md-preview fluent-md-content"
+                            class:is-center-aligned={centerAlignTasks}
+                            on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, startEditingTitle)}
+                        >
+                            {@html renderTaskMarkdown(cleanDisplayTitle(task.title) || task.title)}
+                        </div>
+                    {/if}
                 </div>
 
                 <!-- Right Actions (Task Note Button + Modal Actions) -->
@@ -1999,6 +2062,7 @@
                             <!-- svelte-ignore a11y-click-events-have-key-events -->
                             <!-- svelte-ignore a11y-no-static-element-interactions -->
                             <div class="step-item"
+                                 data-step-id={step.id}
                                  class:is-center-aligned={centerAlignTasks}
                                  class:is-step-collapsed={isStepCollapsed(step, expandedStepIds, collapseCompletedSteps, isModal)}
                                  animate:flip={{ duration: DND_FLIP_DURATION }}
@@ -2076,34 +2140,47 @@
                                                 }}
                                             />
                                         {/if}
-                                        <textarea
-                                            use:autosize={step.text}
-                                            rows="1"
-                                            value={step.text}
-                                            class:completed={step.done}
-                                            class:is-center-aligned={centerAlignTasks}
-                                            on:focus={() => { if (step.id) focusedTarget = { type: 'step', stepId: step.id }; }}
-                                            on:input={(e) => updateStepText(step.id, e.currentTarget.value)}
-                                            on:blur={() => handleStepBlur(step.id)}
-                                            on:keydown={(e) => {
-                                                if (e.key === "Enter" && !e.shiftKey) {
-                                                    if (isStepEmpty(step)) {
-                                                        e.preventDefault();
-                                                        e.stopPropagation();
-                                                        if (focusedTarget?.type === 'step' && focusedTarget.stepId === step.id) {
-                                                            focusedTarget = null;
+                                        {#if !enableMarkdownRendering || (editingField?.type === "step" && editingField.stepId === step.id) || !(step.text || "").trim()}
+                                            <textarea
+                                                use:autosize={step.text}
+                                                rows="1"
+                                                value={step.text}
+                                                class:completed={step.done}
+                                                class:is-center-aligned={centerAlignTasks}
+                                                on:focus={() => { if (step.id) focusedTarget = { type: 'step', stepId: step.id }; }}
+                                                on:input={(e) => updateStepText(step.id, e.currentTarget.value)}
+                                                on:blur={() => handleStepBlur(step.id)}
+                                                on:keydown={(e) => {
+                                                    if (e.key === "Enter" && !e.shiftKey) {
+                                                        if (isStepEmpty(step)) {
+                                                            e.preventDefault();
+                                                            e.stopPropagation();
+                                                            if (focusedTarget?.type === 'step' && focusedTarget.stepId === step.id) {
+                                                                focusedTarget = null;
+                                                            }
+                                                            void deleteStep(step.id);
+                                                            return;
                                                         }
-                                                        void deleteStep(step.id);
-                                                        return;
+                                                        e.preventDefault();
+                                                        e.currentTarget.blur();
+                                                    } else if (e.key === "Escape") {
+                                                        void flushSaveSync();
                                                     }
-                                                    e.preventDefault();
-                                                    e.currentTarget.blur();
-                                                } else if (e.key === "Escape") {
-                                                    void flushSaveSync();
-                                                }
-                                            }}
-                                            placeholder="Step text"
-                                        />
+                                                }}
+                                                placeholder="Step text"
+                                            />
+                                        {:else}
+                                            <!-- svelte-ignore a11y-click-events-have-key-events -->
+                                            <!-- svelte-ignore a11y-no-static-element-interactions -->
+                                            <div
+                                                class="detail-step-md-preview fluent-md-preview fluent-md-content"
+                                                class:completed={step.done}
+                                                class:is-center-aligned={centerAlignTasks}
+                                                on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, () => { if (step.id) void startEditingStep(step.id); })}
+                                            >
+                                                {@html renderTaskMarkdown(step.text)}
+                                            </div>
+                                        {/if}
                                     {/if}
                                 </div>
                                 <div class="step-right-controls">
@@ -2201,18 +2278,33 @@
                     }}
                 />
             {/if}
-            <textarea
-                bind:this={noteTextareaEl}
-                use:autosize={task.note}
-                rows="1"
-                class="note-textarea"
-                class:is-center-aligned={centerAlignTasks}
-                placeholder={minimalPlaceholders ? "Add note" : "Add note (Ctrl+V to paste image)"}
-                bind:value={task.note}
-                on:focus={() => { focusedTarget = { type: 'note' }; }}
-                on:input={handleNoteInput}
-                on:blur={() => void flushSaveSync()}
-            ></textarea>
+            {#if !enableMarkdownRendering || editingField?.type === "note" || !(task.note || "").trim()}
+                <textarea
+                    bind:this={noteTextareaEl}
+                    use:autosize={task.note}
+                    rows="1"
+                    class="note-textarea"
+                    class:is-center-aligned={centerAlignTasks}
+                    placeholder={minimalPlaceholders ? "Add note" : "Add note (Ctrl+V to paste image)"}
+                    bind:value={task.note}
+                    on:focus={() => { focusedTarget = { type: 'note' }; }}
+                    on:input={handleNoteInput}
+                    on:blur={() => {
+                        if (editingField?.type === "note") editingField = null;
+                        void flushSaveSync();
+                    }}
+                ></textarea>
+            {:else}
+                <!-- svelte-ignore a11y-click-events-have-key-events -->
+                <!-- svelte-ignore a11y-no-static-element-interactions -->
+                <div
+                    class="detail-note-md-preview fluent-md-preview fluent-md-content"
+                    class:is-center-aligned={centerAlignTasks}
+                    on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, startEditingNote)}
+                >
+                    {@html renderTaskMarkdown(task.note || "")}
+                </div>
+            {/if}
         </div>
 
         <!-- Active Metadata Chips (Why, Note Link, SVG, Custom) -->

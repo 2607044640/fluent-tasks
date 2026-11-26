@@ -40,6 +40,7 @@
     } from "./utils/imageAttachmentUtils";
     import { ImagePreviewModal } from "./modals/ImagePreviewModal";
     import type { TrashedImageBackup } from "./types";
+    import { renderTaskMarkdown } from "./utils/markdownRenderUtils";
 
     let hoveredThumbnail: { task: TaskItem; imageRef: string } | null = null;
     let currentHoveredTask: TaskItem | null = null;
@@ -64,6 +65,7 @@
     let selectedTaskId: string = "";
     let addTaskInputEl: HTMLTextAreaElement;
     let wrapTaskTitles: boolean = plugin?.settings?.wrapTaskTitles ?? true;
+    let enableMarkdownRendering: boolean = plugin?.settings?.enableMarkdownRendering ?? true;
     let mainListTitleSize: "small" | "medium" | "large" = plugin?.settings?.mainListTitleSize ?? "medium";
     let showListTitleInHeader: boolean = plugin?.settings?.showListTitleInHeader ?? false;
     let isAddTaskFocused: boolean = false;
@@ -1527,6 +1529,7 @@
         const s = settings || plugin?.settings;
         if (!s) return;
         wrapTaskTitles = s.wrapTaskTitles ?? true;
+        enableMarkdownRendering = s.enableMarkdownRendering ?? true;
         mainListTitleSize = s.mainListTitleSize ?? "medium";
         showListTitleInHeader = s.showListTitleInHeader ?? false;
         enableTaskWeightMode = s.enableTaskWeightMode ?? false;
@@ -4433,13 +4436,27 @@
                                 onReorder={(newImages) => reorderImagesInMainTaskTitle(task, newImages)}
                             />
                         {/if}
-                        <!-- svelte-ignore a11y-no-static-element-interactions -->
-                        <span class="task-title"
-                              on:mouseenter={(e) => handleTitleHover(e, task)}
-                              on:mousemove={(e) => handleTitleMouseMove(e, task)}
-                              on:mouseleave={handleTitleMouseLeave}>
-                            {cleanDisplayTitle(task.title) || task.title}
-                        </span>
+                        <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+                        {#if enableMarkdownRendering && wrapTaskTitles}
+                            <div class="task-title fluent-md-content"
+                                 on:click={(e) => {
+                                     if (e.target instanceof HTMLElement && e.target.closest("a")) {
+                                         e.stopPropagation();
+                                     }
+                                 }}
+                                 on:mouseenter={(e) => handleTitleHover(e, task)}
+                                 on:mousemove={(e) => handleTitleMouseMove(e, task)}
+                                 on:mouseleave={handleTitleMouseLeave}>
+                                {@html renderTaskMarkdown(cleanDisplayTitle(task.title) || task.title)}
+                            </div>
+                        {:else}
+                            <span class="task-title"
+                                  on:mouseenter={(e) => handleTitleHover(e, task)}
+                                  on:mousemove={(e) => handleTitleMouseMove(e, task)}
+                                  on:mouseleave={handleTitleMouseLeave}>
+                                {cleanDisplayTitle(task.title) || task.title}
+                            </span>
+                        {/if}
                         {#if (currentCategory?.filepath === STARRED_CATEGORY_PATH && task.sourceCategoryName) || (task.steps && task.steps.length > 0) || (task.note && task.note.trim().length > 0) || task.dueDate || task.recurrence}
                             <div class="task-meta-row">
                                 {#if currentCategory?.filepath === STARRED_CATEGORY_PATH && task.sourceCategoryName}
@@ -4725,13 +4742,27 @@
                                             onReorder={(newImages) => reorderImagesInMainTaskTitle(task, newImages)}
                                         />
                                     {/if}
-                                    <!-- svelte-ignore a11y-no-static-element-interactions -->
-                                    <span class="task-title"
-                                          on:mouseenter={(e) => handleTitleHover(e, task)}
-                                          on:mousemove={(e) => handleTitleMouseMove(e, task)}
-                                          on:mouseleave={handleTitleMouseLeave}>
-                                        {cleanDisplayTitle(task.title) || task.title}
-                                    </span>
+                                    <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+                                    {#if enableMarkdownRendering && wrapTaskTitles}
+                                        <div class="task-title fluent-md-content"
+                                             on:click={(e) => {
+                                                 if (e.target instanceof HTMLElement && e.target.closest("a")) {
+                                                     e.stopPropagation();
+                                                 }
+                                             }}
+                                             on:mouseenter={(e) => handleTitleHover(e, task)}
+                                             on:mousemove={(e) => handleTitleMouseMove(e, task)}
+                                             on:mouseleave={handleTitleMouseLeave}>
+                                            {@html renderTaskMarkdown(cleanDisplayTitle(task.title) || task.title)}
+                                        </div>
+                                    {:else}
+                                        <span class="task-title"
+                                              on:mouseenter={(e) => handleTitleHover(e, task)}
+                                              on:mousemove={(e) => handleTitleMouseMove(e, task)}
+                                              on:mouseleave={handleTitleMouseLeave}>
+                                            {cleanDisplayTitle(task.title) || task.title}
+                                        </span>
+                                    {/if}
                                     {#if (currentCategory?.filepath === STARRED_CATEGORY_PATH && task.sourceCategoryName) || (task.steps && task.steps.length > 0) || (task.note && task.note.trim().length > 0) || task.dueDate || task.recurrence}
                                         <div class="task-meta-row">
                                             {#if currentCategory?.filepath === STARRED_CATEGORY_PATH && task.sourceCategoryName}
