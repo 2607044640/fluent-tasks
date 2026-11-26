@@ -24,6 +24,7 @@
     import { Logger } from "./Logger";
     import TaskImageThumbnail from "./components/TaskImageThumbnail.svelte";
     import TaskImageStrip from "./components/TaskImageStrip.svelte";
+    import LiveMarkdownEditor from "./components/LiveMarkdownEditor.svelte";
     import {
         saveImageAttachment,
         copyImageToClipboard,
@@ -581,7 +582,7 @@
                 // If the user currently has an input focused inside this detail view,
                 // do not reassign task state to avoid interrupting text selection or cursor focus
                 const active = document.activeElement;
-                if (active && (active.tagName === "TEXTAREA" || active.tagName === "INPUT") && active.closest(".detail-container, .task-detail-floating-modal")) {
+                if (active && (active.tagName === "TEXTAREA" || active.tagName === "INPUT" || Boolean(active.closest(".fluent-md-live-editor"))) && active.closest(".detail-container, .task-detail-floating-modal")) {
                     return;
                 }
                 task = { ...payload.task, steps: ensureStepIds(payload.task.id, payload.task.steps ? payload.task.steps.map((s: any) => ({ ...s })) : []) };
@@ -593,7 +594,7 @@
                 const fresh = tasks.find(t => t.id === task?.id);
                 if (fresh) {
                     const active = document.activeElement;
-                    if (active && (active.tagName === "TEXTAREA" || active.tagName === "INPUT") && active.closest(".detail-container, .task-detail-floating-modal")) {
+                    if (active && (active.tagName === "TEXTAREA" || active.tagName === "INPUT" || Boolean(active.closest(".fluent-md-live-editor"))) && active.closest(".detail-container, .task-detail-floating-modal")) {
                         return;
                     }
                     task = { ...fresh, steps: ensureStepIds(fresh.id, fresh.steps ? fresh.steps.map((s: any) => ({ ...s })) : []) };
@@ -672,10 +673,17 @@
     let titleTextareaEl: HTMLTextAreaElement | null = null;
     let noteTextareaEl: HTMLTextAreaElement | null = null;
     let addStepInputEl: HTMLTextAreaElement | null = null;
+    let titleLiveEditor: LiveMarkdownEditor | null = null;
+    let stepLiveEditors: Record<string, LiveMarkdownEditor | null> = {};
+    let noteLiveEditor: LiveMarkdownEditor | null = null;
 
     async function startEditingTitle(caretCtx?: PreviewClickCaretContext | null) {
         editingField = { type: "title" };
         await tick();
+        if (enableMarkdownRendering && titleLiveEditor) {
+            titleLiveEditor.focusAtCaretContext(caretCtx, true);
+            return;
+        }
         if (titleTextareaEl) {
             focusTextareaAtCaretContext(titleTextareaEl, caretCtx, true);
         }
@@ -684,6 +692,11 @@
     async function startEditingStep(stepId: string, caretCtx?: PreviewClickCaretContext | null) {
         editingField = { type: "step", stepId };
         await tick();
+        const liveStep = enableMarkdownRendering ? stepLiveEditors[stepId] : null;
+        if (liveStep) {
+            liveStep.focusAtCaretContext(caretCtx, true);
+            return;
+        }
         const stepEl = detailBodyEl?.querySelector(`.step-item[data-step-id="${stepId}"]`) || document.querySelector(`.step-item[data-step-id="${stepId}"]`);
         const textarea = stepEl?.querySelector("textarea") as HTMLTextAreaElement | null;
         if (textarea) {
@@ -694,6 +707,10 @@
     async function startEditingNote(caretCtx?: PreviewClickCaretContext | null) {
         editingField = { type: "note" };
         await tick();
+        if (enableMarkdownRendering && noteLiveEditor) {
+            noteLiveEditor.focusAtCaretContext(caretCtx, true);
+            return;
+        }
         if (noteTextareaEl) {
             focusTextareaAtCaretContext(noteTextareaEl, caretCtx, true);
         }
@@ -717,13 +734,18 @@
         const target = e.target as HTMLElement | null;
         if (!target) return;
         // Never hijack focus if clicking inside steps, controls, or action buttons
-        if (target.closest('.steps-container, .step-item, .add-step-card, .checkbox, .title-right-actions, .task-image-thumbnail, .task-img-strip-actions, button, [role="button"], a')) {
+        if (target.closest('.steps-container, .step-item, .add-step-card, .checkbox, .title-right-actions, .task-image-thumbnail, .task-img-strip-actions, .fluent-md-live-editor, button, [role="button"], a')) {
             return;
         }
         if (target.tagName === 'INPUT' || (target.tagName === 'TEXTAREA' && target !== titleTextareaEl)) {
             return;
         }
         if (shouldIgnoreContainerClick(e)) return;
+        if (enableMarkdownRendering && editingField?.type === "title" && titleLiveEditor) {
+            const rect = titleLiveEditor.getHostRect();
+            titleLiveEditor.focusAtEdge(!(rect && e.clientX < rect.left));
+            return;
+        }
         if (!titleTextareaEl) {
             const containerEl = e.currentTarget as HTMLElement;
             const previewEl = containerEl.querySelector(".detail-title-md-preview") as HTMLElement | null;
@@ -760,11 +782,18 @@
 
         const target = e.target as HTMLElement | null;
         if (!target) return;
+        if (target.closest(".fluent-md-live-editor")) return;
         const containerEl = e.currentTarget as HTMLElement;
         const textarea = containerEl.querySelector('textarea') as HTMLTextAreaElement | null;
         if (target === textarea) return;
         if (shouldIgnoreContainerClick(e)) return;
         if (target.closest('.step-left-controls, .step-right-controls, .delete-step, .step-collapse-btn, .task-image-thumbnail, .task-img-strip-actions, button, [role="button"], a')) {
+            return;
+        }
+        const liveStep = stepLiveEditors[stepId];
+        if (enableMarkdownRendering && editingField?.type === "step" && editingField.stepId === stepId && liveStep) {
+            const rect = liveStep.getHostRect();
+            liveStep.focusAtEdge(!(rect && e.clientX < rect.left));
             return;
         }
         if (!textarea) {
@@ -796,8 +825,14 @@
     function handleNoteSectionClick(e: MouseEvent) {
         const target = e.target as HTMLElement | null;
         if (!target || target === noteTextareaEl) return;
+        if (target.closest(".fluent-md-live-editor")) return;
         if (shouldIgnoreContainerClick(e)) return;
         if (target.closest('.task-image-thumbnail, .task-img-strip-actions, button, [role="button"], a')) {
+            return;
+        }
+        if (enableMarkdownRendering && editingField?.type === "note" && noteLiveEditor) {
+            const rect = noteLiveEditor.getHostRect();
+            noteLiveEditor.focusAtEdge(!(rect && e.clientX < rect.left));
             return;
         }
         if (!noteTextareaEl) {
@@ -1948,7 +1983,7 @@
                             }}
                         />
                     {/if}
-                    {#if !enableMarkdownRendering || editingField?.type === "title" || !(task.title || "").trim()}
+                    {#if !enableMarkdownRendering}
                         <textarea
                             bind:this={titleTextareaEl}
                             use:autosize={task.title}
@@ -1964,6 +1999,33 @@
                             on:keydown={handleTitleKeydown}
                             placeholder="Task title"
                         />
+                    {:else if editingField?.type === "title"}
+                        <LiveMarkdownEditor
+                            bind:this={titleLiveEditor}
+                            value={task.title}
+                            placeholderText="Task title"
+                            isCenterAligned={centerAlignTasks}
+                            stripImageEmbeds={true}
+                            submitOnEnter={true}
+                            extraClass="detail-title-live-editor"
+                            onFocus={() => { focusedTarget = { type: 'title' }; }}
+                            onInput={(val) => {
+                                if (task) {
+                                    task.title = val;
+                                    task = task;
+                                    scheduleSave();
+                                }
+                            }}
+                            onBlur={handleTitleBlur}
+                            onSubmit={() => {
+                                if (task && isTaskEmpty(task)) {
+                                    void checkAndDeleteEmptyTask();
+                                    return;
+                                }
+                                titleLiveEditor?.blur();
+                            }}
+                            onEscape={() => { void flushSaveSync(); }}
+                        />
                     {:else}
                         <!-- svelte-ignore a11y-click-events-have-key-events -->
                         <!-- svelte-ignore a11y-no-static-element-interactions -->
@@ -1972,7 +2034,11 @@
                             class:is-center-aligned={centerAlignTasks}
                             on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, task?.title || "", (ctx) => startEditingTitle(ctx), true)}
                         >
-                            {@html renderTaskMarkdown(cleanDisplayTitle(task.title) || task.title)}
+                            {#if (cleanDisplayTitle(task.title) || task.title || "").trim()}
+                                {@html renderTaskMarkdown(cleanDisplayTitle(task.title) || task.title)}
+                            {:else}
+                                <span class="fluent-md-empty-placeholder">Task title</span>
+                            {/if}
                         </div>
                     {/if}
                 </div>
@@ -2157,7 +2223,7 @@
                                                 }}
                                             />
                                         {/if}
-                                        {#if !enableMarkdownRendering || (editingField?.type === "step" && editingField.stepId === step.id) || !(step.text || "").trim()}
+                                        {#if !enableMarkdownRendering}
                                             <textarea
                                                 use:autosize={step.text}
                                                 rows="1"
@@ -2186,6 +2252,32 @@
                                                 }}
                                                 placeholder="Step text"
                                             />
+                                        {:else if editingField?.type === "step" && editingField.stepId === step.id && step.id}
+                                            <LiveMarkdownEditor
+                                                bind:this={stepLiveEditors[step.id]}
+                                                value={step.text}
+                                                placeholderText="Step text"
+                                                isCenterAligned={centerAlignTasks}
+                                                completed={step.done}
+                                                submitOnEnter={true}
+                                                extraClass="detail-step-live-editor"
+                                                onFocus={() => { if (step.id) focusedTarget = { type: 'step', stepId: step.id }; }}
+                                                onInput={(val) => updateStepText(step.id, val)}
+                                                onBlur={() => handleStepBlur(step.id)}
+                                                onSubmit={() => {
+                                                    if (step.id) {
+                                                        if (isStepEmpty(step)) {
+                                                            if (focusedTarget?.type === 'step' && focusedTarget.stepId === step.id) {
+                                                                focusedTarget = null;
+                                                            }
+                                                            void deleteStep(step.id);
+                                                            return;
+                                                        }
+                                                        stepLiveEditors[step.id]?.blur();
+                                                    }
+                                                }}
+                                                onEscape={() => { void flushSaveSync(); }}
+                                            />
                                         {:else}
                                             <!-- svelte-ignore a11y-click-events-have-key-events -->
                                             <!-- svelte-ignore a11y-no-static-element-interactions -->
@@ -2195,7 +2287,11 @@
                                                 class:is-center-aligned={centerAlignTasks}
                                                 on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, step.text || "", (ctx) => { if (step.id) void startEditingStep(step.id, ctx); })}
                                             >
-                                                {@html renderTaskMarkdown(step.text)}
+                                                {#if (step.text || "").trim()}
+                                                    {@html renderTaskMarkdown(step.text)}
+                                                {:else}
+                                                    <span class="fluent-md-empty-placeholder">Step text</span>
+                                                {/if}
                                             </div>
                                         {/if}
                                     {/if}
@@ -2295,7 +2391,7 @@
                     }}
                 />
             {/if}
-            {#if !enableMarkdownRendering || editingField?.type === "note" || !(task.note || "").trim()}
+            {#if !enableMarkdownRendering}
                 <textarea
                     bind:this={noteTextareaEl}
                     use:autosize={task.note}
@@ -2311,6 +2407,28 @@
                         void flushSaveSync();
                     }}
                 ></textarea>
+            {:else if editingField?.type === "note"}
+                <LiveMarkdownEditor
+                    bind:this={noteLiveEditor}
+                    value={task.note || ""}
+                    placeholderText={minimalPlaceholders ? "Add note" : "Add note (Ctrl+V to paste image)"}
+                    isCenterAligned={centerAlignTasks}
+                    submitOnEnter={false}
+                    extraClass="detail-note-live-editor"
+                    onFocus={() => { focusedTarget = { type: 'note' }; }}
+                    onInput={(val) => {
+                        if (task) {
+                            task.note = val;
+                            task = task;
+                            scheduleSave();
+                        }
+                    }}
+                    onBlur={() => {
+                        if (editingField?.type === "note") editingField = null;
+                        void flushSaveSync();
+                    }}
+                    onEscape={() => { void flushSaveSync(); }}
+                />
             {:else}
                 <!-- svelte-ignore a11y-click-events-have-key-events -->
                 <!-- svelte-ignore a11y-no-static-element-interactions -->
@@ -2319,7 +2437,11 @@
                     class:is-center-aligned={centerAlignTasks}
                     on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, task?.note || "", (ctx) => startEditingNote(ctx))}
                 >
-                    {@html renderTaskMarkdown(task.note || "")}
+                    {#if (task.note || "").trim()}
+                        {@html renderTaskMarkdown(task.note || "")}
+                    {:else}
+                        <span class="fluent-md-empty-placeholder">{minimalPlaceholders ? "Add note" : "Add note (Ctrl+V to paste image)"}</span>
+                    {/if}
                 </div>
             {/if}
         </div>

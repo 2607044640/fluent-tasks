@@ -1663,6 +1663,9 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
     isUserActivelyTyping(): boolean {
         const el = document.activeElement;
         if (!el) return false;
+        if (el.closest(".fluent-md-live-editor") || (el as HTMLElement).isContentEditable) {
+            return true;
+        }
         if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
             if (el.type === "checkbox" || el.type === "radio" || el.type === "button" || el.type === "submit") {
                 return false;

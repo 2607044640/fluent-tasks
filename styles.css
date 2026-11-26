@@ -9722,3 +9722,172 @@ body[data-fluent-md-theme="minimal"],
     }
 }
 
+/* ==========================================================================
+   CodeMirror 6 Live Preview Inline Editor (.fluent-md-live-editor)
+   ========================================================================== */
+.fluent-md-live-editor {
+    width: 100%;
+    min-width: 0;
+    cursor: text;
+    box-sizing: border-box;
+}
+
+.fluent-md-live-editor .cm-editor {
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    font-family: inherit !important;
+    width: 100%;
+}
+
+.fluent-md-live-editor .cm-editor.cm-focused {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.fluent-md-live-editor .cm-scroller {
+    overflow: visible !important;
+    font-family: inherit !important;
+}
+
+.fluent-md-live-editor .cm-content {
+    padding: 2px 6px !important;
+    min-height: 22px;
+    caret-color: var(--caret-color, var(--todo-accent, #38bdf8)) !important;
+    color: var(--fmd-body, var(--todo-text-main, var(--text-normal, #e5e7eb))) !important;
+}
+
+.fluent-md-live-editor .cm-line {
+    padding: 0 !important;
+}
+
+.fluent-md-live-editor.detail-title-live-editor .cm-editor {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.fluent-md-live-editor.detail-step-live-editor .cm-editor,
+.fluent-md-live-editor.steps-modal-live-editor .cm-editor,
+.fluent-md-live-editor.detail-note-live-editor .cm-editor {
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.fluent-md-live-editor.is-center-aligned .cm-line {
+    text-align: center;
+}
+
+.fluent-md-live-editor.is-center-aligned .cm-placeholder {
+    text-align: center;
+    display: block;
+    width: 100%;
+}
+
+.fluent-md-live-editor.completed .cm-content {
+    opacity: 0.62;
+    text-decoration: line-through;
+}
+
+.fluent-md-live-editor .cm-cursor,
+.fluent-md-live-editor .cm-dropCursor {
+    border-left: 1.5px solid var(--caret-color, var(--todo-accent, #38bdf8)) !important;
+}
+
+.fluent-md-live-editor .cm-selectionBackground,
+.fluent-md-live-editor .cm-content ::selection {
+    background: rgba(56, 189, 248, 0.25) !important;
+}
+
+.fluent-md-live-editor .cm-placeholder {
+    color: var(--todo-text-muted, var(--text-muted, #94a3b8)) !important;
+    opacity: 0.72;
+}
+
+.fluent-md-live-editor .cm-line.fluent-cm-h1 {
+    font-size: 1.24em;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--fmd-h1);
+}
+
+.fluent-md-live-editor .cm-line.fluent-cm-h2 {
+    font-size: 1.14em;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--fmd-h2);
+}
+
+.fluent-md-live-editor .cm-line.fluent-cm-h3 {
+    font-size: 1.06em;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--fmd-h3);
+}
+
+.fluent-md-live-editor .cm-line.fluent-cm-h4,
+.fluent-md-live-editor .cm-line.fluent-cm-h5,
+.fluent-md-live-editor .cm-line.fluent-cm-h6 {
+    font-size: 1em;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--fmd-h4);
+}
+
+.fluent-md-live-editor .fluent-cm-strong {
+    color: var(--fmd-strong);
+    font-weight: 700;
+}
+
+.fluent-md-live-editor .fluent-cm-em {
+    font-style: italic;
+}
+
+.fluent-md-live-editor .fluent-cm-del {
+    text-decoration: line-through;
+    opacity: 0.72;
+}
+
+.fluent-md-live-editor .fluent-cm-syntax {
+    color: var(--text-faint, #6b7280) !important;
+    font-weight: 400 !important;
+    font-size: 0.88em;
+}
+
+.fluent-md-live-editor .fluent-cm-marker,
+.fluent-md-live-editor .fluent-cm-bullet-widget {
+    color: var(--fmd-marker);
+    font-weight: 600;
+}
+
+.fluent-md-live-editor .cm-line.fluent-cm-quote-line {
+    border-left: 3px solid var(--fmd-quote-border);
+    background-color: var(--fmd-quote-bg);
+    padding-left: 0.7em !important;
+    color: var(--fmd-quote-text);
+}
+
+.fluent-cm-hr-widget {
+    display: inline-block;
+    vertical-align: middle;
+    width: min(60%, 360px);
+    height: 1px;
+    background-color: var(--fmd-h2-border);
+    margin: 0.45em auto;
+}
+
+.fluent-md-live-editor .cm-line.fluent-cm-code-line {
+    font-family: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+    font-size: 0.88em;
+    background-color: var(--fmd-pre-bg);
+    padding: 0 0.5rem !important;
+}
+
+.fluent-md-empty-placeholder {
+    color: var(--todo-text-muted, var(--text-muted, #94a3b8));
+    opacity: 0.68;
+    pointer-events: none;
+}
+
+

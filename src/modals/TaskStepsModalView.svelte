@@ -16,6 +16,7 @@
     import { Logger } from "../Logger";
     import TaskImageThumbnail from "../components/TaskImageThumbnail.svelte";
     import TaskImageStrip from "../components/TaskImageStrip.svelte";
+    import LiveMarkdownEditor from "../components/LiveMarkdownEditor.svelte";
     import {
         saveImageAttachment,
         copyImageToClipboard,
@@ -592,6 +593,8 @@
         modalBodyEl?.scrollTo({ top: modalBodyEl.scrollHeight, behavior: 'smooth' });
     }
 
+    let stepLiveEditors: Record<string, LiveMarkdownEditor | null> = {};
+
     function handleStepBlur(stepId?: string) {
         if (stepId && editingStepId === stepId) {
             editingStepId = null;
@@ -604,6 +607,16 @@
             }
         }
         flushSaveSync();
+    }
+
+    function handleLiveStepEnter(stepId?: string) {
+        if (!stepId) return;
+        const step = steps.find(s => s.id === stepId);
+        if (step && isStepEmpty(step)) {
+            void deleteStep(stepId);
+            return;
+        }
+        stepLiveEditors[stepId]?.blur();
     }
 
     function handleStepKeydown(e: KeyboardEvent, stepId?: string) {
@@ -692,6 +705,12 @@
     async function startEditingStep(stepId: string, caretCtx?: PreviewClickCaretContext | null) {
         editingStepId = stepId;
         await tick();
+        const useLiveEditor = enableMarkdownRendering && !(showSearchBar && searchQuery.trim());
+        const liveEditor = useLiveEditor ? stepLiveEditors[stepId] : null;
+        if (liveEditor) {
+            liveEditor.focusAtCaretContext(caretCtx, true);
+            return;
+        }
         const stepEl = modalBodyEl?.querySelector(`.steps-modal-item[data-step-id="${stepId}"]`) || document.querySelector(`.steps-modal-item[data-step-id="${stepId}"]`);
         const textarea = stepEl?.querySelector("textarea") as HTMLTextAreaElement | null;
         if (textarea) {
@@ -728,10 +747,17 @@
         const target = e.target as HTMLElement | null;
         if (!target) return;
         const containerEl = e.currentTarget as HTMLElement;
+        if (target.closest(".fluent-md-live-editor")) return;
         const textarea = containerEl.querySelector('textarea') as HTMLTextAreaElement | null;
         if (target === textarea) return;
         if (shouldIgnoreContainerClick(e)) return;
         if (target.closest('.steps-modal-left-controls, .steps-modal-right-controls, .steps-modal-delete-btn, .step-collapse-btn, .task-image-thumbnail, .task-img-strip-actions, button, [role="button"], a')) {
+            return;
+        }
+        const activeLive = stepLiveEditors[stepId];
+        if (enableMarkdownRendering && !(showSearchBar && searchQuery.trim()) && editingStepId === stepId && activeLive) {
+            const rect = activeLive.getHostRect();
+            activeLive.focusAtEdge(!(rect && e.clientX < rect.left));
             return;
         }
         if (!textarea) {
@@ -1197,7 +1223,7 @@
                                     />
                                 {/if}
                                 <div class="steps-modal-text-wrapper">
-                                    {#if !enableMarkdownRendering || (showSearchBar && searchQuery.trim()) || editingStepId === step.id || !(step.text || "").trim()}
+                                    {#if !enableMarkdownRendering || (showSearchBar && searchQuery.trim())}
                                         {#if showSearchBar && searchQuery.trim()}
                                             <div class="steps-modal-text-backdrop" aria-hidden="true">
                                                 {@html renderHighlightedText(step.text, step.id, searchQuery, activeMatchIndex)}
@@ -1215,6 +1241,21 @@
                                             on:blur={() => handleStepBlur(step.id)}
                                             on:keydown={(e) => handleStepKeydown(e, step.id)}
                                         />
+                                    {:else if editingStepId === step.id && step.id}
+                                        <LiveMarkdownEditor
+                                            bind:this={stepLiveEditors[step.id]}
+                                            value={step.text}
+                                            placeholderText="Step description..."
+                                            isCenterAligned={centerAlignTasks}
+                                            completed={step.done}
+                                            submitOnEnter={true}
+                                            extraClass="steps-modal-live-editor"
+                                            onFocus={() => { focusedStepId = step.id || null; }}
+                                            onInput={(val) => handleStepInput(step.id, val)}
+                                            onBlur={() => handleStepBlur(step.id)}
+                                            onSubmit={() => handleLiveStepEnter(step.id)}
+                                            onEscape={() => { flushSaveSync(); }}
+                                        />
                                     {:else}
                                         <!-- svelte-ignore a11y-click-events-have-key-events -->
                                         <!-- svelte-ignore a11y-no-static-element-interactions -->
@@ -1224,7 +1265,11 @@
                                             class:is-center-aligned={centerAlignTasks}
                                             on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, step.text || "", (ctx) => { if (step.id) void startEditingStep(step.id, ctx); })}
                                         >
-                                            {@html renderTaskMarkdown(step.text)}
+                                            {#if (step.text || "").trim()}
+                                                {@html renderTaskMarkdown(step.text)}
+                                            {:else}
+                                                <span class="fluent-md-empty-placeholder">Step description...</span>
+                                            {/if}
                                         </div>
                                     {/if}
                                 </div>
