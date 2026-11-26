@@ -2331,7 +2331,12 @@
                 <!-- Add step row (kept outside dndzone so dndzone children strictly equal items) -->
                 <!-- svelte-ignore a11y-click-events-have-key-events -->
                 <!-- svelte-ignore a11y-no-static-element-interactions -->
-                <div class="add-step-card" class:is-center-aligned={centerAlignTasks} on:click={handleAddStepCardClick}>
+                <div
+                    class="add-step-card"
+                    class:is-center-aligned={centerAlignTasks}
+                    class:has-draft-step={Boolean(newStepText.trim() || newStepImages.length > 0)}
+                    on:click={handleAddStepCardClick}
+                >
                     {#if newStepImages.length > 0}
                         <TaskImageStrip
                             images={newStepImages}
@@ -2377,7 +2382,10 @@
         <!-- Note -->
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <!-- svelte-ignore a11y-no-static-element-interactions -->
-        <div class="note-section" class:is-center-aligned={centerAlignTasks}
+        <div
+             class="note-section"
+             class:is-center-aligned={centerAlignTasks}
+             class:has-note-content={Boolean((task?.note || "").trim() || (task && getNoteImages(task).length > 0))}
              on:focusin={() => { focusedTarget = { type: 'note' }; }}
              on:click={handleNoteSectionClick}>
             {#if getNoteImages(task).length > 0}

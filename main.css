@@ -1891,18 +1891,30 @@ body .task-detail-floating-modal.is-fullscreen .detail-title-input:focus {
     opacity: 0.9;
 }
 
-/* Note Section */
+/* Note Section (Clean two-hairline surface, zero filled box) */
 .note-section {
-    background-color: var(--todo-item-bg);
-    border-radius: var(--todo-radius);
+    background-color: transparent !important;
+    border: none !important;
+    border-top: 1px solid var(--todo-border, var(--background-modifier-border, rgba(255, 255, 255, 0.09))) !important;
+    border-bottom: 1px solid var(--todo-border, var(--background-modifier-border, rgba(255, 255, 255, 0.09))) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     margin-top: 0;
-    padding: 12px 14px;
+    padding: 12px 6px;
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
     height: auto;
     min-height: auto;
     cursor: text;
+    transition: border-color 0.18s ease, opacity 0.2s ease;
+}
+
+.note-section:hover,
+.note-section:focus-within {
+    background-color: transparent !important;
+    border-top-color: rgba(255, 255, 255, 0.2) !important;
+    border-bottom-color: rgba(255, 255, 255, 0.2) !important;
 }
 
 .note-textarea {
@@ -6045,14 +6057,27 @@ body .task-detail-floating-modal.is-fullscreen .add-step-row:focus-within {
 
 body .task-detail-floating-modal .note-section,
 body .task-detail-floating-modal.is-fullscreen .note-section {
-    border-radius: 10px;
-    padding: 14px 18px;
-    background-color: var(--todo-item-bg, rgba(255, 255, 255, 0.02));
-    border: 1px solid var(--todo-border, var(--background-modifier-border, rgba(255, 255, 255, 0.06)));
+    border-radius: 0 !important;
+    padding: 12px 6px;
+    background-color: transparent !important;
+    border: none !important;
+    border-top: 1px solid var(--todo-border, var(--background-modifier-border, rgba(255, 255, 255, 0.09))) !important;
+    border-bottom: 1px solid var(--todo-border, var(--background-modifier-border, rgba(255, 255, 255, 0.09))) !important;
+    box-shadow: none !important;
     min-height: auto;
     height: auto;
     flex-grow: 0;
     flex-shrink: 0;
+    transition: border-color 0.18s ease, opacity 0.2s ease;
+}
+
+body .task-detail-floating-modal .note-section:hover,
+body .task-detail-floating-modal .note-section:focus-within,
+body .task-detail-floating-modal.is-fullscreen .note-section:hover,
+body .task-detail-floating-modal.is-fullscreen .note-section:focus-within {
+    background-color: transparent !important;
+    border-top-color: rgba(255, 255, 255, 0.2) !important;
+    border-bottom-color: rgba(255, 255, 255, 0.2) !important;
 }
 
 body .task-detail-floating-modal.is-fullscreen .detail-schedule-section {
@@ -9428,6 +9453,18 @@ body[data-fluent-md-theme="minimal"],
     border-color: rgba(0, 0, 0, 0.08);
 }
 
+.color-preview-card,
+.color-preview-card.task-item,
+.color-preview-card.task-item.is-center-aligned {
+    display: block !important;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.color-preview-card.task-item::after {
+    display: none !important;
+}
+
 .color-preview-card.is-center-aligned {
     text-align: center;
 }
@@ -9436,6 +9473,13 @@ body[data-fluent-md-theme="minimal"],
     display: flex;
     align-items: center;
     gap: 14px;
+    width: 100%;
+}
+
+.color-preview-card.is-center-aligned .color-preview-task-body {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
 }
 
 .color-preview-checkbox {
@@ -9948,4 +9992,167 @@ body .task-detail-floating-modal.is-fullscreen.is-reading-layout .detail-body,
 .color-preview-stage.is-reading-layout .color-preview-weight {
     margin-top: 2px;
 }
+
+/* ==========================================================================
+   Zen Hover-Reveal Chrome (body.fluent-zen-chrome — Detail & SideSteps)
+   ========================================================================== */
+body.fluent-zen-chrome .detail-header .title-right-actions,
+body.fluent-zen-chrome .task-detail-floating-modal .modal-close-button,
+body.fluent-zen-chrome .task-steps-modal-header-actions,
+body.fluent-zen-chrome .task-steps-floating-modal .modal-close-button {
+    opacity: 0.14;
+    transition: opacity 0.18s ease;
+}
+
+body.fluent-zen-chrome .detail-header:hover .title-right-actions,
+body.fluent-zen-chrome .detail-header:focus-within .title-right-actions,
+body.fluent-zen-chrome .task-detail-floating-modal .modal-close-button:hover,
+body.fluent-zen-chrome .task-detail-floating-modal .modal-close-button:focus-visible,
+body.fluent-zen-chrome .modal.task-detail-floating-modal:has(.detail-header:hover) .modal-close-button,
+body.fluent-zen-chrome .task-steps-modal-header:hover .task-steps-modal-header-actions,
+body.fluent-zen-chrome .task-steps-modal-header:focus-within .task-steps-modal-header-actions,
+body.fluent-zen-chrome .task-steps-floating-modal .modal-close-button:hover,
+body.fluent-zen-chrome .task-steps-floating-modal .modal-close-button:focus-visible,
+body.fluent-zen-chrome .modal.task-steps-floating-modal:has(.task-steps-modal-header:hover) .modal-close-button {
+    opacity: 1;
+}
+
+body.fluent-zen-chrome .add-step-card:not(.has-draft-step),
+body.fluent-zen-chrome .note-section:not(.has-note-content),
+body.fluent-zen-chrome .steps-modal-add-card:not(.has-draft-step) {
+    opacity: 0.18;
+    transition: opacity 0.18s ease, border-color 0.18s ease;
+}
+
+body.fluent-zen-chrome .add-step-card:hover,
+body.fluent-zen-chrome .add-step-card:focus-within,
+body.fluent-zen-chrome .note-section:hover,
+body.fluent-zen-chrome .note-section:focus-within,
+body.fluent-zen-chrome .steps-modal-add-card:hover,
+body.fluent-zen-chrome .steps-modal-add-card:focus-within {
+    opacity: 1;
+}
+
+body.fluent-zen-chrome .steps-modal-add-card:not(.has-draft-step):not(:hover):not(:focus-within) .steps-modal-add-btn {
+    opacity: 0;
+    pointer-events: none;
+}
+
+body.fluent-zen-chrome .detail-footer {
+    opacity: 0.16;
+    transition: opacity 0.18s ease;
+}
+
+body.fluent-zen-chrome .detail-footer:hover,
+body.fluent-zen-chrome .detail-footer:focus-within {
+    opacity: 1;
+}
+
+body.fluent-zen-chrome .task-steps-modal-footer {
+    opacity: 0.22;
+    transition: opacity 0.18s ease;
+}
+
+body.fluent-zen-chrome .task-steps-modal-footer:hover {
+    opacity: 1;
+}
+
+body.fluent-zen-chrome .step-item .step-drag-handle,
+body.fluent-zen-chrome .step-item .step-right-controls,
+body.fluent-zen-chrome .steps-modal-item .steps-modal-drag-handle,
+body.fluent-zen-chrome .steps-modal-item .steps-modal-right-controls {
+    opacity: 0.12;
+    transition: opacity 0.16s ease;
+}
+
+body.fluent-zen-chrome .step-item:hover .step-drag-handle,
+body.fluent-zen-chrome .step-item:hover .step-right-controls,
+body.fluent-zen-chrome .step-item:focus-within .step-drag-handle,
+body.fluent-zen-chrome .step-item:focus-within .step-right-controls,
+body.fluent-zen-chrome .steps-modal-item:hover .steps-modal-drag-handle,
+body.fluent-zen-chrome .steps-modal-item:hover .steps-modal-right-controls,
+body.fluent-zen-chrome .steps-modal-item:focus-within .steps-modal-drag-handle,
+body.fluent-zen-chrome .steps-modal-item:focus-within .steps-modal-right-controls {
+    opacity: 1;
+}
+
+/* ==========================================================================
+   Settings Tab Collapsible Category Groups (.ft-settings-group)
+   ========================================================================== */
+.ft-settings-group {
+    border: 1px solid var(--background-modifier-border, rgba(255, 255, 255, 0.09));
+    border-radius: 10px;
+    background: var(--background-secondary, rgba(255, 255, 255, 0.02));
+    margin-bottom: 12px;
+    overflow: hidden;
+}
+
+.ft-settings-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 16px;
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+    transition: background-color 0.15s ease;
+}
+
+.ft-settings-summary::-webkit-details-marker {
+    display: none;
+}
+
+.ft-settings-summary:hover {
+    background: var(--background-modifier-hover, rgba(255, 255, 255, 0.04));
+}
+
+.ft-settings-summary::before {
+    content: "›";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    font-size: 17px;
+    line-height: 1;
+    color: var(--text-muted, #94a3b8);
+    transform: rotate(0deg);
+    transition: transform 0.18s ease, color 0.15s ease;
+    flex-shrink: 0;
+}
+
+.ft-settings-group[open] > .ft-settings-summary::before {
+    transform: rotate(90deg);
+    color: var(--todo-accent, var(--text-accent, #8b5cf6));
+}
+
+.ft-settings-summary-title {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text-normal);
+    white-space: nowrap;
+}
+
+.ft-settings-summary-desc {
+    flex: 1;
+    min-width: 0;
+    text-align: right;
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ft-settings-group-body {
+    padding: 4px 18px 10px 18px;
+    border-top: 1px solid var(--background-modifier-border, rgba(255, 255, 255, 0.08));
+}
+
+.ft-settings-group-body .setting-item:first-child {
+    border-top: none;
+    padding-top: 12px;
+}
+
 

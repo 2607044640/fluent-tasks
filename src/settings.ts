@@ -59,6 +59,7 @@ export interface FluentTasksSettings {
     markdownTheme: MarkdownThemeId;
     markdownDarkModeOnly: boolean;
     markdownCustomColors: MarkdownCustomColors;
+    zenHoverRevealChrome: boolean;
 }
 
 export const DEFAULT_SETTINGS: FluentTasksSettings = {
@@ -74,6 +75,7 @@ export const DEFAULT_SETTINGS: FluentTasksSettings = {
     markdownTheme: "opencode-sky",
     markdownDarkModeOnly: true,
     markdownCustomColors: {},
+    zenHoverRevealChrome: true,
     hideLeftSidebar: false,
     autoExpandSidebarOnDrag: false,
     dragToEdgeToExpandSidebar: false,
@@ -114,10 +116,32 @@ export const DEFAULT_SETTINGS: FluentTasksSettings = {
 
 export class FluentTasksSettingTab extends PluginSettingTab {
     plugin: FluentTasksPlugin;
+    private openGroups = new Set<string>(["appearance-reading", "markdown-theme"]);
 
     constructor(app: App, plugin: FluentTasksPlugin) {
         super(app, plugin);
         this.plugin = plugin;
+    }
+
+    private createSettingsGroup(
+        parent: HTMLElement,
+        id: string,
+        title: string,
+        subtitle: string
+    ): HTMLElement {
+        const details = parent.createEl("details", { cls: "ft-settings-group" });
+        details.open = this.openGroups.has(id);
+        details.addEventListener("toggle", () => {
+            if (details.open) {
+                this.openGroups.add(id);
+            } else {
+                this.openGroups.delete(id);
+            }
+        });
+        const summary = details.createEl("summary", { cls: "ft-settings-summary" });
+        summary.createSpan({ cls: "ft-settings-summary-title", text: title });
+        summary.createSpan({ cls: "ft-settings-summary-desc", text: subtitle });
+        return details.createDiv({ cls: "ft-settings-group-body" });
     }
 
     display(): void {
@@ -125,69 +149,92 @@ export class FluentTasksSettingTab extends PluginSettingTab {
         containerEl.empty();
 
         // =============================================
-        // 1. Appearance & Accent / 外观与主题
+        // 1. Reading Layout & Zen UI
         // =============================================
-        new Setting(containerEl)
-            .setHeading()
-            .setName(t("settings_section_appearance") || "Appearance & Accent");
+        const readingEl = this.createSettingsGroup(
+            containerEl,
+            "appearance-reading",
+            "Reading layout & zen UI",
+            "Layout modes, hover-reveal controls, dividers, and placeholders"
+        );
 
-        // Use Obsidian's native addColorPicker so the UI renders correctly
-        const colorSetting = new Setting(containerEl)
-            .setName(t("setting_accent_color_title") || "Appearance: Accent Color")
-            .setDesc(t("setting_accent_color_desc") || "Choose the primary accent color for the plugin (e.g., active borders, stars).")
-            .addColorPicker(color => color
-                .setValue(this.plugin.settings.accentColor)
+        new Setting(readingEl)
+            .setName("Task list: Default reading layout")
+            .setDesc("Default reading layout for lists: Reading (centered 760px column like Obsidian notes) or Smart center (centered titles with block-centered left-aligned lists). Individual lists can remember their own override from the list menu.")
+            .addDropdown(dropdown => dropdown
+                .addOption("reading", "Reading (centered column, default)")
+                .addOption("smart-center", "Smart center (centered blocks)")
+                .setValue(this.plugin.settings.taskReadingLayout ?? "reading")
+                .onChange(async (value: string) => {
+                    const layout: TaskReadingLayout = value === "smart-center" ? "smart-center" : "reading";
+                    this.plugin.settings.taskReadingLayout = layout;
+                    this.plugin.settings.centerAlignTasks = layout === "smart-center";
+                    await this.plugin.saveSettings();
+                }))
+            .addExtraButton(button => button
+                .setIcon("rotate-ccw")
+                .setTooltip("Reset per-list layout overrides")
+                .onClick(async () => {
+                    this.plugin.settings.listReadingLayouts = {};
+                    await this.plugin.saveSettings();
+                }));
+
+        new Setting(readingEl)
+            .setName("Zen mode: Hover-reveal controls")
+            .setDesc("Dim secondary action buttons, footer bars, and empty add-step or add-note bars in Task detail and SideSteps until hovered or focused.")
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.zenHoverRevealChrome ?? true)
                 .onChange(async (value) => {
-                    this.plugin.settings.accentColor = value;
+                    this.plugin.settings.zenHoverRevealChrome = value;
                     await this.plugin.saveSettings();
                     this.plugin.applySettings();
                 }));
 
-        // Also hook the underlying native input for real-time dragging
-        const nativeInput = colorSetting.controlEl.querySelector('input[type="color"]');
-        if (nativeInput) {
-            nativeInput.addEventListener("input", async (e) => {
-                const value = (e.target as HTMLInputElement).value;
-                this.plugin.settings.accentColor = value;
-                await this.plugin.saveSettings();
-                this.plugin.applySettings();
-            });
-        }
-
-        new Setting(containerEl)
-            .setName(t("setting_list_title_size_title") || "Appearance: List Title Font Size")
-            .setDesc(t("setting_list_title_size_desc") || "Choose the font size of the active list title in the main view (default: Medium 22px).")
-            .addDropdown(dropdown => dropdown
-                .addOption("small", "Small (18px)")
-                .addOption("medium", "Medium (22px)")
-                .addOption("large", "Large (28px - Classic)")
-                .setValue(this.plugin.settings.mainListTitleSize ?? "medium")
-                .onChange(async (value: string) => {
-                    this.plugin.settings.mainListTitleSize = value as "small" | "medium" | "large";
-                    await this.plugin.saveSettings();
-                }));
-
-        new Setting(containerEl)
-            .setName(t("setting_show_list_title_header_title") || "Appearance: Show List Title in Top Header")
-            .setDesc(t("setting_show_list_title_header_desc") || "Display the active list title in the pane's top navigation bar (replacing 'Tasks') with accent color, hiding the large in-body title to maximize vertical reading space.")
-            .addToggle(toggle => toggle
-                .setValue(this.plugin.settings.showListTitleInHeader ?? false)
+        new Setting(readingEl)
+            .setName(t("setting_task_separator_width_title") || "Task List: Separator Line Width")
+            .setDesc(t("setting_task_separator_width_desc") || "Adjust the horizontal width percentage of the subtle hairline gradient separator between tasks (0% to 100%, 0% hides the line, default: 90%).")
+            .addSlider(slider => slider
+                .setLimits(0, 100, 5)
+                .setValue(this.plugin.settings.taskSeparatorWidth ?? 90)
+                .setDynamicTooltip()
                 .onChange(async (value) => {
-                    this.plugin.settings.showListTitleInHeader = value;
+                    this.plugin.settings.taskSeparatorWidth = value;
                     await this.plugin.saveSettings();
+                    this.plugin.applySettings();
                 }));
 
-        new Setting(containerEl)
-            .setName(t("setting_focused_lists_title") || "Appearance: Focused Lists")
-            .setDesc(t("setting_focused_lists_desc") || "Display focused list shortcuts and a quick selector next to the list title in the header. Disabled by default.")
+        new Setting(readingEl)
+            .setName(t("setting_minimal_placeholders_title") || "Task List: Minimal Input Placeholders")
+            .setDesc(t("setting_minimal_placeholders_desc") || "Strip shortcut hints in parentheses (e.g. Press Enter to add, Ctrl+V to paste image) from task, step, and note placeholders, keeping concise action labels with reduced opacity.")
             .addToggle(toggle => toggle
-                .setValue(this.plugin.settings.enableFocusedLists ?? false)
+                .setValue(this.plugin.settings.minimalPlaceholders ?? false)
                 .onChange(async (value) => {
-                    this.plugin.settings.enableFocusedLists = value;
+                    this.plugin.settings.minimalPlaceholders = value;
+                    await this.plugin.saveSettings();
+                    this.plugin.applySettings();
+                }));
+
+        new Setting(readingEl)
+            .setName(t("setting_wrap_titles_title") || "Task List: Wrap Task Titles")
+            .setDesc(t("setting_wrap_titles_desc") || "Wrap long task titles across multiple lines in the task list instead of truncating with ellipsis.")
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.wrapTaskTitles ?? true)
+                .onChange(async (value) => {
+                    this.plugin.settings.wrapTaskTitles = value;
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        // =============================================
+        // 2. Markdown & Color Theme
+        // =============================================
+        const markdownEl = this.createSettingsGroup(
+            containerEl,
+            "markdown-theme",
+            "Markdown & color theme",
+            "Live Preview rendering, dark mode guard, presets, and studio"
+        );
+
+        new Setting(markdownEl)
             .setName("Appearance: Render Markdown in tasks")
             .setDesc("Render Markdown headings, inline code pills, bold highlights, and lists in task cards and detail/step views (clicking a detail or step field switches to raw text editing).")
             .addToggle(toggle => toggle
@@ -197,7 +244,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(markdownEl)
             .setName("Appearance: Dark mode only")
             .setDesc("Recommended to prevent low contrast of light-blue Markdown text on light Obsidian themes.")
             .addToggle(toggle => toggle
@@ -207,7 +254,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(markdownEl)
             .setName("Appearance: Markdown theme")
             .setDesc("Preset palette used for rendered Markdown headings, inline code pills, and list markers.")
             .addDropdown(dropdown => {
@@ -229,7 +276,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(markdownEl)
             .setName("Appearance: Color theme studio")
             .setDesc("Open the full-screen color theme editor with live Markdown style preview and per-token pickers.")
             .addButton(button => button
@@ -240,57 +287,70 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                 }));
 
         // =============================================
-        // 2. Task List & Layout / 任务列表与布局
+        // 3. Appearance & Header
         // =============================================
-        new Setting(containerEl)
-            .setHeading()
-            .setName(t("settings_section_task_list") || "Task List & Layout");
+        const appearanceEl = this.createSettingsGroup(
+            containerEl,
+            "appearance-header",
+            t("settings_section_appearance") || "Appearance & Accent",
+            "Accent color, list title header, focused pills, stars, and weights"
+        );
 
-        new Setting(containerEl)
-            .setName("Task list: Default reading layout")
-            .setDesc("Default reading layout for lists: Reading (centered 760px column like Obsidian notes) or Smart center (centered titles with block-centered left-aligned lists). Individual lists can remember their own override from the list menu.")
-            .addDropdown(dropdown => dropdown
-                .addOption("reading", "Reading (centered column, default)")
-                .addOption("smart-center", "Smart center (centered blocks)")
-                .setValue(this.plugin.settings.taskReadingLayout ?? "reading")
-                .onChange(async (value: string) => {
-                    const layout: TaskReadingLayout = value === "smart-center" ? "smart-center" : "reading";
-                    this.plugin.settings.taskReadingLayout = layout;
-                    this.plugin.settings.centerAlignTasks = layout === "smart-center";
-                    await this.plugin.saveSettings();
-                }))
-            .addExtraButton(button => button
-                .setIcon("rotate-ccw")
-                .setTooltip("Reset per-list layout overrides")
-                .onClick(async () => {
-                    this.plugin.settings.listReadingLayouts = {};
-                    await this.plugin.saveSettings();
-                }));
-
-        new Setting(containerEl)
-            .setName(t("setting_task_separator_width_title") || "Task List: Separator Line Width")
-            .setDesc(t("setting_task_separator_width_desc") || "Adjust the horizontal width percentage of the subtle hairline gradient separator between tasks (0% to 100%, 0% hides the line, default: 90%).")
-            .addSlider(slider => slider
-                .setLimits(0, 100, 5)
-                .setValue(this.plugin.settings.taskSeparatorWidth ?? 90)
-                .setDynamicTooltip()
+        const colorSetting = new Setting(appearanceEl)
+            .setName(t("setting_accent_color_title") || "Appearance: Accent Color")
+            .setDesc(t("setting_accent_color_desc") || "Choose the primary accent color for the plugin (e.g., active borders, stars).")
+            .addColorPicker(color => color
+                .setValue(this.plugin.settings.accentColor)
                 .onChange(async (value) => {
-                    this.plugin.settings.taskSeparatorWidth = value;
+                    this.plugin.settings.accentColor = value;
                     await this.plugin.saveSettings();
                     this.plugin.applySettings();
                 }));
 
-        new Setting(containerEl)
-            .setName(t("setting_wrap_titles_title") || "Task List: Wrap Task Titles")
-            .setDesc(t("setting_wrap_titles_desc") || "Wrap long task titles across multiple lines in the task list instead of truncating with ellipsis.")
-            .addToggle(toggle => toggle
-                .setValue(this.plugin.settings.wrapTaskTitles ?? true)
-                .onChange(async (value) => {
-                    this.plugin.settings.wrapTaskTitles = value;
+        const nativeInput = colorSetting.controlEl.querySelector('input[type="color"]');
+        if (nativeInput) {
+            nativeInput.addEventListener("input", async (e) => {
+                const value = (e.target as HTMLInputElement).value;
+                this.plugin.settings.accentColor = value;
+                await this.plugin.saveSettings();
+                this.plugin.applySettings();
+            });
+        }
+
+        new Setting(appearanceEl)
+            .setName(t("setting_list_title_size_title") || "Appearance: List Title Font Size")
+            .setDesc(t("setting_list_title_size_desc") || "Choose the font size of the active list title in the main view (default: Medium 22px).")
+            .addDropdown(dropdown => dropdown
+                .addOption("small", "Small (18px)")
+                .addOption("medium", "Medium (22px)")
+                .addOption("large", "Large (28px - Classic)")
+                .setValue(this.plugin.settings.mainListTitleSize ?? "medium")
+                .onChange(async (value: string) => {
+                    this.plugin.settings.mainListTitleSize = value as "small" | "medium" | "large";
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(appearanceEl)
+            .setName(t("setting_show_list_title_header_title") || "Appearance: Show List Title in Top Header")
+            .setDesc(t("setting_show_list_title_header_desc") || "Display the active list title in the pane's top navigation bar (replacing 'Tasks') with accent color, hiding the large in-body title to maximize vertical reading space.")
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.showListTitleInHeader ?? false)
+                .onChange(async (value) => {
+                    this.plugin.settings.showListTitleInHeader = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        new Setting(appearanceEl)
+            .setName(t("setting_focused_lists_title") || "Appearance: Focused Lists")
+            .setDesc(t("setting_focused_lists_desc") || "Display focused list shortcuts and a quick selector next to the list title in the header. Disabled by default.")
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.enableFocusedLists ?? false)
+                .onChange(async (value) => {
+                    this.plugin.settings.enableFocusedLists = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        new Setting(appearanceEl)
             .setName(t("setting_hidden_star_title") || "Task List: Hidden Star Mode")
             .setDesc(t("setting_hidden_star_desc") || "Hide the star (favorite) icon on tasks in the task list and modals, while still allowing starring via task context menu (first item) or hover hotkey. Disabled by default.")
             .addToggle(toggle => toggle
@@ -301,7 +361,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(appearanceEl)
             .setName(t("setting_task_weight_title") || "Task List: Task Weight Mode")
             .setDesc(t("setting_task_weight_desc") || "Enable 1-9 priority score ranking for tasks (9 is highest, default is 5). When enabled, tasks are dynamically prioritized by weight. Use mouse wheel or click the badge to edit the weight directly.")
             .addToggle(toggle => toggle
@@ -311,36 +371,17 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
-            .setName(t("setting_minimal_placeholders_title") || "Task List: Minimal Input Placeholders")
-            .setDesc(t("setting_minimal_placeholders_desc") || "Strip shortcut hints in parentheses (e.g. Press Enter to add, Ctrl+V to paste image) from task, step, and note placeholders, keeping concise action labels with reduced opacity.")
-            .addToggle(toggle => toggle
-                .setValue(this.plugin.settings.minimalPlaceholders ?? false)
-                .onChange(async (value) => {
-                    this.plugin.settings.minimalPlaceholders = value;
-                    await this.plugin.saveSettings();
-                    this.plugin.applySettings();
-                }));
-
-        new Setting(containerEl)
-            .setName(t("setting_inject_ai_directive_title") || "AI Directive for Completed Tasks (Archive Guardrail)")
-            .setDesc(t("setting_inject_ai_directive_desc") || "Automatically group completed tasks at the bottom of the Markdown file and inject an AI agent directive block above them, instructing external AI assistants to treat completed items as archived/disabled drafts rather than active specifications. Enabled by default.")
-            .addToggle(toggle => toggle
-                .setValue(this.plugin.settings.injectAiArchiveDirective ?? true)
-                .onChange(async (value) => {
-                    this.plugin.settings.injectAiArchiveDirective = value;
-                    MarkdownParser.injectAiArchiveDirective = value;
-                    await this.plugin.saveSettings();
-                }));
-
         // =============================================
-        // 3. Task Details & Subtasks / 任务详情与子步骤
+        // 4. Task Details & Subtasks
         // =============================================
-        new Setting(containerEl)
-            .setHeading()
-            .setName(t("settings_section_task_detail") || "Task Details & Subtasks");
+        const detailEl = this.createSettingsGroup(
+            containerEl,
+            "task-detail",
+            t("settings_section_task_detail") || "Task Details & Subtasks",
+            "Floating modal, full-screen behavior, step collapse, and badges"
+        );
 
-        new Setting(containerEl)
+        new Setting(detailEl)
             .setName(t("setting_open_detail_modal_title") || "Task Details: Open in Floating Modal")
             .setDesc(t("setting_open_detail_modal_desc") || "Open task details in a centered floating modal instead of expanding the right sidebar panel.")
             .addToggle(toggle => toggle
@@ -357,7 +398,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     }
                 }));
 
-        new Setting(containerEl)
+        new Setting(detailEl)
             .setName(t("setting_fullscreen_detail_modal_title") || "Task Details: Full-Screen Modal")
             .setDesc(t("setting_fullscreen_detail_modal_desc") || "Open floating task details modal in full-screen mode (similar to Subtasks modal). When disabled, displays as a centered window card.")
             .addToggle(toggle => toggle
@@ -370,7 +411,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     }
                 }));
 
-        new Setting(containerEl)
+        new Setting(detailEl)
             .setName(t("setting_collapse_completed_steps_title") || "Task Details: Collapse Completed Subtasks in Floating Modal")
             .setDesc(t("setting_collapse_completed_steps_desc") || "When enabled, completed checklist steps in the floating details modal automatically collapse into a compact single-line preview that can be clicked to expand. When disabled, completed steps remain fully expanded.")
             .addToggle(toggle => toggle
@@ -380,7 +421,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(detailEl)
             .setName(t("setting_show_steps_progress_title") || "Task Details: Show Subtasks Progress Badge")
             .setDesc(t("setting_show_steps_progress_desc") || "Display step completion progress badge (e.g. 0/3 steps completed) at the bottom of the subtasks floating modal. Disabled by default.")
             .addToggle(toggle => toggle
@@ -390,7 +431,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(detailEl)
             .setName(t("setting_hide_detail_badge_title") || "Task Details: Hide Detail Note Badge")
             .setDesc(t("setting_hide_detail_badge_desc") || "Hide the detail note badge (hoverable icon displaying task note preview) on task items in the task list and modals. Disabled by default.")
             .addToggle(toggle => toggle
@@ -402,13 +443,16 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                 }));
 
         // =============================================
-        // 4. Quick List Board / 清单看板模态窗
+        // 5. Quick List Board Modal
         // =============================================
-        new Setting(containerEl)
-            .setHeading()
-            .setName(t("settings_section_quick_list") || "Quick List Board Modal");
+        const quickListEl = this.createSettingsGroup(
+            containerEl,
+            "quick-list",
+            t("settings_section_quick_list") || "Quick List Board Modal",
+            "Board layout mode, card width, spacing, search, and selection behavior"
+        );
 
-        new Setting(containerEl)
+        new Setting(quickListEl)
             .setName("Quick List: Layout Mode")
             .setDesc("Select layout mode for the Quick List modal: Grid (Auto Bin-Packing), Table (Custom Blueprint Grid), or Classic List.")
             .addDropdown(dropdown => dropdown
@@ -423,7 +467,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(quickListEl)
             .setName(t("setting_quick_list_card_width_title") || "Quick List: Max Card Width")
             .setDesc(t("setting_quick_list_card_width_desc") || "Maximum width (in px) for cards in the Quick List grid board layout. Prevents excessive horizontal empty space on large displays (default: 380px).")
             .addSlider(slider => slider
@@ -435,7 +479,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(quickListEl)
             .setName(t("setting_quick_list_col_gap_title") || "Quick List: Min Column Gap")
             .setDesc(t("setting_quick_list_col_gap_desc") || "Minimum horizontal gap (in px) between columns in the Quick List grid board layout (default: 14px).")
             .addSlider(slider => slider
@@ -447,7 +491,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(quickListEl)
             .setName(t("setting_quick_list_row_gap_title") || "Quick List: Min Row Gap")
             .setDesc(t("setting_quick_list_row_gap_desc") || "Minimum vertical gap (in px) between stacked cards within the same column (default: 10px).")
             .addSlider(slider => slider
@@ -459,7 +503,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(quickListEl)
             .setName(t("setting_quick_list_focus_center_title") || "Quick List: Focus Center List on Open")
             .setDesc(t("setting_quick_list_focus_center_desc") || "Automatically focus the visually centered list when opening the Quick List board instead of the top-left list, enabling immediate multi-directional arrow navigation.")
             .addToggle(toggle => toggle
@@ -469,7 +513,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(quickListEl)
             .setName(t("setting_quick_list_search_mode_title") || "Quick List: Search Mode")
             .setDesc(t("setting_quick_list_search_mode_desc") || "Choose whether the search bar in the Quick List modal searches lists or tasks by default.")
             .addDropdown(dropdown => dropdown
@@ -481,7 +525,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(quickListEl)
             .setName(t("setting_quick_list_title_align_title") || "Quick List: Title Alignment")
             .setDesc(t("setting_quick_list_title_align_desc") || "Choose whether list and group titles in the Quick List modal are centered or aligned to the left.")
             .addDropdown(dropdown => dropdown
@@ -493,7 +537,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(quickListEl)
             .setName(t("setting_quick_task_action_title") || "Quick List: Quick Task Modal Action")
             .setDesc(t("setting_quick_task_action_desc") || "Choose whether selecting a task/list in the Quick Task Modal manages it directly in the popup or navigates and reveals it in the main workspace.")
             .addDropdown(dropdown => dropdown
@@ -506,13 +550,16 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                 }));
 
         // =============================================
-        // 5. Sidebar Behavior / 侧边栏交互
+        // 6. Sidebar Behavior
         // =============================================
-        new Setting(containerEl)
-            .setHeading()
-            .setName(t("settings_section_sidebar") || "Sidebar Behavior");
+        const sidebarEl = this.createSettingsGroup(
+            containerEl,
+            "sidebar",
+            t("settings_section_sidebar") || "Sidebar Behavior",
+            "Left sidebar visibility, drag expansion, and auto-collapse timing"
+        );
 
-        new Setting(containerEl)
+        new Setting(sidebarEl)
             .setName(t("setting_hide_left_sidebar_title") || "Sidebar: Hide Left Sidebar (Floating UI Mode)")
             .setDesc(t("setting_hide_left_sidebar_desc") || "Hide the left sidebar list view completely. Navigate lists using the Quick List Floating UI (modal). Recommended to bind a hotkey for quick access.")
             .addToggle(toggle => toggle
@@ -524,7 +571,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.handleHideLeftSidebarChanged(value);
                 }));
 
-        new Setting(containerEl)
+        new Setting(sidebarEl)
             .setName(t("setting_auto_expand_sidebar_on_drag_title") || "Sidebar: Auto-Expand on Task Drag")
             .setDesc(t("setting_auto_expand_sidebar_on_drag_desc") || "Temporarily expand the left sidebar when dragging a task to easily move it to other lists, and auto-collapse on release (if it was collapsed). If the sidebar is already open with Fluent Tasks, it only reveals the list.")
             .addToggle(toggle => toggle
@@ -534,7 +581,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(sidebarEl)
             .setName("Sidebar: Only Expand Near Left Edge on Drag")
             .setDesc("When dragging a task, only expand the left sidebar if the cursor is dragged near the far left edge of the screen, instead of expanding immediately. Keeps in-list task reordering clean and distraction-free.")
             .addToggle(toggle => toggle
@@ -544,7 +591,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(sidebarEl)
             .setName(t("setting_auto_expand_focus_title") || "Sidebar: Auto-Expand on Tab Focus")
             .setDesc(t("setting_auto_expand_focus_desc") || "Automatically expand the left sidebar list panel when switching to Fluent Tasks tab (via Ctrl+Tab, Ctrl+Shift+Tab, or clicking the tab).")
             .addToggle(toggle => toggle
@@ -554,7 +601,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(sidebarEl)
             .setName(t("setting_auto_collapse_switch_title") || "Sidebar: Auto-Collapse on Tab Switch")
             .setDesc(t("setting_auto_collapse_switch_desc") || "Automatically collapse the sidebar when switching away to other tabs (notes, settings) if the sidebar is currently displaying Fluent Tasks.")
             .addToggle(toggle => toggle
@@ -565,13 +612,37 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                 }));
 
         // =============================================
-        // 6. System & Workflow / 系统与常规
+        // 7. System & AI Workflow
         // =============================================
-        new Setting(containerEl)
-            .setHeading()
-            .setName(t("settings_section_system") || "System & Workflow");
+        const systemEl = this.createSettingsGroup(
+            containerEl,
+            "system-ai",
+            t("settings_section_system") || "System & Workflow",
+            "AI archive directive, external links, search filter, undo timer, and ribbon"
+        );
 
-        new Setting(containerEl)
+        new Setting(systemEl)
+            .setName(t("setting_inject_ai_directive_title") || "AI Directive for Completed Tasks (Archive Guardrail)")
+            .setDesc(t("setting_inject_ai_directive_desc") || "Automatically group completed tasks at the bottom of the Markdown file and inject an AI agent directive block above them, instructing external AI assistants to treat completed items as archived/disabled drafts rather than active specifications. Enabled by default.")
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.injectAiArchiveDirective ?? true)
+                .onChange(async (value) => {
+                    this.plugin.settings.injectAiArchiveDirective = value;
+                    MarkdownParser.injectAiArchiveDirective = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        new Setting(systemEl)
+            .setName("System: Open external TodoData list links in Fluent Tasks")
+            .setDesc("When enabled (off by default), external links opening top-level TodoData list markdown files (e.g. obsidian://open) redirect to the Fluent Tasks view instead of the raw Markdown editor, without interrupting in-app search results.")
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.openListFilesInPluginView ?? false)
+                .onChange(async (value) => {
+                    this.plugin.settings.openListFilesInPluginView = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        new Setting(systemEl)
             .setName(t("setting_search_hide_completed_title") || "System: Search Hide Completed Tasks")
             .setDesc(t("setting_search_hide_completed_desc") || "When searching, hide completed tasks by default. Can also be toggled directly in the search modal.")
             .addToggle(toggle => toggle
@@ -581,7 +652,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
+        new Setting(systemEl)
             .setName(t("setting_undo_duration_title") || "System: Deletion Undo Duration")
             .setDesc(t("setting_undo_duration_desc") || "Duration in seconds that the floating undo toast remains visible after deleting a task, step, or list (default: 2.5s).")
             .addSlider(slider => slider
@@ -593,17 +664,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 }));
 
-        new Setting(containerEl)
-            .setName("System: Open external TodoData list links in Fluent Tasks")
-            .setDesc("When enabled (off by default), external links opening top-level TodoData list markdown files (e.g. obsidian://open) redirect to the Fluent Tasks view instead of the raw Markdown editor, without interrupting in-app search results.")
-            .addToggle(toggle => toggle
-                .setValue(this.plugin.settings.openListFilesInPluginView ?? false)
-                .onChange(async (value) => {
-                    this.plugin.settings.openListFilesInPluginView = value;
-                    await this.plugin.saveSettings();
-                }));
-
-        new Setting(containerEl)
+        new Setting(systemEl)
             .setName(t("setting_hide_ribbon_title") || "System: Hide Ribbon Icon")
             .setDesc(t("setting_hide_ribbon_desc") || "Hide the Fluent Tasks icon in the left ribbon.")
             .addToggle(toggle => toggle

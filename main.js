@@ -16086,6 +16086,7 @@ var DEFAULT_SETTINGS = {
   markdownTheme: "opencode-sky",
   markdownDarkModeOnly: true,
   markdownCustomColors: {},
+  zenHoverRevealChrome: true,
   hideLeftSidebar: false,
   autoExpandSidebarOnDrag: false,
   dragToEdgeToExpandSidebar: false,
@@ -16126,13 +16127,119 @@ var DEFAULT_SETTINGS = {
 var FluentTasksSettingTab = class extends import_obsidian11.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
+    this.openGroups = /* @__PURE__ */ new Set(["appearance-reading", "markdown-theme"]);
     this.plugin = plugin;
+  }
+  createSettingsGroup(parent, id, title, subtitle) {
+    const details = parent.createEl("details", { cls: "ft-settings-group" });
+    details.open = this.openGroups.has(id);
+    details.addEventListener("toggle", () => {
+      if (details.open) {
+        this.openGroups.add(id);
+      } else {
+        this.openGroups.delete(id);
+      }
+    });
+    const summary = details.createEl("summary", { cls: "ft-settings-summary" });
+    summary.createSpan({ cls: "ft-settings-summary-title", text: title });
+    summary.createSpan({ cls: "ft-settings-summary-desc", text: subtitle });
+    return details.createDiv({ cls: "ft-settings-group-body" });
   }
   display() {
     const { containerEl } = this;
     containerEl.empty();
-    new import_obsidian11.Setting(containerEl).setHeading().setName(t("settings_section_appearance") || "Appearance & Accent");
-    const colorSetting = new import_obsidian11.Setting(containerEl).setName(t("setting_accent_color_title") || "Appearance: Accent Color").setDesc(t("setting_accent_color_desc") || "Choose the primary accent color for the plugin (e.g., active borders, stars).").addColorPicker((color) => color.setValue(this.plugin.settings.accentColor).onChange(async (value) => {
+    const readingEl = this.createSettingsGroup(
+      containerEl,
+      "appearance-reading",
+      "Reading layout & zen UI",
+      "Layout modes, hover-reveal controls, dividers, and placeholders"
+    );
+    new import_obsidian11.Setting(readingEl).setName("Task list: Default reading layout").setDesc("Default reading layout for lists: Reading (centered 760px column like Obsidian notes) or Smart center (centered titles with block-centered left-aligned lists). Individual lists can remember their own override from the list menu.").addDropdown((dropdown) => {
+      var _a;
+      return dropdown.addOption("reading", "Reading (centered column, default)").addOption("smart-center", "Smart center (centered blocks)").setValue((_a = this.plugin.settings.taskReadingLayout) != null ? _a : "reading").onChange(async (value) => {
+        const layout = value === "smart-center" ? "smart-center" : "reading";
+        this.plugin.settings.taskReadingLayout = layout;
+        this.plugin.settings.centerAlignTasks = layout === "smart-center";
+        await this.plugin.saveSettings();
+      });
+    }).addExtraButton((button) => button.setIcon("rotate-ccw").setTooltip("Reset per-list layout overrides").onClick(async () => {
+      this.plugin.settings.listReadingLayouts = {};
+      await this.plugin.saveSettings();
+    }));
+    new import_obsidian11.Setting(readingEl).setName("Zen mode: Hover-reveal controls").setDesc("Dim secondary action buttons, footer bars, and empty add-step or add-note bars in Task detail and SideSteps until hovered or focused.").addToggle((toggle) => {
+      var _a;
+      return toggle.setValue((_a = this.plugin.settings.zenHoverRevealChrome) != null ? _a : true).onChange(async (value) => {
+        this.plugin.settings.zenHoverRevealChrome = value;
+        await this.plugin.saveSettings();
+        this.plugin.applySettings();
+      });
+    });
+    new import_obsidian11.Setting(readingEl).setName(t("setting_task_separator_width_title") || "Task List: Separator Line Width").setDesc(t("setting_task_separator_width_desc") || "Adjust the horizontal width percentage of the subtle hairline gradient separator between tasks (0% to 100%, 0% hides the line, default: 90%).").addSlider((slider) => {
+      var _a;
+      return slider.setLimits(0, 100, 5).setValue((_a = this.plugin.settings.taskSeparatorWidth) != null ? _a : 90).setDynamicTooltip().onChange(async (value) => {
+        this.plugin.settings.taskSeparatorWidth = value;
+        await this.plugin.saveSettings();
+        this.plugin.applySettings();
+      });
+    });
+    new import_obsidian11.Setting(readingEl).setName(t("setting_minimal_placeholders_title") || "Task List: Minimal Input Placeholders").setDesc(t("setting_minimal_placeholders_desc") || "Strip shortcut hints in parentheses (e.g. Press Enter to add, Ctrl+V to paste image) from task, step, and note placeholders, keeping concise action labels with reduced opacity.").addToggle((toggle) => {
+      var _a;
+      return toggle.setValue((_a = this.plugin.settings.minimalPlaceholders) != null ? _a : false).onChange(async (value) => {
+        this.plugin.settings.minimalPlaceholders = value;
+        await this.plugin.saveSettings();
+        this.plugin.applySettings();
+      });
+    });
+    new import_obsidian11.Setting(readingEl).setName(t("setting_wrap_titles_title") || "Task List: Wrap Task Titles").setDesc(t("setting_wrap_titles_desc") || "Wrap long task titles across multiple lines in the task list instead of truncating with ellipsis.").addToggle((toggle) => {
+      var _a;
+      return toggle.setValue((_a = this.plugin.settings.wrapTaskTitles) != null ? _a : true).onChange(async (value) => {
+        this.plugin.settings.wrapTaskTitles = value;
+        await this.plugin.saveSettings();
+      });
+    });
+    const markdownEl = this.createSettingsGroup(
+      containerEl,
+      "markdown-theme",
+      "Markdown & color theme",
+      "Live Preview rendering, dark mode guard, presets, and studio"
+    );
+    new import_obsidian11.Setting(markdownEl).setName("Appearance: Render Markdown in tasks").setDesc("Render Markdown headings, inline code pills, bold highlights, and lists in task cards and detail/step views (clicking a detail or step field switches to raw text editing).").addToggle((toggle) => {
+      var _a;
+      return toggle.setValue((_a = this.plugin.settings.enableMarkdownRendering) != null ? _a : true).onChange(async (value) => {
+        this.plugin.settings.enableMarkdownRendering = value;
+        await this.plugin.saveSettings();
+      });
+    });
+    new import_obsidian11.Setting(markdownEl).setName("Appearance: Dark mode only").setDesc("Recommended to prevent low contrast of light-blue Markdown text on light Obsidian themes.").addToggle((toggle) => {
+      var _a;
+      return toggle.setValue((_a = this.plugin.settings.markdownDarkModeOnly) != null ? _a : true).onChange(async (value) => {
+        this.plugin.settings.markdownDarkModeOnly = value;
+        await this.plugin.saveSettings();
+      });
+    });
+    new import_obsidian11.Setting(markdownEl).setName("Appearance: Markdown theme").setDesc("Preset palette used for rendered Markdown headings, inline code pills, and list markers.").addDropdown((dropdown) => {
+      var _a;
+      for (const opt of MARKDOWN_THEME_OPTIONS) {
+        dropdown.addOption(opt.id, opt.label);
+      }
+      dropdown.setValue((_a = this.plugin.settings.markdownTheme) != null ? _a : "opencode-sky").onChange(async (value) => {
+        this.plugin.settings.markdownTheme = value;
+        await this.plugin.saveSettings();
+      });
+    }).addExtraButton((button) => button.setIcon("rotate-ccw").setTooltip("Reset custom color overrides").onClick(async () => {
+      this.plugin.settings.markdownCustomColors = {};
+      await this.plugin.saveSettings();
+    }));
+    new import_obsidian11.Setting(markdownEl).setName("Appearance: Color theme studio").setDesc("Open the full-screen color theme editor with live Markdown style preview and per-token pickers.").addButton((button) => button.setButtonText("Open color theme").setCta().onClick(() => {
+      this.plugin.openColorThemeModal();
+    }));
+    const appearanceEl = this.createSettingsGroup(
+      containerEl,
+      "appearance-header",
+      t("settings_section_appearance") || "Appearance & Accent",
+      "Accent color, list title header, focused pills, stars, and weights"
+    );
+    const colorSetting = new import_obsidian11.Setting(appearanceEl).setName(t("setting_accent_color_title") || "Appearance: Accent Color").setDesc(t("setting_accent_color_desc") || "Choose the primary accent color for the plugin (e.g., active borders, stars).").addColorPicker((color) => color.setValue(this.plugin.settings.accentColor).onChange(async (value) => {
       this.plugin.settings.accentColor = value;
       await this.plugin.saveSettings();
       this.plugin.applySettings();
@@ -16146,86 +16253,28 @@ var FluentTasksSettingTab = class extends import_obsidian11.PluginSettingTab {
         this.plugin.applySettings();
       });
     }
-    new import_obsidian11.Setting(containerEl).setName(t("setting_list_title_size_title") || "Appearance: List Title Font Size").setDesc(t("setting_list_title_size_desc") || "Choose the font size of the active list title in the main view (default: Medium 22px).").addDropdown((dropdown) => {
+    new import_obsidian11.Setting(appearanceEl).setName(t("setting_list_title_size_title") || "Appearance: List Title Font Size").setDesc(t("setting_list_title_size_desc") || "Choose the font size of the active list title in the main view (default: Medium 22px).").addDropdown((dropdown) => {
       var _a;
       return dropdown.addOption("small", "Small (18px)").addOption("medium", "Medium (22px)").addOption("large", "Large (28px - Classic)").setValue((_a = this.plugin.settings.mainListTitleSize) != null ? _a : "medium").onChange(async (value) => {
         this.plugin.settings.mainListTitleSize = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_show_list_title_header_title") || "Appearance: Show List Title in Top Header").setDesc(t("setting_show_list_title_header_desc") || "Display the active list title in the pane's top navigation bar (replacing 'Tasks') with accent color, hiding the large in-body title to maximize vertical reading space.").addToggle((toggle) => {
+    new import_obsidian11.Setting(appearanceEl).setName(t("setting_show_list_title_header_title") || "Appearance: Show List Title in Top Header").setDesc(t("setting_show_list_title_header_desc") || "Display the active list title in the pane's top navigation bar (replacing 'Tasks') with accent color, hiding the large in-body title to maximize vertical reading space.").addToggle((toggle) => {
       var _a;
       return toggle.setValue((_a = this.plugin.settings.showListTitleInHeader) != null ? _a : false).onChange(async (value) => {
         this.plugin.settings.showListTitleInHeader = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_focused_lists_title") || "Appearance: Focused Lists").setDesc(t("setting_focused_lists_desc") || "Display focused list shortcuts and a quick selector next to the list title in the header. Disabled by default.").addToggle((toggle) => {
+    new import_obsidian11.Setting(appearanceEl).setName(t("setting_focused_lists_title") || "Appearance: Focused Lists").setDesc(t("setting_focused_lists_desc") || "Display focused list shortcuts and a quick selector next to the list title in the header. Disabled by default.").addToggle((toggle) => {
       var _a;
       return toggle.setValue((_a = this.plugin.settings.enableFocusedLists) != null ? _a : false).onChange(async (value) => {
         this.plugin.settings.enableFocusedLists = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName("Appearance: Render Markdown in tasks").setDesc("Render Markdown headings, inline code pills, bold highlights, and lists in task cards and detail/step views (clicking a detail or step field switches to raw text editing).").addToggle((toggle) => {
-      var _a;
-      return toggle.setValue((_a = this.plugin.settings.enableMarkdownRendering) != null ? _a : true).onChange(async (value) => {
-        this.plugin.settings.enableMarkdownRendering = value;
-        await this.plugin.saveSettings();
-      });
-    });
-    new import_obsidian11.Setting(containerEl).setName("Appearance: Dark mode only").setDesc("Recommended to prevent low contrast of light-blue Markdown text on light Obsidian themes.").addToggle((toggle) => {
-      var _a;
-      return toggle.setValue((_a = this.plugin.settings.markdownDarkModeOnly) != null ? _a : true).onChange(async (value) => {
-        this.plugin.settings.markdownDarkModeOnly = value;
-        await this.plugin.saveSettings();
-      });
-    });
-    new import_obsidian11.Setting(containerEl).setName("Appearance: Markdown theme").setDesc("Preset palette used for rendered Markdown headings, inline code pills, and list markers.").addDropdown((dropdown) => {
-      var _a;
-      for (const opt of MARKDOWN_THEME_OPTIONS) {
-        dropdown.addOption(opt.id, opt.label);
-      }
-      dropdown.setValue((_a = this.plugin.settings.markdownTheme) != null ? _a : "opencode-sky").onChange(async (value) => {
-        this.plugin.settings.markdownTheme = value;
-        await this.plugin.saveSettings();
-      });
-    }).addExtraButton((button) => button.setIcon("rotate-ccw").setTooltip("Reset custom color overrides").onClick(async () => {
-      this.plugin.settings.markdownCustomColors = {};
-      await this.plugin.saveSettings();
-    }));
-    new import_obsidian11.Setting(containerEl).setName("Appearance: Color theme studio").setDesc("Open the full-screen color theme editor with live Markdown style preview and per-token pickers.").addButton((button) => button.setButtonText("Open color theme").setCta().onClick(() => {
-      this.plugin.openColorThemeModal();
-    }));
-    new import_obsidian11.Setting(containerEl).setHeading().setName(t("settings_section_task_list") || "Task List & Layout");
-    new import_obsidian11.Setting(containerEl).setName("Task list: Default reading layout").setDesc("Default reading layout for lists: Reading (centered 760px column like Obsidian notes) or Smart center (centered titles with block-centered left-aligned lists). Individual lists can remember their own override from the list menu.").addDropdown((dropdown) => {
-      var _a;
-      return dropdown.addOption("reading", "Reading (centered column, default)").addOption("smart-center", "Smart center (centered blocks)").setValue((_a = this.plugin.settings.taskReadingLayout) != null ? _a : "reading").onChange(async (value) => {
-        const layout = value === "smart-center" ? "smart-center" : "reading";
-        this.plugin.settings.taskReadingLayout = layout;
-        this.plugin.settings.centerAlignTasks = layout === "smart-center";
-        await this.plugin.saveSettings();
-      });
-    }).addExtraButton((button) => button.setIcon("rotate-ccw").setTooltip("Reset per-list layout overrides").onClick(async () => {
-      this.plugin.settings.listReadingLayouts = {};
-      await this.plugin.saveSettings();
-    }));
-    new import_obsidian11.Setting(containerEl).setName(t("setting_task_separator_width_title") || "Task List: Separator Line Width").setDesc(t("setting_task_separator_width_desc") || "Adjust the horizontal width percentage of the subtle hairline gradient separator between tasks (0% to 100%, 0% hides the line, default: 90%).").addSlider((slider) => {
-      var _a;
-      return slider.setLimits(0, 100, 5).setValue((_a = this.plugin.settings.taskSeparatorWidth) != null ? _a : 90).setDynamicTooltip().onChange(async (value) => {
-        this.plugin.settings.taskSeparatorWidth = value;
-        await this.plugin.saveSettings();
-        this.plugin.applySettings();
-      });
-    });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_wrap_titles_title") || "Task List: Wrap Task Titles").setDesc(t("setting_wrap_titles_desc") || "Wrap long task titles across multiple lines in the task list instead of truncating with ellipsis.").addToggle((toggle) => {
-      var _a;
-      return toggle.setValue((_a = this.plugin.settings.wrapTaskTitles) != null ? _a : true).onChange(async (value) => {
-        this.plugin.settings.wrapTaskTitles = value;
-        await this.plugin.saveSettings();
-      });
-    });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_hidden_star_title") || "Task List: Hidden Star Mode").setDesc(t("setting_hidden_star_desc") || "Hide the star (favorite) icon on tasks in the task list and modals, while still allowing starring via task context menu (first item) or hover hotkey. Disabled by default.").addToggle((toggle) => {
+    new import_obsidian11.Setting(appearanceEl).setName(t("setting_hidden_star_title") || "Task List: Hidden Star Mode").setDesc(t("setting_hidden_star_desc") || "Hide the star (favorite) icon on tasks in the task list and modals, while still allowing starring via task context menu (first item) or hover hotkey. Disabled by default.").addToggle((toggle) => {
       var _a, _b;
       return toggle.setValue((_b = (_a = this.plugin.settings.hiddenStarMode) != null ? _a : this.plugin.settings.disableStars) != null ? _b : false).onChange(async (value) => {
         this.plugin.settings.hiddenStarMode = value;
@@ -16233,31 +16282,20 @@ var FluentTasksSettingTab = class extends import_obsidian11.PluginSettingTab {
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_task_weight_title") || "Task List: Task Weight Mode").setDesc(t("setting_task_weight_desc") || "Enable 1-9 priority score ranking for tasks (9 is highest, default is 5). When enabled, tasks are dynamically prioritized by weight. Use mouse wheel or click the badge to edit the weight directly.").addToggle((toggle) => {
+    new import_obsidian11.Setting(appearanceEl).setName(t("setting_task_weight_title") || "Task List: Task Weight Mode").setDesc(t("setting_task_weight_desc") || "Enable 1-9 priority score ranking for tasks (9 is highest, default is 5). When enabled, tasks are dynamically prioritized by weight. Use mouse wheel or click the badge to edit the weight directly.").addToggle((toggle) => {
       var _a;
       return toggle.setValue((_a = this.plugin.settings.enableTaskWeightMode) != null ? _a : false).onChange(async (value) => {
         this.plugin.settings.enableTaskWeightMode = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_minimal_placeholders_title") || "Task List: Minimal Input Placeholders").setDesc(t("setting_minimal_placeholders_desc") || "Strip shortcut hints in parentheses (e.g. Press Enter to add, Ctrl+V to paste image) from task, step, and note placeholders, keeping concise action labels with reduced opacity.").addToggle((toggle) => {
-      var _a;
-      return toggle.setValue((_a = this.plugin.settings.minimalPlaceholders) != null ? _a : false).onChange(async (value) => {
-        this.plugin.settings.minimalPlaceholders = value;
-        await this.plugin.saveSettings();
-        this.plugin.applySettings();
-      });
-    });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_inject_ai_directive_title") || "AI Directive for Completed Tasks (Archive Guardrail)").setDesc(t("setting_inject_ai_directive_desc") || "Automatically group completed tasks at the bottom of the Markdown file and inject an AI agent directive block above them, instructing external AI assistants to treat completed items as archived/disabled drafts rather than active specifications. Enabled by default.").addToggle((toggle) => {
-      var _a;
-      return toggle.setValue((_a = this.plugin.settings.injectAiArchiveDirective) != null ? _a : true).onChange(async (value) => {
-        this.plugin.settings.injectAiArchiveDirective = value;
-        MarkdownParser.injectAiArchiveDirective = value;
-        await this.plugin.saveSettings();
-      });
-    });
-    new import_obsidian11.Setting(containerEl).setHeading().setName(t("settings_section_task_detail") || "Task Details & Subtasks");
-    new import_obsidian11.Setting(containerEl).setName(t("setting_open_detail_modal_title") || "Task Details: Open in Floating Modal").setDesc(t("setting_open_detail_modal_desc") || "Open task details in a centered floating modal instead of expanding the right sidebar panel.").addToggle((toggle) => {
+    const detailEl = this.createSettingsGroup(
+      containerEl,
+      "task-detail",
+      t("settings_section_task_detail") || "Task Details & Subtasks",
+      "Floating modal, full-screen behavior, step collapse, and badges"
+    );
+    new import_obsidian11.Setting(detailEl).setName(t("setting_open_detail_modal_title") || "Task Details: Open in Floating Modal").setDesc(t("setting_open_detail_modal_desc") || "Open task details in a centered floating modal instead of expanding the right sidebar panel.").addToggle((toggle) => {
       var _a;
       return toggle.setValue((_a = this.plugin.settings.openDetailInModal) != null ? _a : false).onChange(async (value) => {
         this.plugin.settings.openDetailInModal = value;
@@ -16271,7 +16309,7 @@ var FluentTasksSettingTab = class extends import_obsidian11.PluginSettingTab {
         }
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_fullscreen_detail_modal_title") || "Task Details: Full-Screen Modal").setDesc(t("setting_fullscreen_detail_modal_desc") || "Open floating task details modal in full-screen mode (similar to Subtasks modal). When disabled, displays as a centered window card.").addToggle((toggle) => {
+    new import_obsidian11.Setting(detailEl).setName(t("setting_fullscreen_detail_modal_title") || "Task Details: Full-Screen Modal").setDesc(t("setting_fullscreen_detail_modal_desc") || "Open floating task details modal in full-screen mode (similar to Subtasks modal). When disabled, displays as a centered window card.").addToggle((toggle) => {
       var _a;
       return toggle.setValue((_a = this.plugin.settings.fullscreenDetailModal) != null ? _a : true).onChange(async (value) => {
         this.plugin.settings.fullscreenDetailModal = value;
@@ -16281,21 +16319,21 @@ var FluentTasksSettingTab = class extends import_obsidian11.PluginSettingTab {
         }
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_collapse_completed_steps_title") || "Task Details: Collapse Completed Subtasks in Floating Modal").setDesc(t("setting_collapse_completed_steps_desc") || "When enabled, completed checklist steps in the floating details modal automatically collapse into a compact single-line preview that can be clicked to expand. When disabled, completed steps remain fully expanded.").addToggle((toggle) => {
+    new import_obsidian11.Setting(detailEl).setName(t("setting_collapse_completed_steps_title") || "Task Details: Collapse Completed Subtasks in Floating Modal").setDesc(t("setting_collapse_completed_steps_desc") || "When enabled, completed checklist steps in the floating details modal automatically collapse into a compact single-line preview that can be clicked to expand. When disabled, completed steps remain fully expanded.").addToggle((toggle) => {
       var _a;
       return toggle.setValue((_a = this.plugin.settings.collapseCompletedSteps) != null ? _a : true).onChange(async (value) => {
         this.plugin.settings.collapseCompletedSteps = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_show_steps_progress_title") || "Task Details: Show Subtasks Progress Badge").setDesc(t("setting_show_steps_progress_desc") || "Display step completion progress badge (e.g. 0/3 steps completed) at the bottom of the subtasks floating modal. Disabled by default.").addToggle((toggle) => {
+    new import_obsidian11.Setting(detailEl).setName(t("setting_show_steps_progress_title") || "Task Details: Show Subtasks Progress Badge").setDesc(t("setting_show_steps_progress_desc") || "Display step completion progress badge (e.g. 0/3 steps completed) at the bottom of the subtasks floating modal. Disabled by default.").addToggle((toggle) => {
       var _a;
       return toggle.setValue((_a = this.plugin.settings.showStepsProgressPill) != null ? _a : false).onChange(async (value) => {
         this.plugin.settings.showStepsProgressPill = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_hide_detail_badge_title") || "Task Details: Hide Detail Note Badge").setDesc(t("setting_hide_detail_badge_desc") || "Hide the detail note badge (hoverable icon displaying task note preview) on task items in the task list and modals. Disabled by default.").addToggle((toggle) => {
+    new import_obsidian11.Setting(detailEl).setName(t("setting_hide_detail_badge_title") || "Task Details: Hide Detail Note Badge").setDesc(t("setting_hide_detail_badge_desc") || "Hide the detail note badge (hoverable icon displaying task note preview) on task items in the task list and modals. Disabled by default.").addToggle((toggle) => {
       var _a;
       return toggle.setValue((_a = this.plugin.settings.hideDetailBadge) != null ? _a : false).onChange(async (value) => {
         this.plugin.settings.hideDetailBadge = value;
@@ -16303,8 +16341,13 @@ var FluentTasksSettingTab = class extends import_obsidian11.PluginSettingTab {
         this.plugin.applySettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setHeading().setName(t("settings_section_quick_list") || "Quick List Board Modal");
-    new import_obsidian11.Setting(containerEl).setName("Quick List: Layout Mode").setDesc("Select layout mode for the Quick List modal: Grid (Auto Bin-Packing), Table (Custom Blueprint Grid), or Classic List.").addDropdown((dropdown) => {
+    const quickListEl = this.createSettingsGroup(
+      containerEl,
+      "quick-list",
+      t("settings_section_quick_list") || "Quick List Board Modal",
+      "Board layout mode, card width, spacing, search, and selection behavior"
+    );
+    new import_obsidian11.Setting(quickListEl).setName("Quick List: Layout Mode").setDesc("Select layout mode for the Quick List modal: Grid (Auto Bin-Packing), Table (Custom Blueprint Grid), or Classic List.").addDropdown((dropdown) => {
       var _a;
       return dropdown.addOption("grid", "Grid Board (Auto)").addOption("table", "Table Board (Custom)").addOption("list", "Classic Single-Column List").setValue((_a = this.plugin.settings.quickListLayoutMode) != null ? _a : this.plugin.settings.quickListGridLayout ? "grid" : "list").onChange(async (value) => {
         const mode = value;
@@ -16313,57 +16356,62 @@ var FluentTasksSettingTab = class extends import_obsidian11.PluginSettingTab {
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_quick_list_card_width_title") || "Quick List: Max Card Width").setDesc(t("setting_quick_list_card_width_desc") || "Maximum width (in px) for cards in the Quick List grid board layout. Prevents excessive horizontal empty space on large displays (default: 380px).").addSlider((slider) => {
+    new import_obsidian11.Setting(quickListEl).setName(t("setting_quick_list_card_width_title") || "Quick List: Max Card Width").setDesc(t("setting_quick_list_card_width_desc") || "Maximum width (in px) for cards in the Quick List grid board layout. Prevents excessive horizontal empty space on large displays (default: 380px).").addSlider((slider) => {
       var _a;
       return slider.setLimits(220, 600, 10).setValue((_a = this.plugin.settings.quickListMaxCardWidth) != null ? _a : 380).setDynamicTooltip().onChange(async (value) => {
         this.plugin.settings.quickListMaxCardWidth = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_quick_list_col_gap_title") || "Quick List: Min Column Gap").setDesc(t("setting_quick_list_col_gap_desc") || "Minimum horizontal gap (in px) between columns in the Quick List grid board layout (default: 14px).").addSlider((slider) => {
+    new import_obsidian11.Setting(quickListEl).setName(t("setting_quick_list_col_gap_title") || "Quick List: Min Column Gap").setDesc(t("setting_quick_list_col_gap_desc") || "Minimum horizontal gap (in px) between columns in the Quick List grid board layout (default: 14px).").addSlider((slider) => {
       var _a;
       return slider.setLimits(8, 64, 2).setValue((_a = this.plugin.settings.quickListMinColGap) != null ? _a : 14).setDynamicTooltip().onChange(async (value) => {
         this.plugin.settings.quickListMinColGap = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_quick_list_row_gap_title") || "Quick List: Min Row Gap").setDesc(t("setting_quick_list_row_gap_desc") || "Minimum vertical gap (in px) between stacked cards within the same column (default: 10px).").addSlider((slider) => {
+    new import_obsidian11.Setting(quickListEl).setName(t("setting_quick_list_row_gap_title") || "Quick List: Min Row Gap").setDesc(t("setting_quick_list_row_gap_desc") || "Minimum vertical gap (in px) between stacked cards within the same column (default: 10px).").addSlider((slider) => {
       var _a;
       return slider.setLimits(6, 48, 2).setValue((_a = this.plugin.settings.quickListMinRowGap) != null ? _a : 10).setDynamicTooltip().onChange(async (value) => {
         this.plugin.settings.quickListMinRowGap = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_quick_list_focus_center_title") || "Quick List: Focus Center List on Open").setDesc(t("setting_quick_list_focus_center_desc") || "Automatically focus the visually centered list when opening the Quick List board instead of the top-left list, enabling immediate multi-directional arrow navigation.").addToggle((toggle) => {
+    new import_obsidian11.Setting(quickListEl).setName(t("setting_quick_list_focus_center_title") || "Quick List: Focus Center List on Open").setDesc(t("setting_quick_list_focus_center_desc") || "Automatically focus the visually centered list when opening the Quick List board instead of the top-left list, enabling immediate multi-directional arrow navigation.").addToggle((toggle) => {
       var _a;
       return toggle.setValue((_a = this.plugin.settings.quickListFocusCenter) != null ? _a : false).onChange(async (value) => {
         this.plugin.settings.quickListFocusCenter = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_quick_list_search_mode_title") || "Quick List: Search Mode").setDesc(t("setting_quick_list_search_mode_desc") || "Choose whether the search bar in the Quick List modal searches lists or tasks by default.").addDropdown((dropdown) => {
+    new import_obsidian11.Setting(quickListEl).setName(t("setting_quick_list_search_mode_title") || "Quick List: Search Mode").setDesc(t("setting_quick_list_search_mode_desc") || "Choose whether the search bar in the Quick List modal searches lists or tasks by default.").addDropdown((dropdown) => {
       var _a;
       return dropdown.addOption("list", "Search Lists").addOption("task", "Search Tasks").setValue((_a = this.plugin.settings.quickListSearchMode) != null ? _a : "list").onChange(async (value) => {
         this.plugin.settings.quickListSearchMode = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_quick_list_title_align_title") || "Quick List: Title Alignment").setDesc(t("setting_quick_list_title_align_desc") || "Choose whether list and group titles in the Quick List modal are centered or aligned to the left.").addDropdown((dropdown) => {
+    new import_obsidian11.Setting(quickListEl).setName(t("setting_quick_list_title_align_title") || "Quick List: Title Alignment").setDesc(t("setting_quick_list_title_align_desc") || "Choose whether list and group titles in the Quick List modal are centered or aligned to the left.").addDropdown((dropdown) => {
       var _a;
       return dropdown.addOption("center", "Center (Default)").addOption("left", "Left").setValue((_a = this.plugin.settings.quickListTitleAlignment) != null ? _a : "center").onChange(async (value) => {
         this.plugin.settings.quickListTitleAlignment = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_quick_task_action_title") || "Quick List: Quick Task Modal Action").setDesc(t("setting_quick_task_action_desc") || "Choose whether selecting a task/list in the Quick Task Modal manages it directly in the popup or navigates and reveals it in the main workspace.").addDropdown((dropdown) => {
+    new import_obsidian11.Setting(quickListEl).setName(t("setting_quick_task_action_title") || "Quick List: Quick Task Modal Action").setDesc(t("setting_quick_task_action_desc") || "Choose whether selecting a task/list in the Quick Task Modal manages it directly in the popup or navigates and reveals it in the main workspace.").addDropdown((dropdown) => {
       var _a;
       return dropdown.addOption("direct", "Direct In-Modal Management (Toggle & Add in popup)").addOption("navigate", "Navigate Workspace (Open list & details in workspace)").setValue((_a = this.plugin.settings.quickModalAction) != null ? _a : "direct").onChange(async (value) => {
         this.plugin.settings.quickModalAction = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setHeading().setName(t("settings_section_sidebar") || "Sidebar Behavior");
-    new import_obsidian11.Setting(containerEl).setName(t("setting_hide_left_sidebar_title") || "Sidebar: Hide Left Sidebar (Floating UI Mode)").setDesc(t("setting_hide_left_sidebar_desc") || "Hide the left sidebar list view completely. Navigate lists using the Quick List Floating UI (modal). Recommended to bind a hotkey for quick access.").addToggle((toggle) => {
+    const sidebarEl = this.createSettingsGroup(
+      containerEl,
+      "sidebar",
+      t("settings_section_sidebar") || "Sidebar Behavior",
+      "Left sidebar visibility, drag expansion, and auto-collapse timing"
+    );
+    new import_obsidian11.Setting(sidebarEl).setName(t("setting_hide_left_sidebar_title") || "Sidebar: Hide Left Sidebar (Floating UI Mode)").setDesc(t("setting_hide_left_sidebar_desc") || "Hide the left sidebar list view completely. Navigate lists using the Quick List Floating UI (modal). Recommended to bind a hotkey for quick access.").addToggle((toggle) => {
       var _a;
       return toggle.setValue((_a = this.plugin.settings.hideLeftSidebar) != null ? _a : false).onChange(async (value) => {
         this.plugin.settings.hideLeftSidebar = value;
@@ -16372,51 +16420,64 @@ var FluentTasksSettingTab = class extends import_obsidian11.PluginSettingTab {
         await this.plugin.handleHideLeftSidebarChanged(value);
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_auto_expand_sidebar_on_drag_title") || "Sidebar: Auto-Expand on Task Drag").setDesc(t("setting_auto_expand_sidebar_on_drag_desc") || "Temporarily expand the left sidebar when dragging a task to easily move it to other lists, and auto-collapse on release (if it was collapsed). If the sidebar is already open with Fluent Tasks, it only reveals the list.").addToggle((toggle) => {
+    new import_obsidian11.Setting(sidebarEl).setName(t("setting_auto_expand_sidebar_on_drag_title") || "Sidebar: Auto-Expand on Task Drag").setDesc(t("setting_auto_expand_sidebar_on_drag_desc") || "Temporarily expand the left sidebar when dragging a task to easily move it to other lists, and auto-collapse on release (if it was collapsed). If the sidebar is already open with Fluent Tasks, it only reveals the list.").addToggle((toggle) => {
       var _a;
       return toggle.setValue((_a = this.plugin.settings.autoExpandSidebarOnDrag) != null ? _a : false).onChange(async (value) => {
         this.plugin.settings.autoExpandSidebarOnDrag = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName("Sidebar: Only Expand Near Left Edge on Drag").setDesc("When dragging a task, only expand the left sidebar if the cursor is dragged near the far left edge of the screen, instead of expanding immediately. Keeps in-list task reordering clean and distraction-free.").addToggle((toggle) => {
+    new import_obsidian11.Setting(sidebarEl).setName("Sidebar: Only Expand Near Left Edge on Drag").setDesc("When dragging a task, only expand the left sidebar if the cursor is dragged near the far left edge of the screen, instead of expanding immediately. Keeps in-list task reordering clean and distraction-free.").addToggle((toggle) => {
       var _a;
       return toggle.setValue((_a = this.plugin.settings.dragToEdgeToExpandSidebar) != null ? _a : false).onChange(async (value) => {
         this.plugin.settings.dragToEdgeToExpandSidebar = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_auto_expand_focus_title") || "Sidebar: Auto-Expand on Tab Focus").setDesc(t("setting_auto_expand_focus_desc") || "Automatically expand the left sidebar list panel when switching to Fluent Tasks tab (via Ctrl+Tab, Ctrl+Shift+Tab, or clicking the tab).").addToggle((toggle) => toggle.setValue(this.plugin.settings.autoExpandSidebar).onChange(async (value) => {
+    new import_obsidian11.Setting(sidebarEl).setName(t("setting_auto_expand_focus_title") || "Sidebar: Auto-Expand on Tab Focus").setDesc(t("setting_auto_expand_focus_desc") || "Automatically expand the left sidebar list panel when switching to Fluent Tasks tab (via Ctrl+Tab, Ctrl+Shift+Tab, or clicking the tab).").addToggle((toggle) => toggle.setValue(this.plugin.settings.autoExpandSidebar).onChange(async (value) => {
       this.plugin.settings.autoExpandSidebar = value;
       await this.plugin.saveSettings();
     }));
-    new import_obsidian11.Setting(containerEl).setName(t("setting_auto_collapse_switch_title") || "Sidebar: Auto-Collapse on Tab Switch").setDesc(t("setting_auto_collapse_switch_desc") || "Automatically collapse the sidebar when switching away to other tabs (notes, settings) if the sidebar is currently displaying Fluent Tasks.").addToggle((toggle) => {
+    new import_obsidian11.Setting(sidebarEl).setName(t("setting_auto_collapse_switch_title") || "Sidebar: Auto-Collapse on Tab Switch").setDesc(t("setting_auto_collapse_switch_desc") || "Automatically collapse the sidebar when switching away to other tabs (notes, settings) if the sidebar is currently displaying Fluent Tasks.").addToggle((toggle) => {
       var _a;
       return toggle.setValue((_a = this.plugin.settings.autoCollapseSidebarOnSwitch) != null ? _a : true).onChange(async (value) => {
         this.plugin.settings.autoCollapseSidebarOnSwitch = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setHeading().setName(t("settings_section_system") || "System & Workflow");
-    new import_obsidian11.Setting(containerEl).setName(t("setting_search_hide_completed_title") || "System: Search Hide Completed Tasks").setDesc(t("setting_search_hide_completed_desc") || "When searching, hide completed tasks by default. Can also be toggled directly in the search modal.").addToggle((toggle) => toggle.setValue(this.plugin.settings.searchHideCompleted).onChange(async (value) => {
-      this.plugin.settings.searchHideCompleted = value;
-      await this.plugin.saveSettings();
-    }));
-    new import_obsidian11.Setting(containerEl).setName(t("setting_undo_duration_title") || "System: Deletion Undo Duration").setDesc(t("setting_undo_duration_desc") || "Duration in seconds that the floating undo toast remains visible after deleting a task, step, or list (default: 2.5s).").addSlider((slider) => {
+    const systemEl = this.createSettingsGroup(
+      containerEl,
+      "system-ai",
+      t("settings_section_system") || "System & Workflow",
+      "AI archive directive, external links, search filter, undo timer, and ribbon"
+    );
+    new import_obsidian11.Setting(systemEl).setName(t("setting_inject_ai_directive_title") || "AI Directive for Completed Tasks (Archive Guardrail)").setDesc(t("setting_inject_ai_directive_desc") || "Automatically group completed tasks at the bottom of the Markdown file and inject an AI agent directive block above them, instructing external AI assistants to treat completed items as archived/disabled drafts rather than active specifications. Enabled by default.").addToggle((toggle) => {
       var _a;
-      return slider.setLimits(0.1, 10, 0.1).setValue((_a = this.plugin.settings.undoDurationSeconds) != null ? _a : 2.5).setDynamicTooltip().onChange(async (value) => {
-        this.plugin.settings.undoDurationSeconds = value;
+      return toggle.setValue((_a = this.plugin.settings.injectAiArchiveDirective) != null ? _a : true).onChange(async (value) => {
+        this.plugin.settings.injectAiArchiveDirective = value;
+        MarkdownParser.injectAiArchiveDirective = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName("System: Open external TodoData list links in Fluent Tasks").setDesc("When enabled (off by default), external links opening top-level TodoData list markdown files (e.g. obsidian://open) redirect to the Fluent Tasks view instead of the raw Markdown editor, without interrupting in-app search results.").addToggle((toggle) => {
+    new import_obsidian11.Setting(systemEl).setName("System: Open external TodoData list links in Fluent Tasks").setDesc("When enabled (off by default), external links opening top-level TodoData list markdown files (e.g. obsidian://open) redirect to the Fluent Tasks view instead of the raw Markdown editor, without interrupting in-app search results.").addToggle((toggle) => {
       var _a;
       return toggle.setValue((_a = this.plugin.settings.openListFilesInPluginView) != null ? _a : false).onChange(async (value) => {
         this.plugin.settings.openListFilesInPluginView = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian11.Setting(containerEl).setName(t("setting_hide_ribbon_title") || "System: Hide Ribbon Icon").setDesc(t("setting_hide_ribbon_desc") || "Hide the Fluent Tasks icon in the left ribbon.").addToggle((toggle) => {
+    new import_obsidian11.Setting(systemEl).setName(t("setting_search_hide_completed_title") || "System: Search Hide Completed Tasks").setDesc(t("setting_search_hide_completed_desc") || "When searching, hide completed tasks by default. Can also be toggled directly in the search modal.").addToggle((toggle) => toggle.setValue(this.plugin.settings.searchHideCompleted).onChange(async (value) => {
+      this.plugin.settings.searchHideCompleted = value;
+      await this.plugin.saveSettings();
+    }));
+    new import_obsidian11.Setting(systemEl).setName(t("setting_undo_duration_title") || "System: Deletion Undo Duration").setDesc(t("setting_undo_duration_desc") || "Duration in seconds that the floating undo toast remains visible after deleting a task, step, or list (default: 2.5s).").addSlider((slider) => {
+      var _a;
+      return slider.setLimits(0.1, 10, 0.1).setValue((_a = this.plugin.settings.undoDurationSeconds) != null ? _a : 2.5).setDynamicTooltip().onChange(async (value) => {
+        this.plugin.settings.undoDurationSeconds = value;
+        await this.plugin.saveSettings();
+      });
+    });
+    new import_obsidian11.Setting(systemEl).setName(t("setting_hide_ribbon_title") || "System: Hide Ribbon Icon").setDesc(t("setting_hide_ribbon_desc") || "Hide the Fluent Tasks icon in the left ribbon.").addToggle((toggle) => {
       var _a;
       return toggle.setValue((_a = this.plugin.settings.hideRibbonIcon) != null ? _a : false).onChange(async (value) => {
         this.plugin.settings.hideRibbonIcon = value;
@@ -18793,6 +18854,11 @@ function create_fragment6(ctx) {
         /*centerAlignTasks*/
         ctx[1]
       );
+      toggle_class(div5, "has-draft-step", Boolean(
+        /*newStepText*/
+        ctx[11].trim() || /*newStepImages*/
+        ctx[12].length > 0
+      ));
       attr(div6, "class", "task-steps-modal-body");
       attr(div7, "class", "task-steps-modal-container");
       toggle_class(
@@ -19081,6 +19147,14 @@ function create_fragment6(ctx) {
           /*centerAlignTasks*/
           ctx2[1]
         );
+      }
+      if (!current || dirty[0] & /*newStepText, newStepImages*/
+      6144) {
+        toggle_class(div5, "has-draft-step", Boolean(
+          /*newStepText*/
+          ctx2[11].trim() || /*newStepImages*/
+          ctx2[12].length > 0
+        ));
       }
       if (
         /*showStepsProgressPill*/
@@ -50825,6 +50899,7 @@ function create_if_block9(ctx) {
   );
   return {
     c() {
+      var _a;
       div3 = element("div");
       div2 = element("div");
       span0 = element("span");
@@ -50981,6 +51056,11 @@ function create_if_block9(ctx) {
         /*centerAlignTasks*/
         ctx[1]
       );
+      toggle_class(div6, "has-draft-step", Boolean(
+        /*newStepText*/
+        ctx[11].trim() || /*newStepImages*/
+        ctx[12].length > 0
+      ));
       attr(div7, "class", "steps-container");
       toggle_class(
         div7,
@@ -50995,6 +51075,14 @@ function create_if_block9(ctx) {
         /*centerAlignTasks*/
         ctx[1]
       );
+      toggle_class(div8, "has-note-content", Boolean(
+        /*task*/
+        (((_a = ctx[6]) == null ? void 0 : _a.note) || "").trim() || /*task*/
+        ctx[6] && getNoteImages(
+          /*task*/
+          ctx[6]
+        ).length > 0
+      ));
       attr(div9, "class", "detail-body");
       attr(span2, "class", "footer-btn schedule-toggle-btn");
       attr(span2, "role", "button");
@@ -51281,6 +51369,7 @@ function create_if_block9(ctx) {
       }
     },
     p(ctx2, dirty) {
+      var _a;
       if (current_block_type !== (current_block_type = select_block_type_1(ctx2, dirty))) {
         if_block0.d(1);
         if_block0 = current_block_type(ctx2);
@@ -51502,6 +51591,14 @@ function create_if_block9(ctx) {
           ctx2[1]
         );
       }
+      if (!current || dirty[0] & /*newStepText, newStepImages*/
+      6144) {
+        toggle_class(div6, "has-draft-step", Boolean(
+          /*newStepText*/
+          ctx2[11].trim() || /*newStepImages*/
+          ctx2[12].length > 0
+        ));
+      }
       if (!current || dirty[0] & /*centerAlignTasks*/
       2) {
         toggle_class(
@@ -51565,6 +51662,17 @@ function create_if_block9(ctx) {
           /*centerAlignTasks*/
           ctx2[1]
         );
+      }
+      if (!current || dirty[0] & /*task*/
+      64) {
+        toggle_class(div8, "has-note-content", Boolean(
+          /*task*/
+          (((_a = ctx2[6]) == null ? void 0 : _a.note) || "").trim() || /*task*/
+          ctx2[6] && getNoteImages(
+            /*task*/
+            ctx2[6]
+          ).length > 0
+        ));
       }
       if (dirty[0] & /*task*/
       64)
@@ -73711,6 +73819,7 @@ var FluentTasksPlugin = class extends import_obsidian30.Plugin {
     document.body.classList.remove("minimal-placeholders");
     document.body.classList.remove("fluent-md-enabled");
     document.body.classList.remove("fluent-md-color-override");
+    document.body.classList.remove("fluent-zen-chrome");
     document.body.removeAttribute("data-fluent-md-theme");
     document.body.setCssProps(this.buildMarkdownColorCssProps(false));
     void Logger.log("Fluent Tasks plugin unloaded.");
@@ -73758,6 +73867,9 @@ var FluentTasksPlugin = class extends import_obsidian30.Plugin {
     if (this.settings.taskReadingLayout !== "reading" && this.settings.taskReadingLayout !== "smart-center") {
       this.settings.taskReadingLayout = "reading";
     }
+    if (this.settings.zenHoverRevealChrome === void 0) {
+      this.settings.zenHoverRevealChrome = true;
+    }
     this.settings.centerAlignTasks = this.settings.taskReadingLayout === "smart-center";
   }
   async saveSettings() {
@@ -73765,6 +73877,9 @@ var FluentTasksPlugin = class extends import_obsidian30.Plugin {
     this.settings.disableStars = this.settings.hiddenStarMode;
     if (this.settings.taskReadingLayout !== "reading" && this.settings.taskReadingLayout !== "smart-center") {
       this.settings.taskReadingLayout = "reading";
+    }
+    if (this.settings.zenHoverRevealChrome === void 0) {
+      this.settings.zenHoverRevealChrome = true;
     }
     this.settings.centerAlignTasks = this.settings.taskReadingLayout === "smart-center";
     MarkdownParser.injectAiArchiveDirective = this.settings.injectAiArchiveDirective !== false;
@@ -73845,6 +73960,7 @@ var FluentTasksPlugin = class extends import_obsidian30.Plugin {
     document.body.classList.toggle("minimal-placeholders", !!this.settings.minimalPlaceholders);
     document.body.classList.toggle("fluent-md-enabled", markdownEnabled);
     document.body.classList.toggle("fluent-md-color-override", colorsActive);
+    document.body.classList.toggle("fluent-zen-chrome", this.settings.zenHoverRevealChrome !== false);
     document.body.setAttribute("data-fluent-md-theme", effectiveTheme);
   }
   // =============================================

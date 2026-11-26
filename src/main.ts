@@ -1086,6 +1086,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         document.body.classList.remove("minimal-placeholders");
         document.body.classList.remove("fluent-md-enabled");
         document.body.classList.remove("fluent-md-color-override");
+        document.body.classList.remove("fluent-zen-chrome");
         document.body.removeAttribute("data-fluent-md-theme");
         document.body.setCssProps(this.buildMarkdownColorCssProps(false));
 
@@ -1137,6 +1138,9 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         if (this.settings.taskReadingLayout !== "reading" && this.settings.taskReadingLayout !== "smart-center") {
             this.settings.taskReadingLayout = "reading";
         }
+        if (this.settings.zenHoverRevealChrome === undefined) {
+            this.settings.zenHoverRevealChrome = true;
+        }
         this.settings.centerAlignTasks = this.settings.taskReadingLayout === "smart-center";
     }
 
@@ -1144,6 +1148,9 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         this.settings.disableStars = this.settings.hiddenStarMode;
         if (this.settings.taskReadingLayout !== "reading" && this.settings.taskReadingLayout !== "smart-center") {
             this.settings.taskReadingLayout = "reading";
+        }
+        if (this.settings.zenHoverRevealChrome === undefined) {
+            this.settings.zenHoverRevealChrome = true;
         }
         this.settings.centerAlignTasks = this.settings.taskReadingLayout === "smart-center";
         MarkdownParser.injectAiArchiveDirective = this.settings.injectAiArchiveDirective !== false;
@@ -1230,6 +1237,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         document.body.classList.toggle("minimal-placeholders", !!this.settings.minimalPlaceholders);
         document.body.classList.toggle("fluent-md-enabled", markdownEnabled);
         document.body.classList.toggle("fluent-md-color-override", colorsActive);
+        document.body.classList.toggle("fluent-zen-chrome", this.settings.zenHoverRevealChrome !== false);
         document.body.setAttribute("data-fluent-md-theme", effectiveTheme);
     }
 

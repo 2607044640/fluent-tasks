@@ -1319,7 +1319,12 @@
         <!-- Add Step Container -->
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <!-- svelte-ignore a11y-no-static-element-interactions -->
-        <div class="steps-modal-add-card" class:is-center-aligned={centerAlignTasks} on:click={handleAddStepCardClick}>
+        <div
+            class="steps-modal-add-card"
+            class:is-center-aligned={centerAlignTasks}
+            class:has-draft-step={Boolean(newStepText.trim() || newStepImages.length > 0)}
+            on:click={handleAddStepCardClick}
+        >
             {#if newStepImages.length > 0}
                 <TaskImageStrip
                     images={newStepImages}
