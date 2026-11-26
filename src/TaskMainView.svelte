@@ -3719,6 +3719,10 @@
         }
     }
 
+    function openColorThemeModal() {
+        plugin?.openColorThemeModal?.();
+    }
+
     function openHeaderMoreMenu(e: MouseEvent | KeyboardEvent) {
         e.preventDefault();
         e.stopPropagation();
@@ -3742,6 +3746,15 @@
                 .setChecked(centerAlignTasks)
                 .onClick(() => {
                     void toggleCenterAlignTasks();
+                });
+        });
+
+        // 2. Color Theme floating studio
+        menu.addItem((item) => {
+            item.setTitle("Color")
+                .setIcon("palette")
+                .onClick(() => {
+                    openColorThemeModal();
                 });
         });
 

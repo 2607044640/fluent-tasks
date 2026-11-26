@@ -5,23 +5,274 @@
 
 export type MarkdownThemeId =
     | "opencode-sky"
+    | "ice-blue"
     | "github-dark"
     | "tokyo-night"
     | "catppuccin-mocha"
     | "minimal";
+
+export type MarkdownColorKey =
+    | "headingColor"
+    | "strongColor"
+    | "bodyColor"
+    | "markColor"
+    | "codeColor"
+    | "codeBg"
+    | "codeBorder"
+    | "markerColor"
+    | "linkColor"
+    | "quoteBorderColor";
+
+export type ResolvedMarkdownColors = Record<MarkdownColorKey, string>;
+export type MarkdownCustomColors = Partial<ResolvedMarkdownColors>;
+
+export interface MarkdownThemePreset {
+    id: MarkdownThemeId;
+    label: string;
+    colors: ResolvedMarkdownColors;
+}
 
 export interface MarkdownThemeOption {
     id: MarkdownThemeId;
     label: string;
 }
 
-export const MARKDOWN_THEME_OPTIONS: readonly MarkdownThemeOption[] = [
-    { id: "opencode-sky", label: "OpenCode Sky (Blue Headings & Code Pills)" },
-    { id: "github-dark", label: "GitHub Dark" },
-    { id: "tokyo-night", label: "Tokyo Night" },
-    { id: "catppuccin-mocha", label: "Catppuccin Mocha" },
-    { id: "minimal", label: "Minimal (Obsidian Native)" },
+export interface MarkdownColorFieldMeta {
+    key: MarkdownColorKey;
+    section: "headings" | "accents";
+    label: string;
+    description: string;
+    cssVar: string;
+}
+
+export const MARKDOWN_THEME_PRESETS: Record<MarkdownThemeId, MarkdownThemePreset> = {
+    "opencode-sky": {
+        id: "opencode-sky",
+        label: "OpenCode Sky (Default)",
+        colors: {
+            headingColor: "#38BDF8",
+            strongColor: "#F4F4F5",
+            bodyColor: "#D1D5DB",
+            markColor: "#E0F2FE",
+            codeColor: "#BAE6FD",
+            codeBg: "#161D2B",
+            codeBorder: "#25587A",
+            markerColor: "#38BDF8",
+            linkColor: "#38BDF8",
+            quoteBorderColor: "#38BDF8",
+        },
+    },
+    "ice-blue": {
+        id: "ice-blue",
+        label: "Ice Blue (Soft Sky)",
+        colors: {
+            headingColor: "#94C6FF",
+            strongColor: "#F0F6FC",
+            bodyColor: "#D8E4F2",
+            markColor: "#E6F1FF",
+            codeColor: "#AED4FF",
+            codeBg: "#162030",
+            codeBorder: "#34577D",
+            markerColor: "#6B8FB5",
+            linkColor: "#94C6FF",
+            quoteBorderColor: "#6B8FB5",
+        },
+    },
+    "github-dark": {
+        id: "github-dark",
+        label: "GitHub Dark",
+        colors: {
+            headingColor: "#58A6FF",
+            strongColor: "#FFFFFF",
+            bodyColor: "#E6EDF3",
+            markColor: "#F0E6B2",
+            codeColor: "#E6EDF3",
+            codeBg: "#262C36",
+            codeBorder: "#444C56",
+            markerColor: "#58A6FF",
+            linkColor: "#58A6FF",
+            quoteBorderColor: "#3B434B",
+        },
+    },
+    "tokyo-night": {
+        id: "tokyo-night",
+        label: "Tokyo Night",
+        colors: {
+            headingColor: "#7AA2F7",
+            strongColor: "#FFFFFF",
+            bodyColor: "#C0CAF5",
+            markColor: "#E0AF68",
+            codeColor: "#7DCFFF",
+            codeBg: "#1F2335",
+            codeBorder: "#3F6282",
+            markerColor: "#BB9AF7",
+            linkColor: "#7DCFFF",
+            quoteBorderColor: "#7AA2F7",
+        },
+    },
+    "catppuccin-mocha": {
+        id: "catppuccin-mocha",
+        label: "Catppuccin Mocha",
+        colors: {
+            headingColor: "#89B4FA",
+            strongColor: "#F5E0DC",
+            bodyColor: "#CDD6F4",
+            markColor: "#F9E2AF",
+            codeColor: "#CBA6F7",
+            codeBg: "#1E1E2E",
+            codeBorder: "#5C4C78",
+            markerColor: "#FAB387",
+            linkColor: "#89DCEB",
+            quoteBorderColor: "#89B4FA",
+        },
+    },
+    "minimal": {
+        id: "minimal",
+        label: "Minimal (Obsidian Native)",
+        colors: {
+            headingColor: "#8B5CF6",
+            strongColor: "#FFFFFF",
+            bodyColor: "#DCDDDE",
+            markColor: "#FFFFFF",
+            codeColor: "#E2E8F0",
+            codeBg: "#262930",
+            codeBorder: "#3F4451",
+            markerColor: "#8B5CF6",
+            linkColor: "#8B5CF6",
+            quoteBorderColor: "#8B5CF6",
+        },
+    },
+};
+
+export const MARKDOWN_THEME_OPTIONS: readonly MarkdownThemeOption[] = Object.values(
+    MARKDOWN_THEME_PRESETS
+).map((preset) => ({
+    id: preset.id,
+    label: preset.label,
+}));
+
+export const MARKDOWN_COLOR_FIELDS: readonly MarkdownColorFieldMeta[] = [
+    {
+        key: "headingColor",
+        section: "headings",
+        label: "Heading color (H1–H6)",
+        description: "Text and divider accent color across heading levels H1 through H6.",
+        cssVar: "--fmd-h1",
+    },
+    {
+        key: "strongColor",
+        section: "headings",
+        label: "Bold text color",
+        description: "Color for **bold** emphasis spans inside tasks, steps, and notes.",
+        cssVar: "--fmd-strong",
+    },
+    {
+        key: "bodyColor",
+        section: "headings",
+        label: "Body text color",
+        description: "Primary foreground color for Markdown paragraphs and list text.",
+        cssVar: "--fmd-body",
+    },
+    {
+        key: "markColor",
+        section: "headings",
+        label: "Highlight text color",
+        description: "Text color for ==highlighted== spans inside rendered tasks.",
+        cssVar: "--fmd-mark-color",
+    },
+    {
+        key: "codeColor",
+        section: "accents",
+        label: "Inline code text",
+        description: "Foreground color inside `inline code` pills.",
+        cssVar: "--fmd-code-color",
+    },
+    {
+        key: "codeBg",
+        section: "accents",
+        label: "Inline code background",
+        description: "Pill fill color behind `inline code` spans.",
+        cssVar: "--fmd-code-bg",
+    },
+    {
+        key: "codeBorder",
+        section: "accents",
+        label: "Inline code border",
+        description: "Stroke outline color around `inline code` pills.",
+        cssVar: "--fmd-code-border",
+    },
+    {
+        key: "markerColor",
+        section: "accents",
+        label: "List marker color",
+        description: "Color for bullet points (-) and numbered list (1. 2. 3.) markers.",
+        cssVar: "--fmd-marker",
+    },
+    {
+        key: "linkColor",
+        section: "accents",
+        label: "Link text color",
+        description: "Foreground color for clickable Markdown links.",
+        cssVar: "--fmd-link",
+    },
+    {
+        key: "quoteBorderColor",
+        section: "accents",
+        label: "Blockquote border color",
+        description: "Left accent bar color on rendered > blockquote callouts.",
+        cssVar: "--fmd-quote-border",
+    },
 ] as const;
+
+/** Normalize a #RGB / #RRGGBB string (with or without leading #) into uppercase #RRGGBB. */
+export function normalizeHexColor(input: string | undefined | null): string | null {
+    if (!input) return null;
+    const raw = input.trim().replace(/^#/, "");
+    if (/^[0-9a-fA-F]{3}$/.test(raw)) {
+        const expanded = raw
+            .split("")
+            .map((ch) => ch + ch)
+            .join("");
+        return `#${expanded.toUpperCase()}`;
+    }
+    if (/^[0-9a-fA-F]{6}$/.test(raw)) {
+        return `#${raw.toUpperCase()}`;
+    }
+    return null;
+}
+
+/** Resolve active preset + any custom hex overrides into a complete palette. */
+export function resolveMarkdownColors(
+    themeId: string | undefined,
+    customColors?: MarkdownCustomColors
+): ResolvedMarkdownColors {
+    const validId: MarkdownThemeId =
+        themeId && themeId in MARKDOWN_THEME_PRESETS
+            ? (themeId as MarkdownThemeId)
+            : "opencode-sky";
+    const resolved: ResolvedMarkdownColors = { ...MARKDOWN_THEME_PRESETS[validId].colors };
+    if (!customColors) return resolved;
+
+    for (const field of MARKDOWN_COLOR_FIELDS) {
+        const normalized = normalizeHexColor(customColors[field.key]);
+        if (normalized) {
+            resolved[field.key] = normalized;
+        }
+    }
+    return resolved;
+}
+
+/** Count how many valid per-token overrides are currently configured. */
+export function countCustomColorOverrides(customColors?: MarkdownCustomColors): number {
+    if (!customColors) return 0;
+    let count = 0;
+    for (const field of MARKDOWN_COLOR_FIELDS) {
+        if (normalizeHexColor(customColors[field.key])) {
+            count += 1;
+        }
+    }
+    return count;
+}
 
 const SAFE_LINK_PROTOCOL_RE = /^(https?:\/\/|obsidian:\/\/)/i;
 const FENCED_CODE_RE = /```([a-zA-Z0-9_-]*)[ \t]*\n([\s\S]*?)```/g;

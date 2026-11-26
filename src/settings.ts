@@ -2,7 +2,11 @@ import { App, PluginSettingTab, Setting } from "obsidian";
 import type FluentTasksPlugin from "./main";
 import { t } from "./lang/helpers";
 import { MarkdownParser } from "./MarkdownParser";
-import { MARKDOWN_THEME_OPTIONS, type MarkdownThemeId } from "./utils/markdownRenderUtils";
+import {
+    MARKDOWN_THEME_OPTIONS,
+    type MarkdownCustomColors,
+    type MarkdownThemeId,
+} from "./utils/markdownRenderUtils";
 
 export interface FluentTasksSettings {
     accentColor: string;
@@ -49,6 +53,8 @@ export interface FluentTasksSettings {
     openListFilesInPluginView: boolean;
     enableMarkdownRendering: boolean;
     markdownTheme: MarkdownThemeId;
+    markdownDarkModeOnly: boolean;
+    markdownCustomColors: MarkdownCustomColors;
 }
 
 export const DEFAULT_SETTINGS: FluentTasksSettings = {
@@ -62,6 +68,8 @@ export const DEFAULT_SETTINGS: FluentTasksSettings = {
     openListFilesInPluginView: false,
     enableMarkdownRendering: true,
     markdownTheme: "opencode-sky",
+    markdownDarkModeOnly: true,
+    markdownCustomColors: {},
     hideLeftSidebar: false,
     autoExpandSidebarOnDrag: false,
     dragToEdgeToExpandSidebar: false,
@@ -184,8 +192,18 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(containerEl)
+            .setName("Appearance: Dark mode only")
+            .setDesc("Recommended to prevent low contrast of light-blue Markdown text on light Obsidian themes.")
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.markdownDarkModeOnly ?? true)
+                .onChange(async (value) => {
+                    this.plugin.settings.markdownDarkModeOnly = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        new Setting(containerEl)
             .setName("Appearance: Markdown theme")
-            .setDesc("Color theme used for rendered Markdown headings, inline code pills, and list markers.")
+            .setDesc("Preset palette used for rendered Markdown headings, inline code pills, and list markers.")
             .addDropdown(dropdown => {
                 for (const opt of MARKDOWN_THEME_OPTIONS) {
                     dropdown.addOption(opt.id, opt.label);
@@ -196,7 +214,24 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                         this.plugin.settings.markdownTheme = value as MarkdownThemeId;
                         await this.plugin.saveSettings();
                     });
-            });
+            })
+            .addExtraButton(button => button
+                .setIcon("rotate-ccw")
+                .setTooltip("Reset custom color overrides")
+                .onClick(async () => {
+                    this.plugin.settings.markdownCustomColors = {};
+                    await this.plugin.saveSettings();
+                }));
+
+        new Setting(containerEl)
+            .setName("Appearance: Color theme studio")
+            .setDesc("Open the full-screen color theme editor with live Markdown style preview and per-token pickers.")
+            .addButton(button => button
+                .setButtonText("Open color theme")
+                .setCta()
+                .onClick(() => {
+                    this.plugin.openColorThemeModal();
+                }));
 
         // =============================================
         // 2. Task List & Layout / 任务列表与布局

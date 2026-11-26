@@ -30,7 +30,9 @@ import { QuickTaskModal } from "./modals/QuickTaskModal";
 import { QuickListModal } from "./modals/QuickListModal";
 import { TaskDetailModal } from "./modals/TaskDetailModal";
 import { BackupModal } from "./modals/BackupModal";
+import { ColorThemeModal } from "./modals/ColorThemeModal";
 import { BackupService } from "./services/BackupService";
+import { MARKDOWN_COLOR_FIELDS, normalizeHexColor } from "./utils/markdownRenderUtils";
 import { getTodayLocalDateString } from "./utils/timeUtils";
 import { t } from "./lang/helpers";
 import { LinkedNoteService } from "./services/LinkedNoteService";
@@ -661,6 +663,14 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         });
 
         this.addCommand({
+            id: "open-color-theme-modal",
+            name: "Open color theme studio",
+            callback: () => {
+                this.openColorThemeModal();
+            },
+        });
+
+        this.addCommand({
             id: "toggle-task-star-hover",
             name: "Toggle star on hovered task",
             callback: () => {
@@ -997,6 +1007,13 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
                 void this.checkRecurringTasksRollover();
             });
 
+            // 4. Re-evaluate dark-mode-only Markdown color overrides on Obsidian theme changes
+            this.registerEvent(
+                this.app.workspace.on("css-change", () => {
+                    this.applySettings();
+                })
+            );
+
             void Logger.log("Fluent Tasks plugin loaded successfully.");
             })();
         });
@@ -1068,9 +1085,16 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
 
         document.body.classList.remove("minimal-placeholders");
         document.body.classList.remove("fluent-md-enabled");
+        document.body.classList.remove("fluent-md-color-override");
         document.body.removeAttribute("data-fluent-md-theme");
+        document.body.setCssProps(this.buildMarkdownColorCssProps(false));
 
         void Logger.log("Fluent Tasks plugin unloaded.");
+    }
+
+    /** Open the floating full-screen Color Theme Studio modal. */
+    openColorThemeModal(): void {
+        new ColorThemeModal(this.app, this).open();
     }
 
     /** Dynamically add or remove ribbon icon based on settings */
@@ -1101,6 +1125,12 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         this.settings.disableStars = this.settings.hiddenStarMode;
         MarkdownParser.injectAiArchiveDirective = this.settings.injectAiArchiveDirective !== false;
         MarkdownParser.enableTaskWeightMode = Boolean(this.settings.enableTaskWeightMode);
+        if (!this.settings.markdownCustomColors || typeof this.settings.markdownCustomColors !== "object") {
+            this.settings.markdownCustomColors = {};
+        }
+        if (this.settings.markdownDarkModeOnly === undefined) {
+            this.settings.markdownDarkModeOnly = true;
+        }
     }
 
     async saveSettings() {
@@ -1129,8 +1159,50 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         this.applySettings();
     }
 
+    private buildMarkdownColorCssProps(colorsActive: boolean): Record<string, string> {
+        const props: Record<string, string> = {
+            "--fmd-h1": "",
+            "--fmd-h2": "",
+            "--fmd-h3": "",
+            "--fmd-h4": "",
+            "--fmd-h1-border": "",
+            "--fmd-h2-border": "",
+            "--fmd-mark-bg": "",
+            "--fmd-quote-bg": "",
+        };
+        for (const field of MARKDOWN_COLOR_FIELDS) {
+            props[field.cssVar] = "";
+        }
+        if (!colorsActive) return props;
+
+        const custom = this.settings.markdownCustomColors || {};
+        for (const field of MARKDOWN_COLOR_FIELDS) {
+            const hex = normalizeHexColor(custom[field.key]);
+            if (!hex) continue;
+            props[field.cssVar] = hex;
+            if (field.key === "headingColor") {
+                props["--fmd-h2"] = hex;
+                props["--fmd-h3"] = hex;
+                props["--fmd-h4"] = hex;
+                props["--fmd-h1-border"] = `${hex}38`;
+                props["--fmd-h2-border"] = `${hex}29`;
+            } else if (field.key === "markColor") {
+                props["--fmd-mark-bg"] = `${hex}33`;
+            } else if (field.key === "quoteBorderColor") {
+                props["--fmd-quote-bg"] = `${hex}14`;
+            }
+        }
+        return props;
+    }
+
     applySettings() {
         const separatorWidth = this.settings.taskSeparatorWidth !== undefined ? this.settings.taskSeparatorWidth : 90;
+        const markdownEnabled = this.settings.enableMarkdownRendering !== false;
+        const darkModeOnly = this.settings.markdownDarkModeOnly !== false;
+        const isDarkMode = document.body.classList.contains("theme-dark");
+        const colorsActive = markdownEnabled && (!darkModeOnly || isDarkMode);
+        const effectiveTheme = colorsActive ? (this.settings.markdownTheme || "opencode-sky") : "minimal";
+
         document.body.setCssProps({
             "--todo-accent": this.settings.accentColor,
             "--todo-accent-glow": `${this.settings.accentColor}99`,
@@ -1140,10 +1212,12 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
             "--todo-star-border": `${this.settings.accentColor}4d`,
             "--task-separator-width": `${separatorWidth}%`,
             "--task-separator-display": separatorWidth === 0 ? "none" : "block",
+            ...this.buildMarkdownColorCssProps(colorsActive),
         });
         document.body.classList.toggle("minimal-placeholders", !!this.settings.minimalPlaceholders);
-        document.body.classList.toggle("fluent-md-enabled", this.settings.enableMarkdownRendering !== false);
-        document.body.setAttribute("data-fluent-md-theme", this.settings.markdownTheme || "opencode-sky");
+        document.body.classList.toggle("fluent-md-enabled", markdownEnabled);
+        document.body.classList.toggle("fluent-md-color-override", colorsActive);
+        document.body.setAttribute("data-fluent-md-theme", effectiveTheme);
     }
 
     // =============================================
