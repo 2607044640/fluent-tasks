@@ -6,6 +6,7 @@ import type FluentTasksPlugin from "../main";
 import type { TaskItem } from "../types";
 import { EventBus } from "../EventBus";
 import { EventName } from "../types";
+import { resolveTaskReadingLayout, type TaskReadingLayout } from "../settings";
 
 export class TaskDetailModal extends Modal {
     private component: TaskDetailView | null = null;
@@ -52,11 +53,13 @@ export class TaskDetailModal extends Modal {
             this.containerEl.addClass("has-fullscreen-detail-modal");
         }
 
-        const isCenterAligned = this.plugin?.settings?.centerAlignTasks ?? true;
-        if (isCenterAligned) {
-            modalEl.addClass("is-center-aligned");
-            this.containerEl.addClass("is-center-aligned");
-        }
+        const readingLayout = resolveTaskReadingLayout(this.plugin?.settings, this.initialCategoryFilepath);
+        const isCenterAligned = readingLayout === "smart-center";
+        const isReading = readingLayout === "reading";
+        modalEl.toggleClass("is-center-aligned", isCenterAligned);
+        this.containerEl.toggleClass("is-center-aligned", isCenterAligned);
+        modalEl.toggleClass("is-reading-layout", isReading);
+        this.containerEl.toggleClass("is-reading-layout", isReading);
 
         EventBus.on(EventName.DETAIL_CLOSE, this.detailCloseHandler);
 
@@ -91,12 +94,20 @@ export class TaskDetailModal extends Modal {
         }
     }
 
-    public setCenterAligned(centerAligned: boolean) {
-        this.modalEl.toggleClass("is-center-aligned", centerAligned);
-        this.containerEl.toggleClass("is-center-aligned", centerAligned);
+    public setReadingLayout(layout: TaskReadingLayout) {
+        const isCenter = layout === "smart-center";
+        const isReading = layout === "reading";
+        this.modalEl.toggleClass("is-center-aligned", isCenter);
+        this.containerEl.toggleClass("is-center-aligned", isCenter);
+        this.modalEl.toggleClass("is-reading-layout", isReading);
+        this.containerEl.toggleClass("is-reading-layout", isReading);
         if (this.component) {
-            this.component.$set({ centerAlignTasks: centerAligned });
+            this.component.$set({ centerAlignTasks: isCenter });
         }
+    }
+
+    public setCenterAligned(centerAligned: boolean) {
+        this.setReadingLayout(centerAligned ? "smart-center" : "reading");
     }
 
     public setMinimalPlaceholders(minimal: boolean) {
@@ -106,6 +117,7 @@ export class TaskDetailModal extends Modal {
     }
 
     loadTask(task: TaskItem, categoryFilepath: string) {
+        this.setReadingLayout(resolveTaskReadingLayout(this.plugin?.settings, categoryFilepath));
         if (this.component) {
             this.component.loadTask(task, categoryFilepath);
         }

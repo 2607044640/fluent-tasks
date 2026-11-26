@@ -9059,7 +9059,7 @@ body[data-fluent-md-theme="minimal"],
     border-radius: 0.25rem;
 }
 
-/* Center-Aligned Mode: center lists, blockquotes, and dividers alongside paragraphs/headings */
+/* Smart Center Mode: center blocks neatly with aligned list markers/quotes (eliminates staggered staircase lists) */
 .center-tasks .fluent-md-content,
 .task-item.is-center-aligned .fluent-md-content,
 .is-center-aligned .fluent-md-content,
@@ -9076,12 +9076,13 @@ body[data-fluent-md-theme="minimal"],
 .fluent-md-content.is-center-aligned .fluent-md-ul,
 .fluent-md-content.is-center-aligned .fluent-md-ol {
     display: block;
-    width: 100%;
-    padding-left: 0;
-    padding-inline-start: 0;
-    margin: 0.35em 0;
-    list-style-position: inside;
-    text-align: center;
+    width: fit-content;
+    max-width: 100%;
+    padding-left: 1.45em;
+    padding-inline-start: 1.45em;
+    margin: 0.35em auto;
+    list-style-position: outside;
+    text-align: left;
 }
 
 .center-tasks .fluent-md-content .fluent-md-ul > li,
@@ -9092,7 +9093,7 @@ body[data-fluent-md-theme="minimal"],
 .is-center-aligned .fluent-md-content .fluent-md-ol > li,
 .fluent-md-content.is-center-aligned .fluent-md-ul > li,
 .fluent-md-content.is-center-aligned .fluent-md-ol > li {
-    text-align: center;
+    text-align: left;
 }
 
 .center-tasks .fluent-md-content .fluent-md-blockquote,
@@ -9103,7 +9104,7 @@ body[data-fluent-md-theme="minimal"],
     width: fit-content;
     max-width: 100%;
     margin: 0.4em auto;
-    text-align: center;
+    text-align: left;
 }
 
 .center-tasks .fluent-md-content .fluent-md-pre,
@@ -9890,4 +9891,61 @@ body[data-fluent-md-theme="minimal"],
     pointer-events: none;
 }
 
+/* ==========================================================================
+   Reading Layout Mode (Obsidian-style 760px Centered Column, Left-Aligned Content)
+   ========================================================================== */
+.main-container.reading-layout .add-task-container,
+.main-container.reading-layout .main-search-bar-wrap,
+.main-container.reading-layout .task-item,
+.main-container.reading-layout .completed-section {
+    width: 100%;
+    max-width: 760px;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+}
+
+.main-container.reading-layout .task-item {
+    align-items: flex-start;
+    padding: 14px 16px;
+}
+
+.main-container.reading-layout .task-left-controls,
+.main-container.reading-layout .task-right-controls {
+    padding-top: 2px;
+}
+
+.main-container.reading-layout .task-content,
+.main-container.reading-layout .task-title,
+.main-container.reading-layout .fluent-md-content,
+.is-reading-layout .fluent-md-content {
+    text-align: left;
+}
+
+body .task-detail-floating-modal.is-fullscreen.is-reading-layout .detail-header,
+body .task-detail-floating-modal.is-fullscreen.is-reading-layout .detail-body,
+.task-steps-modal-container.is-reading-layout .task-steps-modal-body {
+    max-width: 760px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+}
+
+.color-preview-stage.is-reading-layout .color-preview-card {
+    max-width: 760px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    text-align: left;
+}
+
+.color-preview-stage.is-reading-layout .color-preview-card-row {
+    align-items: flex-start;
+}
+
+.color-preview-stage.is-reading-layout .color-preview-checkbox,
+.color-preview-stage.is-reading-layout .color-preview-weight {
+    margin-top: 2px;
+}
 

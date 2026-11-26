@@ -2,6 +2,7 @@
     import { onMount, onDestroy } from "svelte";
     import type { EventRef } from "obsidian";
     import type FluentTasksPlugin from "../main";
+    import { resolveTaskReadingLayout, type TaskReadingLayout } from "../settings";
     import {
         MARKDOWN_COLOR_FIELDS,
         MARKDOWN_THEME_OPTIONS,
@@ -34,7 +35,7 @@
     let markdownDarkModeOnly: boolean = plugin?.settings?.markdownDarkModeOnly !== false;
     let markdownTheme: MarkdownThemeId = plugin?.settings?.markdownTheme || "opencode-sky";
     let customColors: MarkdownCustomColors = { ...(plugin?.settings?.markdownCustomColors || {}) };
-    let previewCentered: boolean = plugin?.settings?.centerAlignTasks ?? true;
+    let previewLayout: TaskReadingLayout = resolveTaskReadingLayout(plugin?.settings);
     let isDarkTheme: boolean =
         typeof document !== "undefined" ? document.body.classList.contains("theme-dark") : true;
 
@@ -299,39 +300,40 @@
                     {/if}
                 </div>
 
-                <div class="color-align-segment" role="group" aria-label="Preview alignment">
+                <div class="color-align-segment" role="group" aria-label="Preview layout">
                     <button
                         type="button"
                         class="color-align-btn"
-                        class:is-active={previewCentered}
-                        on:click={() => (previewCentered = true)}
+                        class:is-active={previewLayout === "reading"}
+                        on:click={() => (previewLayout = "reading")}
                     >
-                        Center
+                        Reading
                     </button>
                     <button
                         type="button"
                         class="color-align-btn"
-                        class:is-active={!previewCentered}
-                        on:click={() => (previewCentered = false)}
+                        class:is-active={previewLayout === "smart-center"}
+                        on:click={() => (previewLayout = "smart-center")}
                     >
-                        Left
+                        Smart Center
                     </button>
                 </div>
             </div>
 
             <div
                 class="color-preview-stage"
+                class:is-reading-layout={previewLayout === "reading"}
                 class:is-light-preview={markdownDarkModeOnly && !isDarkTheme}
                 data-preview-theme={enableMarkdownRendering ? markdownTheme : "minimal"}
                 style={enableMarkdownRendering ? previewStyleString : ""}
             >
                 <!-- Sample Active Task Card -->
-                <div class="color-preview-card task-item" class:is-center-aligned={previewCentered}>
+                <div class="color-preview-card task-item" class:is-center-aligned={previewLayout === "smart-center"}>
                     <div class="color-preview-card-row">
                         <span class="color-preview-checkbox" aria-hidden="true"></span>
                         <div class="color-preview-task-body">
                             {#if enableMarkdownRendering}
-                                <div class="task-title fluent-md-content" class:is-center-aligned={previewCentered}>
+                                <div class="task-title fluent-md-content" class:is-center-aligned={previewLayout === "smart-center"}>
                                     <!-- eslint-disable-next-line svelte/no-at-html-tags -->
                                     {@html renderedActiveHtml}
                                 </div>
@@ -344,7 +346,7 @@
                 </div>
 
                 <!-- Sample Completed Task Card -->
-                <div class="color-preview-card task-item completed" class:is-center-aligned={previewCentered}>
+                <div class="color-preview-card task-item completed" class:is-center-aligned={previewLayout === "smart-center"}>
                     <div class="color-preview-card-row">
                         <span class="color-preview-checkbox is-checked" aria-hidden="true">
                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -353,7 +355,7 @@
                         </span>
                         <div class="color-preview-task-body">
                             {#if enableMarkdownRendering}
-                                <div class="task-title fluent-md-content" class:is-center-aligned={previewCentered}>
+                                <div class="task-title fluent-md-content" class:is-center-aligned={previewLayout === "smart-center"}>
                                     <!-- eslint-disable-next-line svelte/no-at-html-tags -->
                                     {@html renderedCompletedHtml}
                                 </div>

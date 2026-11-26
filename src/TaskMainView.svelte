@@ -23,6 +23,7 @@
     import { t, isChinese } from "./lang/helpers";
     import { Logger } from "./Logger";
     import { isQuickListHotkeyAssigned, openHotkeySettingsForQuickList } from "./utils/hotkeyUtils";
+    import { resolveTaskReadingLayout, type TaskReadingLayout } from "./settings";
     import TaskImageStrip from "./components/TaskImageStrip.svelte";
     import {
         getTitleImages,
@@ -74,7 +75,14 @@
     let justCreatedTaskId: string | null = null;
     let justCreatedTimeout: any = null;
     let enableTaskWeightMode: boolean = plugin?.settings?.enableTaskWeightMode ?? false;
-    let centerAlignTasks: boolean = plugin?.settings?.centerAlignTasks ?? true;
+    let defaultReadingLayout: TaskReadingLayout = plugin?.settings?.taskReadingLayout ?? "reading";
+    let listReadingLayouts: Record<string, TaskReadingLayout> = { ...(plugin?.settings?.listReadingLayouts || {}) };
+    $: currentReadingLayout = resolveTaskReadingLayout(
+        { taskReadingLayout: defaultReadingLayout, listReadingLayouts },
+        currentCategory?.filepath
+    );
+    $: centerAlignTasks = currentReadingLayout === "smart-center";
+    $: isReadingLayout = currentReadingLayout === "reading";
     let hiddenStarMode: boolean = plugin?.settings?.hiddenStarMode ?? plugin?.settings?.disableStars ?? false;
     let disableStars: boolean = hiddenStarMode;
     let hideLeftSidebar: boolean = plugin?.settings?.hideLeftSidebar ?? false;
@@ -1533,7 +1541,8 @@
         mainListTitleSize = s.mainListTitleSize ?? "medium";
         showListTitleInHeader = s.showListTitleInHeader ?? false;
         enableTaskWeightMode = s.enableTaskWeightMode ?? false;
-        centerAlignTasks = s.centerAlignTasks ?? true;
+        defaultReadingLayout = s.taskReadingLayout ?? "reading";
+        listReadingLayouts = { ...(s.listReadingLayouts || {}) };
         hideDetailBadge = s.hideDetailBadge ?? false;
         minimalPlaceholders = s.minimalPlaceholders ?? false;
         hiddenStarMode = s.hiddenStarMode !== undefined ? s.hiddenStarMode : (s.disableStars ?? false);
@@ -3711,12 +3720,25 @@
         });
     }
 
-    async function toggleCenterAlignTasks() {
-        centerAlignTasks = !centerAlignTasks;
-        if (plugin?.settings) {
-            plugin.settings.centerAlignTasks = centerAlignTasks;
-            await plugin.saveSettings();
+    async function setCurrentListReadingLayout(nextLayout: TaskReadingLayout) {
+        if (!plugin?.settings) return;
+        const filepath = currentCategory?.filepath;
+        if (filepath) {
+            const nextOverrides = { ...(plugin.settings.listReadingLayouts || {}) };
+            const globalDefault = plugin.settings.taskReadingLayout ?? "reading";
+            if (nextLayout === globalDefault) {
+                delete nextOverrides[filepath];
+            } else {
+                nextOverrides[filepath] = nextLayout;
+            }
+            listReadingLayouts = nextOverrides;
+            plugin.settings.listReadingLayouts = nextOverrides;
+        } else {
+            defaultReadingLayout = nextLayout;
+            plugin.settings.taskReadingLayout = nextLayout;
+            plugin.settings.centerAlignTasks = nextLayout === "smart-center";
         }
+        await plugin.saveSettings();
     }
 
     function openColorThemeModal() {
@@ -3739,13 +3761,22 @@
 
         menu.addSeparator();
 
-        // 1. Center-align tasks toggle
+        // 1. Comfortable Reading Layouts (Obsidian-style column vs Smart Center blocks)
         menu.addItem((item) => {
-            item.setTitle(centerAlignTasks ? "Align tasks: Left" : "Align tasks: Center")
-                .setIcon(centerAlignTasks ? "align-left" : "align-center")
+            item.setTitle("Layout: Reading")
+                .setIcon("book-open")
+                .setChecked(isReadingLayout)
+                .onClick(() => {
+                    void setCurrentListReadingLayout("reading");
+                });
+        });
+
+        menu.addItem((item) => {
+            item.setTitle("Layout: Smart Center")
+                .setIcon("align-center")
                 .setChecked(centerAlignTasks)
                 .onClick(() => {
-                    void toggleCenterAlignTasks();
+                    void setCurrentListReadingLayout("smart-center");
                 });
         });
 
@@ -3954,6 +3985,7 @@
     class="main-container" 
     bind:this={mainContainerEl} 
     class:wrap-titles={wrapTaskTitles} 
+    class:reading-layout={isReadingLayout}
     class:center-tasks={centerAlignTasks} 
     class:has-header-title={showListTitleInHeader}
     role="application"

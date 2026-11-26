@@ -24,7 +24,7 @@ import TaskDetailView from "./TaskDetailView.svelte";
 import UndoToastContainer from "./UndoToastContainer.svelte";
 import HistoryToastContainer from "./components/HistoryToastContainer.svelte";
 import { HistoryService } from "./services/HistoryService";
-import { FluentTasksSettings, DEFAULT_SETTINGS, FluentTasksSettingTab } from "./settings";
+import { FluentTasksSettings, DEFAULT_SETTINGS, FluentTasksSettingTab, resolveTaskReadingLayout } from "./settings";
 import { TaskSearchModal } from "./TaskSearchModal";
 import { QuickTaskModal } from "./modals/QuickTaskModal";
 import { QuickListModal } from "./modals/QuickListModal";
@@ -1131,10 +1131,21 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         if (this.settings.markdownDarkModeOnly === undefined) {
             this.settings.markdownDarkModeOnly = true;
         }
+        if (!this.settings.listReadingLayouts || typeof this.settings.listReadingLayouts !== "object") {
+            this.settings.listReadingLayouts = {};
+        }
+        if (this.settings.taskReadingLayout !== "reading" && this.settings.taskReadingLayout !== "smart-center") {
+            this.settings.taskReadingLayout = "reading";
+        }
+        this.settings.centerAlignTasks = this.settings.taskReadingLayout === "smart-center";
     }
 
     async saveSettings() {
         this.settings.disableStars = this.settings.hiddenStarMode;
+        if (this.settings.taskReadingLayout !== "reading" && this.settings.taskReadingLayout !== "smart-center") {
+            this.settings.taskReadingLayout = "reading";
+        }
+        this.settings.centerAlignTasks = this.settings.taskReadingLayout === "smart-center";
         MarkdownParser.injectAiArchiveDirective = this.settings.injectAiArchiveDirective !== false;
         MarkdownParser.enableTaskWeightMode = Boolean(this.settings.enableTaskWeightMode);
         await this.saveData(this.settings);
@@ -1152,7 +1163,9 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         }
 
         if (this.activeDetailModal) {
-            this.activeDetailModal.setCenterAligned(this.settings.centerAlignTasks ?? true);
+            this.activeDetailModal.setReadingLayout(
+                resolveTaskReadingLayout(this.settings, this.lastSelectedCategoryFilepath)
+            );
             this.activeDetailModal.setMinimalPlaceholders(this.settings.minimalPlaceholders ?? false);
         }
 

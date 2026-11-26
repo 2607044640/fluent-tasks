@@ -48,6 +48,7 @@
     } from "./utils/imageAttachmentUtils";
     import { ImagePreviewModal } from "./modals/ImagePreviewModal";
     import { renderTaskMarkdown } from "./utils/markdownRenderUtils";
+    import { resolveTaskReadingLayout } from "./settings";
 
     const DND_FLIP_DURATION = 150;
 
@@ -58,7 +59,12 @@
     export let plugin: any = undefined;
     export let isModal: boolean = false;
     export let isFullscreen: boolean = plugin?.settings?.fullscreenDetailModal ?? true;
-    export let centerAlignTasks: boolean = plugin?.settings?.centerAlignTasks ?? true;
+    export let centerAlignTasks: boolean = false;
+    let settingsSnapshot = plugin?.settings;
+    $: activeReadingLayout = resolveTaskReadingLayout(settingsSnapshot, categoryFilepath);
+    $: if (settingsSnapshot !== undefined || categoryFilepath) {
+        centerAlignTasks = activeReadingLayout === "smart-center";
+    }
     export let collapseCompletedSteps: boolean = plugin?.settings?.collapseCompletedSteps ?? true;
     export let minimalPlaceholders: boolean = plugin?.settings?.minimalPlaceholders ?? false;
     let enableMarkdownRendering: boolean = plugin?.settings?.enableMarkdownRendering ?? true;
@@ -418,7 +424,8 @@
     }
 
     function handleSettingsChanged(payload?: any) {
-        centerAlignTasks = payload?.settings?.centerAlignTasks ?? plugin?.settings?.centerAlignTasks ?? true;
+        settingsSnapshot = payload?.settings || plugin?.settings;
+        centerAlignTasks = resolveTaskReadingLayout(settingsSnapshot, categoryFilepath) === "smart-center";
         isFullscreen = payload?.settings?.fullscreenDetailModal ?? plugin?.settings?.fullscreenDetailModal ?? true;
         collapseCompletedSteps = payload?.settings?.collapseCompletedSteps ?? plugin?.settings?.collapseCompletedSteps ?? true;
         minimalPlaceholders = payload?.settings?.minimalPlaceholders ?? plugin?.settings?.minimalPlaceholders ?? false;
@@ -1938,7 +1945,7 @@
     }
 </script>
 
-<div class="detail-container" class:is-center-aligned={centerAlignTasks} class:is-modal={isModal} on:wheel={handleContainerWheel} on:paste={handlePaste} on:dragover|preventDefault on:drop={handleDrop}>
+<div class="detail-container" class:is-reading-layout={activeReadingLayout === "reading"} class:is-center-aligned={centerAlignTasks} class:is-modal={isModal} on:wheel={handleContainerWheel} on:paste={handlePaste} on:dragover|preventDefault on:drop={handleDrop}>
     {#if task}
         <!-- Pinned Header: Checkbox + Title + Actions -->
         <!-- svelte-ignore a11y-click-events-have-key-events -->

@@ -8,6 +8,8 @@ import {
     type MarkdownThemeId,
 } from "./utils/markdownRenderUtils";
 
+export type TaskReadingLayout = "reading" | "smart-center";
+
 export interface FluentTasksSettings {
     accentColor: string;
     openDetailInModal: boolean;
@@ -35,6 +37,8 @@ export interface FluentTasksSettings {
     undoDurationSeconds: number;
     enableTaskWeightMode: boolean;
     quickListSearchMode: 'list' | 'task';
+    taskReadingLayout: TaskReadingLayout;
+    listReadingLayouts: Record<string, TaskReadingLayout>;
     centerAlignTasks: boolean;
     disableStars: boolean;
     hiddenStarMode: boolean;
@@ -78,7 +82,9 @@ export const DEFAULT_SETTINGS: FluentTasksSettings = {
     searchHideCompleted: true,
     hideRibbonIcon: false,
     wrapTaskTitles: true,
-    centerAlignTasks: true,
+    taskReadingLayout: "reading",
+    listReadingLayouts: {},
+    centerAlignTasks: false,
     disableStars: false,
     hiddenStarMode: false,
     showStepsProgressPill: false,
@@ -241,12 +247,23 @@ export class FluentTasksSettingTab extends PluginSettingTab {
             .setName(t("settings_section_task_list") || "Task List & Layout");
 
         new Setting(containerEl)
-            .setName(t("setting_center_align_title") || "Task List: Center-Align Tasks")
-            .setDesc(t("setting_center_align_desc") || "Display task titles, steps, and metadata centered in the task list and modals. Enabled by default.")
-            .addToggle(toggle => toggle
-                .setValue(this.plugin.settings.centerAlignTasks ?? true)
-                .onChange(async (value) => {
-                    this.plugin.settings.centerAlignTasks = value;
+            .setName("Task list: Default reading layout")
+            .setDesc("Default reading layout for lists: Reading (centered 760px column like Obsidian notes) or Smart center (centered titles with block-centered left-aligned lists). Individual lists can remember their own override from the list menu.")
+            .addDropdown(dropdown => dropdown
+                .addOption("reading", "Reading (centered column, default)")
+                .addOption("smart-center", "Smart center (centered blocks)")
+                .setValue(this.plugin.settings.taskReadingLayout ?? "reading")
+                .onChange(async (value: string) => {
+                    const layout: TaskReadingLayout = value === "smart-center" ? "smart-center" : "reading";
+                    this.plugin.settings.taskReadingLayout = layout;
+                    this.plugin.settings.centerAlignTasks = layout === "smart-center";
+                    await this.plugin.saveSettings();
+                }))
+            .addExtraButton(button => button
+                .setIcon("rotate-ccw")
+                .setTooltip("Reset per-list layout overrides")
+                .onClick(async () => {
+                    this.plugin.settings.listReadingLayouts = {};
                     await this.plugin.saveSettings();
                 }));
 
@@ -597,5 +614,22 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     this.plugin.refreshRibbonIcon();
                 }));
     }
+}
+
+/** Resolve effective reading layout for a list (per-list override > global default). */
+export function resolveTaskReadingLayout(
+    settings: Partial<FluentTasksSettings> | undefined,
+    categoryFilepath?: string | null
+): TaskReadingLayout {
+    if (categoryFilepath && settings?.listReadingLayouts) {
+        const override = settings.listReadingLayouts[categoryFilepath];
+        if (override === "reading" || override === "smart-center") {
+            return override;
+        }
+    }
+    if (settings?.taskReadingLayout === "reading" || settings?.taskReadingLayout === "smart-center") {
+        return settings.taskReadingLayout;
+    }
+    return "reading";
 }
 

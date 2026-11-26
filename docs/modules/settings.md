@@ -51,6 +51,7 @@ Plugin settings are `FluentTasksSettings` stored by Obsidian `Plugin.saveData` /
 7. **Task separator line width** — Settings → Appearance: Task Separator Line Width (`taskSeparatorWidth`, 20–100%, step 5, default 60%) updates CSS property `--task-separator-width` to customize hairline divider length between tasks.
 8. **List file view redirect** — Settings → System & Workflow: “System: Open external TodoData list links in Fluent Tasks” (`openListFilesInPluginView`, default `false`) redirects external opens of top-level `TodoData/*.md` (e.g. `obsidian://open` without recent in-app input) into the Fluent Tasks main view while keeping internal opens like Global Search (`Ctrl+Shift+F`) in raw Markdown.
 9. **Task Markdown rendering, themes & Color Theme studio** — Settings → Appearance (`enableMarkdownRendering`, `markdownDarkModeOnly`, `markdownTheme`, `markdownCustomColors`) and the full-screen `ColorThemeModal` (launched via the main list `⋮` menu → `Color`, Settings → `Open color theme`, or command `open-color-theme-modal`) provide 6 preset palettes (`opencode-sky | ice-blue | github-dark | tokyo-night | catppuccin-mocha | minimal`), live rendered Markdown preview, and per-token hex/picker customization with 0ms live updates via `document.body.setCssProps`.
+10. **Task reading layout & per-list overrides** — Settings → Task List & Layout (`taskReadingLayout`: `'reading'` default 760px centered column like Obsidian notes | `'smart-center'` centered titles with block-centered left-aligned lists) and `listReadingLayouts` (per-list `categoryFilepath` overrides switched from the list `⋮` menu and resolved via `resolveTaskReadingLayout`) keep both long note-style tasks and compact checklists comfortable without staggered staircase lists.
 
 ### Default values (`DEFAULT_SETTINGS`)
 
@@ -76,7 +77,9 @@ Plugin settings are `FluentTasksSettings` stored by Obsidian `Plugin.saveData` /
 | `searchHideCompleted` | `true` |
 | `hideRibbonIcon` | `false` |
 | `wrapTaskTitles` | `true` |
-| `centerAlignTasks` | `true` |
+| `taskReadingLayout` | `'reading'` |
+| `listReadingLayouts` | `{}` |
+| `centerAlignTasks` | `false` |
 | `disableStars` | `false` |
 | `hiddenStarMode` | `false` |
 | `showStepsProgressPill` | `false` |

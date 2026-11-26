@@ -38,6 +38,7 @@
     import { formatTaskAsAiXml } from "../utils/aiExportUtils";
     import { copyTextToClipboard } from "../utils/clipboardUtils";
     import { renderTaskMarkdown } from "../utils/markdownRenderUtils";
+    import { resolveTaskReadingLayout } from "../settings";
 
     // =============================================
     // Props
@@ -48,7 +49,12 @@
     export let categoryFilepath: string;
     export let dataService: DataService;
     export let closeModal: () => void = () => {};
-    export let centerAlignTasks: boolean = true;
+    export let centerAlignTasks: boolean = false;
+    let settingsSnapshot = plugin?.settings;
+    $: activeReadingLayout = resolveTaskReadingLayout(settingsSnapshot, categoryFilepath);
+    $: if (settingsSnapshot !== undefined || categoryFilepath) {
+        centerAlignTasks = activeReadingLayout === "smart-center";
+    }
     export let showStepsProgressPill: boolean = false;
     export let collapseCompletedSteps: boolean = plugin?.settings?.collapseCompletedSteps ?? true;
     export let minimalPlaceholders: boolean = plugin?.settings?.minimalPlaceholders ?? false;
@@ -895,10 +901,11 @@
         window.addEventListener("blur", handleWindowBlur);
         window.addEventListener("beforeunload", handleBeforeUnload);
         const handleSettingsChanged = (payload?: any) => {
+            settingsSnapshot = payload?.settings || plugin?.settings;
             enableMarkdownRendering = payload?.settings?.enableMarkdownRendering ?? plugin?.settings?.enableMarkdownRendering ?? true;
             collapseCompletedSteps = payload?.settings?.collapseCompletedSteps ?? plugin?.settings?.collapseCompletedSteps ?? true;
             minimalPlaceholders = payload?.settings?.minimalPlaceholders ?? plugin?.settings?.minimalPlaceholders ?? false;
-            centerAlignTasks = payload?.settings?.centerAlignTasks ?? plugin?.settings?.centerAlignTasks ?? true;
+            centerAlignTasks = resolveTaskReadingLayout(settingsSnapshot, categoryFilepath) === "smart-center";
         };
 
         EventBus.on(EventName.TASK_UPDATED, handleExternalTaskUpdate);
@@ -978,7 +985,7 @@
     });
 </script>
 
-<div class="task-steps-modal-container" class:is-center-aligned={centerAlignTasks}>
+<div class="task-steps-modal-container" class:is-reading-layout={activeReadingLayout === "reading"} class:is-center-aligned={centerAlignTasks}>
     <!-- Modal Header -->
     <div class="task-steps-modal-header">
         <div class="task-steps-modal-title-box">
