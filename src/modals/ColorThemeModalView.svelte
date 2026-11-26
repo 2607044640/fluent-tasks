@@ -2,7 +2,7 @@
     import { onMount, onDestroy } from "svelte";
     import type { EventRef } from "obsidian";
     import type FluentTasksPlugin from "../main";
-    import { resolveTaskReadingLayout, type TaskReadingLayout } from "../settings";
+    import { resolveTaskLayoutConfig } from "../utils/layoutPresetUtils";
     import {
         MARKDOWN_COLOR_FIELDS,
         MARKDOWN_THEME_OPTIONS,
@@ -35,7 +35,10 @@
     let markdownDarkModeOnly: boolean = plugin?.settings?.markdownDarkModeOnly !== false;
     let markdownTheme: MarkdownThemeId = plugin?.settings?.markdownTheme || "opencode-sky";
     let customColors: MarkdownCustomColors = { ...(plugin?.settings?.markdownCustomColors || {}) };
-    let previewLayout: TaskReadingLayout = resolveTaskReadingLayout(plugin?.settings);
+    let previewLayout: "reading" | "smart-center" =
+        resolveTaskLayoutConfig(plugin?.settings).config.textAlign === "center"
+            ? "smart-center"
+            : "reading";
     let isDarkTheme: boolean =
         typeof document !== "undefined" ? document.body.classList.contains("theme-dark") : true;
 

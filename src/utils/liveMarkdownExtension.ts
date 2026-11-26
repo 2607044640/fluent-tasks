@@ -96,6 +96,11 @@ function scanInlineTokens(
 ): void {
     let i = 0;
     while (i < segment.length) {
+        const ch = segment.charCodeAt(i);
+        if (ch !== 33 && ch !== 96 && ch !== 91 && ch !== 42 && ch !== 61 && ch !== 126) {
+            i += 1;
+            continue;
+        }
         const rest = segment.slice(i);
         const abs = baseOffset + i;
 
@@ -473,6 +478,31 @@ function buildLiveDecorations(
     }
 
     return Decoration.set(decos, true);
+}
+
+export interface ExternalSyncDecisionInput {
+    nextProp: string;
+    lastSyncedProp: string;
+    lastEmittedValue: string;
+    currentDoc: string;
+    isComposing: boolean;
+    viewComposing: boolean;
+    hasFocus: boolean;
+    recentEmits: readonly string[];
+}
+
+/**
+ * Decides whether an incoming `value` prop change should overwrite the live CM6 document.
+ * Blocks stale self-echoes, no-op prop repeats, and active IME composition so caret position
+ * is never clobbered during typing.
+ */
+export function shouldSyncExternalEditorValue(input: ExternalSyncDecisionInput): boolean {
+    if (input.isComposing || input.viewComposing) return false;
+    if (input.nextProp === input.lastSyncedProp) return false;
+    if (input.nextProp === input.lastEmittedValue) return false;
+    if (input.nextProp === input.currentDoc) return false;
+    if (input.hasFocus && input.recentEmits.includes(input.nextProp)) return false;
+    return true;
 }
 
 /**

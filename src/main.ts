@@ -24,15 +24,17 @@ import TaskDetailView from "./TaskDetailView.svelte";
 import UndoToastContainer from "./UndoToastContainer.svelte";
 import HistoryToastContainer from "./components/HistoryToastContainer.svelte";
 import { HistoryService } from "./services/HistoryService";
-import { FluentTasksSettings, DEFAULT_SETTINGS, FluentTasksSettingTab, resolveTaskReadingLayout } from "./settings";
+import { FluentTasksSettings, DEFAULT_SETTINGS, FluentTasksSettingTab } from "./settings";
 import { TaskSearchModal } from "./TaskSearchModal";
 import { QuickTaskModal } from "./modals/QuickTaskModal";
 import { QuickListModal } from "./modals/QuickListModal";
 import { TaskDetailModal } from "./modals/TaskDetailModal";
 import { BackupModal } from "./modals/BackupModal";
 import { ColorThemeModal } from "./modals/ColorThemeModal";
+import { LayoutModal } from "./modals/LayoutModal";
 import { BackupService } from "./services/BackupService";
 import { MARKDOWN_COLOR_FIELDS, normalizeHexColor } from "./utils/markdownRenderUtils";
+import { resolveActiveLayoutPresetId, resolveTaskLayoutConfig } from "./utils/layoutPresetUtils";
 import { getTodayLocalDateString } from "./utils/timeUtils";
 import { t } from "./lang/helpers";
 import { LinkedNoteService } from "./services/LinkedNoteService";
@@ -671,6 +673,14 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         });
 
         this.addCommand({
+            id: "open-layout-modal",
+            name: "Open layout studio",
+            callback: () => {
+                this.openLayoutModal(this.lastSelectedCategoryFilepath);
+            },
+        });
+
+        this.addCommand({
             id: "toggle-task-star-hover",
             name: "Toggle star on hovered task",
             callback: () => {
@@ -1098,6 +1108,60 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         new ColorThemeModal(this.app, this).open();
     }
 
+    /** Open the floating full-screen Layout Studio modal. */
+    openLayoutModal(categoryFilepath?: string | null, categoryName?: string | null): void {
+        let targetPath = categoryFilepath ?? this.lastSelectedCategoryFilepath ?? null;
+        let targetName = categoryName ?? null;
+        if (!targetPath || !targetName) {
+            const activeCat = this.getActiveCenterCategory();
+            if (!targetPath && activeCat?.filepath) {
+                targetPath = activeCat.filepath;
+            }
+            if (!targetName && activeCat?.name) {
+                targetName = activeCat.name;
+            }
+        }
+        new LayoutModal(this.app, this, targetPath, targetName).open();
+    }
+
+    /** Push current in-memory settings to all active views/modals without blocking on disk save. */
+    broadcastLayoutSettingsLive(): void {
+        if (!this.settings.listReadingLayouts || typeof this.settings.listReadingLayouts !== "object") {
+            this.settings.listReadingLayouts = {};
+        }
+        if (!this.settings.layoutPresetOverrides || typeof this.settings.layoutPresetOverrides !== "object") {
+            this.settings.layoutPresetOverrides = {};
+        }
+        if (!Array.isArray(this.settings.customLayoutPresets)) {
+            this.settings.customLayoutPresets = [];
+        }
+        this.settings.taskReadingLayout = resolveActiveLayoutPresetId(this.settings);
+        this.settings.centerAlignTasks =
+            resolveTaskLayoutConfig(this.settings).config.textAlign === "center";
+
+        EventBus.emit(EventName.SETTINGS_CHANGED, { settings: this.settings });
+
+        // Direct notification to all active main view leaves for instant reactivity
+        const mainLeaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_MAIN);
+        for (const leaf of mainLeaves) {
+            (leaf as any).updateHeader?.();
+            if (leaf.view instanceof TaskMainViewWrapper) {
+                leaf.view.updateHeaderStyle();
+                const comp = leaf.view.getComponent();
+                comp?.applySettingsUpdate?.(this.settings);
+            }
+        }
+
+        if (this.activeDetailModal) {
+            this.activeDetailModal.setLayoutConfig(
+                resolveTaskLayoutConfig(this.settings, this.lastSelectedCategoryFilepath).config
+            );
+            this.activeDetailModal.setMinimalPlaceholders(this.settings.minimalPlaceholders ?? false);
+        }
+
+        this.applySettings();
+    }
+
     /** Dynamically add or remove ribbon icon based on settings */
     refreshRibbonIcon(): void {
         if (this.ribbonIconEl) {
@@ -1135,48 +1199,41 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         if (!this.settings.listReadingLayouts || typeof this.settings.listReadingLayouts !== "object") {
             this.settings.listReadingLayouts = {};
         }
-        if (this.settings.taskReadingLayout !== "reading" && this.settings.taskReadingLayout !== "smart-center") {
-            this.settings.taskReadingLayout = "reading";
+        if (!this.settings.layoutPresetOverrides || typeof this.settings.layoutPresetOverrides !== "object") {
+            this.settings.layoutPresetOverrides = {};
         }
+        if (!Array.isArray(this.settings.customLayoutPresets)) {
+            this.settings.customLayoutPresets = [];
+        }
+        this.settings.taskReadingLayout = resolveActiveLayoutPresetId(this.settings);
         if (this.settings.zenHoverRevealChrome === undefined) {
             this.settings.zenHoverRevealChrome = true;
         }
-        this.settings.centerAlignTasks = this.settings.taskReadingLayout === "smart-center";
+        this.settings.centerAlignTasks =
+            resolveTaskLayoutConfig(this.settings).config.textAlign === "center";
     }
 
     async saveSettings() {
         this.settings.disableStars = this.settings.hiddenStarMode;
-        if (this.settings.taskReadingLayout !== "reading" && this.settings.taskReadingLayout !== "smart-center") {
-            this.settings.taskReadingLayout = "reading";
+        if (!this.settings.listReadingLayouts || typeof this.settings.listReadingLayouts !== "object") {
+            this.settings.listReadingLayouts = {};
         }
+        if (!this.settings.layoutPresetOverrides || typeof this.settings.layoutPresetOverrides !== "object") {
+            this.settings.layoutPresetOverrides = {};
+        }
+        if (!Array.isArray(this.settings.customLayoutPresets)) {
+            this.settings.customLayoutPresets = [];
+        }
+        this.settings.taskReadingLayout = resolveActiveLayoutPresetId(this.settings);
         if (this.settings.zenHoverRevealChrome === undefined) {
             this.settings.zenHoverRevealChrome = true;
         }
-        this.settings.centerAlignTasks = this.settings.taskReadingLayout === "smart-center";
+        this.settings.centerAlignTasks =
+            resolveTaskLayoutConfig(this.settings).config.textAlign === "center";
         MarkdownParser.injectAiArchiveDirective = this.settings.injectAiArchiveDirective !== false;
         MarkdownParser.enableTaskWeightMode = Boolean(this.settings.enableTaskWeightMode);
         await this.saveData(this.settings);
-        EventBus.emit(EventName.SETTINGS_CHANGED, { settings: this.settings });
-
-        // Direct notification to all active main view leaves for instant reactivity
-        const mainLeaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_MAIN);
-        for (const leaf of mainLeaves) {
-            (leaf as any).updateHeader?.();
-            if (leaf.view instanceof TaskMainViewWrapper) {
-                leaf.view.updateHeaderStyle();
-                const comp = leaf.view.getComponent();
-                comp?.applySettingsUpdate?.(this.settings);
-            }
-        }
-
-        if (this.activeDetailModal) {
-            this.activeDetailModal.setReadingLayout(
-                resolveTaskReadingLayout(this.settings, this.lastSelectedCategoryFilepath)
-            );
-            this.activeDetailModal.setMinimalPlaceholders(this.settings.minimalPlaceholders ?? false);
-        }
-
-        this.applySettings();
+        this.broadcastLayoutSettingsLive();
     }
 
     private buildMarkdownColorCssProps(colorsActive: boolean): Record<string, string> {
@@ -1216,7 +1273,9 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
     }
 
     applySettings() {
-        const separatorWidth = this.settings.taskSeparatorWidth !== undefined ? this.settings.taskSeparatorWidth : 90;
+        const separatorWidth =
+            resolveTaskLayoutConfig(this.settings, this.lastSelectedCategoryFilepath).config.separatorWidth ??
+            (this.settings.taskSeparatorWidth !== undefined ? this.settings.taskSeparatorWidth : 90);
         const markdownEnabled = this.settings.enableMarkdownRendering !== false;
         const darkModeOnly = this.settings.markdownDarkModeOnly !== false;
         const isDarkMode = document.body.classList.contains("theme-dark");

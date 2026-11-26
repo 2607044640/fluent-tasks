@@ -1,9 +1,10 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from "svelte";
     import { dndzone } from "svelte-dnd-action";
-    import { flip } from "svelte/animate";
+    import { translateFlip } from "../utils/dndUtils";
     import type { TaskItem, TaskStep } from "../types";
     import { EventName } from "../types";
+    import { SAVE_DEBOUNCE_MS } from "../constants";
     import { EventBus } from "../EventBus";
     import { autosize } from "../utils/domUtils";
     import {
@@ -38,7 +39,7 @@
     import { formatTaskAsAiXml } from "../utils/aiExportUtils";
     import { copyTextToClipboard } from "../utils/clipboardUtils";
     import { renderTaskMarkdown } from "../utils/markdownRenderUtils";
-    import { resolveTaskReadingLayout } from "../settings";
+    import { resolveTaskLayoutConfig } from "../utils/layoutPresetUtils";
 
     // =============================================
     // Props
@@ -51,9 +52,13 @@
     export let closeModal: () => void = () => {};
     export let centerAlignTasks: boolean = false;
     let settingsSnapshot = plugin?.settings;
-    $: activeReadingLayout = resolveTaskReadingLayout(settingsSnapshot, categoryFilepath);
+    $: activeLayoutConfig = resolveTaskLayoutConfig(settingsSnapshot, categoryFilepath).config;
+    $: activeApplyLayout = Boolean(activeLayoutConfig.applyToDetailAndSteps);
+    $: stepsConstrained = activeApplyLayout && activeLayoutConfig.constrainColumnWidth;
+    $: stepsReadingLayout = stepsConstrained && activeLayoutConfig.textAlign === "left";
+    $: stepsNoSmartBlocks = activeApplyLayout && activeLayoutConfig.textAlign === "center" && !activeLayoutConfig.smartCenterBlocks;
     $: if (settingsSnapshot !== undefined || categoryFilepath) {
-        centerAlignTasks = activeReadingLayout === "smart-center";
+        centerAlignTasks = activeApplyLayout && activeLayoutConfig.textAlign === "center";
     }
     export let showStepsProgressPill: boolean = false;
     export let collapseCompletedSteps: boolean = plugin?.settings?.collapseCompletedSteps ?? true;
@@ -76,7 +81,6 @@
     let saveTimeout: any = null;
     let isDraggingSteps: boolean = false;
     let preDndSteps: TaskStep[] = [];
-    const SAVE_DEBOUNCE_MS = 400;
     const DND_FLIP_DURATION = 150;
 
     // In-Modal Search (Ctrl+F) State
@@ -301,7 +305,7 @@
         if (!task || !categoryFilepath || isDraggingSteps) return [];
         task.steps = persistableSteps(steps);
         const trashedImages = await dataService.updateTask(categoryFilepath, task);
-        EventBus.emit(EventName.TASK_UPDATED, { task, categoryFilepath });
+        EventBus.emit(EventName.TASK_UPDATED, { task, categoryFilepath, source: "steps-modal" });
         return trashedImages;
     }
 
@@ -340,7 +344,7 @@
         if (!task || !categoryFilepath || isDraggingSteps) return;
         task.steps = persistableSteps(steps);
         void dataService.updateTask(categoryFilepath, task);
-        EventBus.emit(EventName.TASK_UPDATED, { task, categoryFilepath });
+        EventBus.emit(EventName.TASK_UPDATED, { task, categoryFilepath, source: "steps-modal" });
     }
 
     // =============================================
@@ -795,14 +799,25 @@
     // External disk/AI sync listener
     async function handleExternalTaskUpdate(payload: any) {
         if (!task || !categoryFilepath || isDraggingSteps) return;
+        if (payload?.source === "steps-modal") return;
+        const isActivelyEditing = () => {
+            const active = document.activeElement;
+            return Boolean(
+                active &&
+                (active.tagName === "TEXTAREA" || active.tagName === "INPUT" || active.closest(".fluent-md-live-editor")) &&
+                active.closest(".task-steps-modal-container, .task-steps-floating-modal")
+            );
+        };
         if (!payload.categoryFilepath || payload.categoryFilepath === categoryFilepath) {
             if (payload.task && payload.task.id === task.id) {
+                if (isActivelyEditing()) return;
                 task = payload.task;
                 steps = ensureStepIds(task.id, task.steps || []);
             } else if (payload.isExternal) {
                 const tasks = await dataService.getTasks(categoryFilepath);
                 const fresh = tasks.find(t => t.id === task.id);
                 if (fresh) {
+                    if (isActivelyEditing()) return;
                     task = fresh;
                     steps = ensureStepIds(task.id, task.steps || []);
                 }
@@ -901,11 +916,13 @@
         window.addEventListener("blur", handleWindowBlur);
         window.addEventListener("beforeunload", handleBeforeUnload);
         const handleSettingsChanged = (payload?: any) => {
-            settingsSnapshot = payload?.settings || plugin?.settings;
+            const nextSettings = payload?.settings || plugin?.settings;
+            settingsSnapshot = nextSettings ? { ...nextSettings } : undefined;
             enableMarkdownRendering = payload?.settings?.enableMarkdownRendering ?? plugin?.settings?.enableMarkdownRendering ?? true;
             collapseCompletedSteps = payload?.settings?.collapseCompletedSteps ?? plugin?.settings?.collapseCompletedSteps ?? true;
             minimalPlaceholders = payload?.settings?.minimalPlaceholders ?? plugin?.settings?.minimalPlaceholders ?? false;
-            centerAlignTasks = resolveTaskReadingLayout(settingsSnapshot, categoryFilepath) === "smart-center";
+            const cfg = resolveTaskLayoutConfig(settingsSnapshot, categoryFilepath).config;
+            centerAlignTasks = Boolean(cfg.applyToDetailAndSteps) && cfg.textAlign === "center";
         };
 
         EventBus.on(EventName.TASK_UPDATED, handleExternalTaskUpdate);
@@ -985,7 +1002,14 @@
     });
 </script>
 
-<div class="task-steps-modal-container" class:is-reading-layout={activeReadingLayout === "reading"} class:is-center-aligned={centerAlignTasks}>
+<div
+    class="task-steps-modal-container"
+    class:ft-col-constrained={stepsConstrained}
+    class:is-reading-layout={stepsReadingLayout}
+    class:is-center-aligned={centerAlignTasks}
+    class:ft-no-smart-blocks={stepsNoSmartBlocks}
+    style="--ft-col-max-width: {activeLayoutConfig.columnMaxWidth}px;"
+>
     <!-- Modal Header -->
     <div class="task-steps-modal-header">
         <div class="task-steps-modal-title-box">
@@ -1142,7 +1166,7 @@
                         class:is-done={step.done}
                         class:is-center-aligned={centerAlignTasks}
                         class:is-step-collapsed={isStepCollapsed(step, expandedStepIds, collapseCompletedSteps, true)}
-                        animate:flip={{ duration: DND_FLIP_DURATION }}
+                        animate:translateFlip={{ duration: DND_FLIP_DURATION, enabled: isDraggingSteps }}
                         on:click={(e) => handleStepItemClick(e, step.id)}
                     >
                         <div class="steps-modal-left-controls">

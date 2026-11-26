@@ -3,7 +3,7 @@
     import { EditorSelection, EditorState, Prec, type Extension } from "@codemirror/state";
     import { EditorView, keymap, placeholder as cmPlaceholder } from "@codemirror/view";
     import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-    import { createLiveMarkdownExtension } from "../utils/liveMarkdownExtension";
+    import { createLiveMarkdownExtension, shouldSyncExternalEditorValue } from "../utils/liveMarkdownExtension";
     import type { PreviewClickCaretContext } from "../utils/markdownCaretUtils";
 
     export let value = "";
@@ -22,18 +22,28 @@
 
     let hostEl: HTMLDivElement | null = null;
     let view: EditorView | null = null;
-    let lastEmittedValue: string = (value || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-    let isSyncingExternal = false;
-    let isComposing = false;
 
     function normalizeDocText(text: string): string {
         return (text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
     }
 
+    // Keep sync/IME flags non-reactive so flipping them never triggers Svelte's `$:` prop sync.
+    const syncState = {
+        isComposing: false,
+        isSyncingExternal: false,
+        lastEmittedValue: normalizeDocText(value),
+        lastSyncedProp: normalizeDocText(value),
+        recentEmits: [] as string[],
+    };
+
     function emitCurrentDoc(targetView: EditorView) {
         const next = targetView.state.doc.toString();
-        if (next !== lastEmittedValue) {
-            lastEmittedValue = next;
+        if (next !== syncState.lastEmittedValue) {
+            syncState.lastEmittedValue = next;
+            syncState.recentEmits.push(next);
+            if (syncState.recentEmits.length > 16) {
+                syncState.recentEmits.shift();
+            }
             onInput(next);
         }
     }
@@ -44,7 +54,7 @@
                 {
                     key: "Enter",
                     run: (v) => {
-                        if (!submitOnEnter || isComposing || v.composing) {
+                        if (!submitOnEnter || syncState.isComposing || v.composing) {
                             return false;
                         }
                         onSubmit();
@@ -54,7 +64,7 @@
                 {
                     key: "Shift-Enter",
                     run: (v) => {
-                        if (!submitOnEnter || isComposing || v.composing) {
+                        if (!submitOnEnter || syncState.isComposing || v.composing) {
                             return false;
                         }
                         v.dispatch(v.state.replaceSelection("\n"));
@@ -75,7 +85,9 @@
     onMount(() => {
         if (!hostEl) return;
         const initialDoc = normalizeDocText(value);
-        lastEmittedValue = initialDoc;
+        syncState.lastEmittedValue = initialDoc;
+        syncState.lastSyncedProp = initialDoc;
+        syncState.recentEmits.length = 0;
 
         const state = EditorState.create({
             doc: initialDoc,
@@ -87,7 +99,10 @@
                 buildKeymapExtension(),
                 keymap.of([...historyKeymap, ...defaultKeymap]),
                 EditorView.updateListener.of((update) => {
-                    if (update.docChanged && !isSyncingExternal && !isComposing && !update.view.composing) {
+                    if (syncState.isSyncingExternal || syncState.isComposing || update.view.composing) {
+                        return;
+                    }
+                    if (update.docChanged || update.view.state.doc.toString() !== syncState.lastEmittedValue) {
                         emitCurrentDoc(update.view);
                     }
                 }),
@@ -96,21 +111,27 @@
                         onFocus();
                     },
                     blur: () => {
-                        if (isComposing && view) {
-                            isComposing = false;
+                        if (syncState.isComposing && view) {
+                            syncState.isComposing = false;
                             emitCurrentDoc(view);
                         }
+                        syncState.recentEmits.length = 0;
                         onBlur();
                     },
                     mousedown: (e) => {
                         e.stopPropagation();
                     },
                     compositionstart: () => {
-                        isComposing = true;
+                        syncState.isComposing = true;
                     },
                     compositionend: (_e, v) => {
-                        isComposing = false;
+                        syncState.isComposing = false;
                         emitCurrentDoc(v);
+                        window.requestAnimationFrame(() => {
+                            if (view && !syncState.isComposing && !view.composing) {
+                                emitCurrentDoc(view);
+                            }
+                        });
                     },
                 }),
             ],
@@ -129,22 +150,43 @@
         }
     });
 
-    $: if (view && !isComposing && !view.composing) {
-        const normalizedProp = normalizeDocText(value);
-        if (normalizedProp !== lastEmittedValue && normalizedProp !== view.state.doc.toString()) {
-            isSyncingExternal = true;
-            try {
-                const curHead = Math.min(view.state.selection.main.head, normalizedProp.length);
-                view.dispatch({
-                    changes: { from: 0, to: view.state.doc.length, insert: normalizedProp },
-                    selection: EditorSelection.cursor(curHead),
-                });
-                lastEmittedValue = normalizedProp;
-            } finally {
-                isSyncingExternal = false;
-            }
+    function syncExternalProp(rawProp: string) {
+        const normalizedProp = normalizeDocText(rawProp);
+        const prevSyncedProp = syncState.lastSyncedProp;
+        syncState.lastSyncedProp = normalizedProp;
+        if (!view) return;
+
+        const currentDoc = view.state.doc.toString();
+        if (
+            !shouldSyncExternalEditorValue({
+                nextProp: normalizedProp,
+                lastSyncedProp: prevSyncedProp,
+                lastEmittedValue: syncState.lastEmittedValue,
+                currentDoc,
+                isComposing: syncState.isComposing,
+                viewComposing: view.composing,
+                hasFocus: view.hasFocus,
+                recentEmits: syncState.recentEmits,
+            })
+        ) {
+            return;
+        }
+
+        syncState.isSyncingExternal = true;
+        try {
+            const curHead = Math.min(view.state.selection.main.head, normalizedProp.length);
+            view.dispatch({
+                changes: { from: 0, to: view.state.doc.length, insert: normalizedProp },
+                selection: EditorSelection.cursor(curHead),
+            });
+            syncState.lastEmittedValue = normalizedProp;
+            syncState.recentEmits.length = 0;
+        } finally {
+            syncState.isSyncingExternal = false;
         }
     }
+
+    $: syncExternalProp(value);
 
     /** Focuses the CM6 Live Preview editor at a mapped click caret and preserves clicked line Y. */
     export function focusAtCaretContext(

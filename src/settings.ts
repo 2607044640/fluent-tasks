@@ -7,8 +7,18 @@ import {
     type MarkdownCustomColors,
     type MarkdownThemeId,
 } from "./utils/markdownRenderUtils";
+import {
+    getAllLayoutPresets,
+    resolveActiveLayoutPresetId,
+    resolveTaskLayoutConfig,
+    type LayoutPreset,
+    type LayoutPresetConfig,
+    type LayoutPresetId,
+} from "./utils/layoutPresetUtils";
 
-export type TaskReadingLayout = "reading" | "smart-center";
+export type TaskReadingLayout = LayoutPresetId;
+export type { LayoutPresetId, LayoutPresetConfig, LayoutPreset };
+export { resolveTaskLayoutConfig, getAllLayoutPresets };
 
 export interface FluentTasksSettings {
     accentColor: string;
@@ -39,6 +49,8 @@ export interface FluentTasksSettings {
     quickListSearchMode: 'list' | 'task';
     taskReadingLayout: TaskReadingLayout;
     listReadingLayouts: Record<string, TaskReadingLayout>;
+    layoutPresetOverrides: Record<string, Partial<LayoutPresetConfig>>;
+    customLayoutPresets: LayoutPreset[];
     centerAlignTasks: boolean;
     disableStars: boolean;
     hiddenStarMode: boolean;
@@ -86,6 +98,8 @@ export const DEFAULT_SETTINGS: FluentTasksSettings = {
     wrapTaskTitles: true,
     taskReadingLayout: "reading",
     listReadingLayouts: {},
+    layoutPresetOverrides: {},
+    customLayoutPresets: [],
     centerAlignTasks: false,
     disableStars: false,
     hiddenStarMode: false,
@@ -160,23 +174,38 @@ export class FluentTasksSettingTab extends PluginSettingTab {
 
         new Setting(readingEl)
             .setName("Task list: Default reading layout")
-            .setDesc("Default reading layout for lists: Reading (centered 760px column like Obsidian notes) or Smart center (centered titles with block-centered left-aligned lists). Individual lists can remember their own override from the list menu.")
-            .addDropdown(dropdown => dropdown
-                .addOption("reading", "Reading (centered column, default)")
-                .addOption("smart-center", "Smart center (centered blocks)")
-                .setValue(this.plugin.settings.taskReadingLayout ?? "reading")
-                .onChange(async (value: string) => {
-                    const layout: TaskReadingLayout = value === "smart-center" ? "smart-center" : "reading";
-                    this.plugin.settings.taskReadingLayout = layout;
-                    this.plugin.settings.centerAlignTasks = layout === "smart-center";
-                    await this.plugin.saveSettings();
-                }))
+            .setDesc("Default reading layout preset for task lists (customizable inside Layout studio). Individual lists can remember their own override from the list menu or Layout studio.")
+            .addDropdown(dropdown => {
+                const presets = getAllLayoutPresets(this.plugin.settings);
+                for (const preset of presets) {
+                    const suffix = preset.id === "reading" ? " (Default)" : "";
+                    dropdown.addOption(preset.id, `${preset.name}${suffix}`);
+                }
+                dropdown
+                    .setValue(resolveActiveLayoutPresetId(this.plugin.settings))
+                    .onChange(async (value: string) => {
+                        this.plugin.settings.taskReadingLayout = value;
+                        const resolved = resolveTaskLayoutConfig(this.plugin.settings);
+                        this.plugin.settings.centerAlignTasks = resolved.config.textAlign === "center";
+                        await this.plugin.saveSettings();
+                    });
+            })
             .addExtraButton(button => button
                 .setIcon("rotate-ccw")
                 .setTooltip("Reset per-list layout overrides")
                 .onClick(async () => {
                     this.plugin.settings.listReadingLayouts = {};
                     await this.plugin.saveSettings();
+                }));
+
+        new Setting(readingEl)
+            .setName("Task list: Layout studio")
+            .setDesc("Open the full-screen layout editor with live preview, column width controls, and customizable presets.")
+            .addButton(button => button
+                .setButtonText("Open layout studio")
+                .setCta()
+                .onClick(() => {
+                    this.plugin.openLayoutModal(this.plugin.lastSelectedCategoryFilepath);
                 }));
 
         new Setting(readingEl)
@@ -195,10 +224,31 @@ export class FluentTasksSettingTab extends PluginSettingTab {
             .setDesc(t("setting_task_separator_width_desc") || "Adjust the horizontal width percentage of the subtle hairline gradient separator between tasks (0% to 100%, 0% hides the line, default: 90%).")
             .addSlider(slider => slider
                 .setLimits(0, 100, 5)
-                .setValue(this.plugin.settings.taskSeparatorWidth ?? 90)
+                .setValue(resolveTaskLayoutConfig(this.plugin.settings).config.separatorWidth ?? 90)
                 .setDynamicTooltip()
                 .onChange(async (value) => {
                     this.plugin.settings.taskSeparatorWidth = value;
+                    const activeId = resolveActiveLayoutPresetId(this.plugin.settings);
+                    const customIdx = (this.plugin.settings.customLayoutPresets || []).findIndex((p) => p.id === activeId);
+                    if (customIdx >= 0) {
+                        const nextCustom = [...this.plugin.settings.customLayoutPresets];
+                        nextCustom[customIdx] = {
+                            ...nextCustom[customIdx],
+                            config: {
+                                ...nextCustom[customIdx].config,
+                                separatorWidth: value,
+                            },
+                        };
+                        this.plugin.settings.customLayoutPresets = nextCustom;
+                    } else {
+                        this.plugin.settings.layoutPresetOverrides = {
+                            ...(this.plugin.settings.layoutPresetOverrides || {}),
+                            [activeId]: {
+                                ...(this.plugin.settings.layoutPresetOverrides?.[activeId] || {}),
+                                separatorWidth: value,
+                            },
+                        };
+                    }
                     await this.plugin.saveSettings();
                     this.plugin.applySettings();
                 }));
@@ -677,20 +727,11 @@ export class FluentTasksSettingTab extends PluginSettingTab {
     }
 }
 
-/** Resolve effective reading layout for a list (per-list override > global default). */
+/** Resolve effective reading layout preset ID for a list (per-list override > global default). */
 export function resolveTaskReadingLayout(
     settings: Partial<FluentTasksSettings> | undefined,
     categoryFilepath?: string | null
 ): TaskReadingLayout {
-    if (categoryFilepath && settings?.listReadingLayouts) {
-        const override = settings.listReadingLayouts[categoryFilepath];
-        if (override === "reading" || override === "smart-center") {
-            return override;
-        }
-    }
-    if (settings?.taskReadingLayout === "reading" || settings?.taskReadingLayout === "smart-center") {
-        return settings.taskReadingLayout;
-    }
-    return "reading";
+    return resolveActiveLayoutPresetId(settings, categoryFilepath);
 }
 

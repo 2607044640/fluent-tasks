@@ -4,7 +4,7 @@ import { ImagePreviewModal } from "./ImagePreviewModal";
 import type { DataService } from "../DataService";
 import type FluentTasksPlugin from "../main";
 import type { TaskItem } from "../types";
-import { resolveTaskReadingLayout } from "../settings";
+import { resolveTaskLayoutConfig, type LayoutPresetConfig } from "../utils/layoutPresetUtils";
 
 export class TaskStepsModal extends Modal {
     private component: TaskStepsModalView | null = null;
@@ -37,13 +37,21 @@ export class TaskStepsModal extends Modal {
         const { contentEl, modalEl } = this;
         contentEl.empty();
         modalEl.addClass("task-steps-floating-modal");
-        const readingLayout = resolveTaskReadingLayout(this.plugin?.settings, this.categoryFilepath);
-        const isCenterAligned = readingLayout === "smart-center";
-        const isReading = readingLayout === "reading";
+        const layoutConfig = resolveTaskLayoutConfig(this.plugin?.settings, this.categoryFilepath).config;
+        const apply = Boolean(layoutConfig.applyToDetailAndSteps);
+        const isCenterAligned = apply && layoutConfig.textAlign === "center";
+        const isConstrained = apply && layoutConfig.constrainColumnWidth;
+        const isReading = isConstrained && !isCenterAligned;
+        const noSmartBlocks = isCenterAligned && !layoutConfig.smartCenterBlocks;
         modalEl.toggleClass("is-center-aligned", isCenterAligned);
         this.containerEl.toggleClass("is-center-aligned", isCenterAligned);
         modalEl.toggleClass("is-reading-layout", isReading);
         this.containerEl.toggleClass("is-reading-layout", isReading);
+        modalEl.toggleClass("ft-col-constrained", isConstrained);
+        this.containerEl.toggleClass("ft-col-constrained", isConstrained);
+        modalEl.toggleClass("ft-no-smart-blocks", noSmartBlocks);
+        this.containerEl.toggleClass("ft-no-smart-blocks", noSmartBlocks);
+        modalEl.setCssProps({ "--ft-col-max-width": `${layoutConfig.columnMaxWidth}px` });
         contentEl.addClass("task-steps-modal-content");
 
         window.addEventListener("beforeunload", this.beforeUnloadHandler);

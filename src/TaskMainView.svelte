@@ -1,11 +1,10 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from "svelte";
     import { dndzone, TRIGGERS, SHADOW_ITEM_MARKER_PROPERTY_NAME } from "svelte-dnd-action";
-    import { flip } from "svelte/animate";
     import { EventBus } from "./EventBus";
     import { DataService } from "./DataService";
     import { EventName, VIEW_TYPE_MAIN, type CategoryInfo, type GroupInfo, type TaskItem, type FocusedPillItem, parseFocusedGroupKey, STARRED_CATEGORY_PATH, STARRED_CATEGORY_NAME } from "./types";
-    import { killDndGhostElement, removeDndGhostShield, injectDndGhostShield } from "./utils/dndUtils";
+    import { killDndGhostElement, removeDndGhostShield, injectDndGhostShield, translateFlip } from "./utils/dndUtils";
     import { portal, autosize } from "./utils/domUtils";
     import { calculatePopoverPosition, type PopoverContentType } from "./utils/popoverUtils";
     import { getRelativeTime, getRecurrenceLabel } from "./utils/timeUtils";
@@ -23,7 +22,8 @@
     import { t, isChinese } from "./lang/helpers";
     import { Logger } from "./Logger";
     import { isQuickListHotkeyAssigned, openHotkeySettingsForQuickList } from "./utils/hotkeyUtils";
-    import { resolveTaskReadingLayout, type TaskReadingLayout } from "./settings";
+    import { type TaskReadingLayout } from "./settings";
+    import { resolveTaskLayoutConfig } from "./utils/layoutPresetUtils";
     import TaskImageStrip from "./components/TaskImageStrip.svelte";
     import {
         getTitleImages,
@@ -77,12 +77,22 @@
     let enableTaskWeightMode: boolean = plugin?.settings?.enableTaskWeightMode ?? false;
     let defaultReadingLayout: TaskReadingLayout = plugin?.settings?.taskReadingLayout ?? "reading";
     let listReadingLayouts: Record<string, TaskReadingLayout> = { ...(plugin?.settings?.listReadingLayouts || {}) };
-    $: currentReadingLayout = resolveTaskReadingLayout(
-        { taskReadingLayout: defaultReadingLayout, listReadingLayouts },
+    let layoutPresetOverrides = { ...(plugin?.settings?.layoutPresetOverrides || {}) };
+    let customLayoutPresets = [...(plugin?.settings?.customLayoutPresets || [])];
+    let taskSeparatorWidth: number = plugin?.settings?.taskSeparatorWidth ?? 90;
+    $: resolvedLayout = resolveTaskLayoutConfig(
+        {
+            taskReadingLayout: defaultReadingLayout,
+            listReadingLayouts,
+            layoutPresetOverrides,
+            customLayoutPresets,
+            taskSeparatorWidth,
+        },
         currentCategory?.filepath
     );
-    $: centerAlignTasks = currentReadingLayout === "smart-center";
-    $: isReadingLayout = currentReadingLayout === "reading";
+    $: activeLayoutConfig = resolvedLayout.config;
+    $: centerAlignTasks = activeLayoutConfig.textAlign === "center";
+    $: isReadingLayout = activeLayoutConfig.constrainColumnWidth && activeLayoutConfig.textAlign === "left";
     let hiddenStarMode: boolean = plugin?.settings?.hiddenStarMode ?? plugin?.settings?.disableStars ?? false;
     let disableStars: boolean = hiddenStarMode;
     let hideLeftSidebar: boolean = plugin?.settings?.hideLeftSidebar ?? false;
@@ -1543,6 +1553,9 @@
         enableTaskWeightMode = s.enableTaskWeightMode ?? false;
         defaultReadingLayout = s.taskReadingLayout ?? "reading";
         listReadingLayouts = { ...(s.listReadingLayouts || {}) };
+        layoutPresetOverrides = { ...(s.layoutPresetOverrides || {}) };
+        customLayoutPresets = Array.isArray(s.customLayoutPresets) ? [...s.customLayoutPresets] : [];
+        taskSeparatorWidth = s.taskSeparatorWidth ?? 90;
         hideDetailBadge = s.hideDetailBadge ?? false;
         minimalPlaceholders = s.minimalPlaceholders ?? false;
         hiddenStarMode = s.hiddenStarMode !== undefined ? s.hiddenStarMode : (s.disableStars ?? false);
@@ -2303,6 +2316,36 @@
             return;
         }
         if (!payload.categoryFilepath || payload.categoryFilepath === currentCategory?.filepath) {
+            if (payload?.task && (payload.source === "detail" || payload.source === "steps-modal")) {
+                const updated = payload.task as TaskItem;
+                const replaceInList = (arr: TaskItem[]): { list: TaskItem[]; found: boolean } => {
+                    const idx = arr.findIndex((t) => t.id === updated.id);
+                    if (idx === -1) return { list: arr, found: false };
+                    const next = [...arr];
+                    next[idx] = {
+                        ...updated,
+                        steps: updated.steps ? updated.steps.map((s) => ({ ...s })) : [],
+                    };
+                    return { list: next, found: true };
+                };
+
+                if (!updated.completed) {
+                    const res = replaceInList(rawIncompleteTasks);
+                    if (res.found) {
+                        rawIncompleteTasks = res.list;
+                        incompleteTasks = replaceInList(incompleteTasks).list;
+                        return;
+                    }
+                } else {
+                    const res = replaceInList(rawCompletedTasks);
+                    if (res.found) {
+                        rawCompletedTasks = res.list;
+                        completedTasks = replaceInList(completedTasks).list;
+                        return;
+                    }
+                }
+            }
+
             await loadTasks();
             if (payload.isExternal && selectedTaskId && currentCategory) {
                 if (!plugin?.isPluginPageActive || plugin.isPluginPageActive()) {
@@ -3720,29 +3763,12 @@
         });
     }
 
-    async function setCurrentListReadingLayout(nextLayout: TaskReadingLayout) {
-        if (!plugin?.settings) return;
-        const filepath = currentCategory?.filepath;
-        if (filepath) {
-            const nextOverrides = { ...(plugin.settings.listReadingLayouts || {}) };
-            const globalDefault = plugin.settings.taskReadingLayout ?? "reading";
-            if (nextLayout === globalDefault) {
-                delete nextOverrides[filepath];
-            } else {
-                nextOverrides[filepath] = nextLayout;
-            }
-            listReadingLayouts = nextOverrides;
-            plugin.settings.listReadingLayouts = nextOverrides;
-        } else {
-            defaultReadingLayout = nextLayout;
-            plugin.settings.taskReadingLayout = nextLayout;
-            plugin.settings.centerAlignTasks = nextLayout === "smart-center";
-        }
-        await plugin.saveSettings();
-    }
-
     function openColorThemeModal() {
         plugin?.openColorThemeModal?.();
+    }
+
+    function openLayoutStudioModal() {
+        plugin?.openLayoutModal?.(currentCategory?.filepath, currentCategory?.name);
     }
 
     function openHeaderMoreMenu(e: MouseEvent | KeyboardEvent) {
@@ -3761,26 +3787,15 @@
 
         menu.addSeparator();
 
-        // 1. Comfortable Reading Layouts (Obsidian-style column vs Smart Center blocks)
+        // 1. Floating Studio entry points (Layout & Color)
         menu.addItem((item) => {
-            item.setTitle("Layout: Reading")
-                .setIcon("book-open")
-                .setChecked(isReadingLayout)
+            item.setTitle("Layout")
+                .setIcon("sliders-horizontal")
                 .onClick(() => {
-                    void setCurrentListReadingLayout("reading");
+                    openLayoutStudioModal();
                 });
         });
 
-        menu.addItem((item) => {
-            item.setTitle("Layout: Smart Center")
-                .setIcon("align-center")
-                .setChecked(centerAlignTasks)
-                .onClick(() => {
-                    void setCurrentListReadingLayout("smart-center");
-                });
-        });
-
-        // 2. Color Theme floating studio
         menu.addItem((item) => {
             item.setTitle("Color")
                 .setIcon("palette")
@@ -3985,9 +4000,17 @@
     class="main-container" 
     bind:this={mainContainerEl} 
     class:wrap-titles={wrapTaskTitles} 
+    class:ft-col-constrained={activeLayoutConfig.constrainColumnWidth}
+    class:ft-chrome-constrained={activeLayoutConfig.constrainColumnWidth && activeLayoutConfig.alignChromeToColumn}
     class:reading-layout={isReadingLayout}
     class:center-tasks={centerAlignTasks} 
+    class:ft-no-smart-blocks={centerAlignTasks && !activeLayoutConfig.smartCenterBlocks}
+    class:ft-controls-top={activeLayoutConfig.controlsVerticalAlign === "top"}
+    class:ft-controls-center={activeLayoutConfig.controlsVerticalAlign === "center"}
+    class:ft-density-compact={activeLayoutConfig.cardDensity === "compact"}
+    class:ft-density-spacious={activeLayoutConfig.cardDensity === "spacious"}
     class:has-header-title={showListTitleInHeader}
+    style="--ft-col-max-width: {activeLayoutConfig.columnMaxWidth}px; --task-separator-width: {activeLayoutConfig.separatorWidth}%; --task-separator-display: {activeLayoutConfig.separatorWidth === 0 ? 'none' : 'block'};"
     role="application"
     on:pointerdown|capture={handleMainPointerDown}
     on:pointerup|capture={handleMainPointerUp}
@@ -4083,7 +4106,7 @@
                                         tabindex="0"
                                         aria-expanded={item.kind === "group" ? openFocusedGroupId === item.group.id : undefined}
                                         title={item.kind === "group" ? `${item.name} (${item.group.items.length})` : item.name}
-                                        animate:flip={{ duration: DND_FLIP_DURATION }}
+                                        animate:translateFlip={{ duration: DND_FLIP_DURATION }}
                                         on:click={(e) => item.kind === "group"
                                             ? toggleFocusedGroupDropdown(item.group, e.currentTarget)
                                             : handleSelectFocusedCategory(item.category)}
@@ -4427,7 +4450,7 @@
                 {@const badgeData = getTaskBadges(task)}
                 <div
                     id={'task-' + task.id}
-                    animate:flip={{duration: DND_FLIP_DURATION}}
+                    animate:translateFlip={{duration: DND_FLIP_DURATION}}
                     class="task-item"
                     class:has-images={getTitleImages(task).length > 0}
                     class:is-center-aligned={centerAlignTasks}
@@ -4733,7 +4756,7 @@
                             {@const badgeData = getTaskBadges(task)}
                             <div
                                 id={'task-' + task.id}
-                                animate:flip={{duration: DND_FLIP_DURATION}}
+                                animate:translateFlip={{duration: DND_FLIP_DURATION}}
                                 class="task-item completed"
                                 class:has-images={getTitleImages(task).length > 0}
                                 class:is-center-aligned={centerAlignTasks}

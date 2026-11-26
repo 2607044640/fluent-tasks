@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from "svelte";
     import { dndzone } from "svelte-dnd-action";
-    import { flip } from "svelte/animate";
+    import { translateFlip } from "./utils/dndUtils";
     import { EventBus } from "./EventBus";
     import { DataService } from "./DataService";
     import { EventName, STARRED_CATEGORY_PATH, type TaskItem, type TaskStep, type RecurrenceRule, type TrashedImageBackup } from "./types";
@@ -48,7 +48,7 @@
     } from "./utils/imageAttachmentUtils";
     import { ImagePreviewModal } from "./modals/ImagePreviewModal";
     import { renderTaskMarkdown } from "./utils/markdownRenderUtils";
-    import { resolveTaskReadingLayout } from "./settings";
+    import { resolveTaskLayoutConfig } from "./utils/layoutPresetUtils";
 
     const DND_FLIP_DURATION = 150;
 
@@ -61,9 +61,13 @@
     export let isFullscreen: boolean = plugin?.settings?.fullscreenDetailModal ?? true;
     export let centerAlignTasks: boolean = false;
     let settingsSnapshot = plugin?.settings;
-    $: activeReadingLayout = resolveTaskReadingLayout(settingsSnapshot, categoryFilepath);
+    $: activeLayoutConfig = resolveTaskLayoutConfig(settingsSnapshot, categoryFilepath).config;
+    $: activeApplyLayout = Boolean(activeLayoutConfig.applyToDetailAndSteps);
+    $: detailConstrained = activeApplyLayout && activeLayoutConfig.constrainColumnWidth;
+    $: detailReadingLayout = detailConstrained && activeLayoutConfig.textAlign === "left";
+    $: detailNoSmartBlocks = activeApplyLayout && activeLayoutConfig.textAlign === "center" && !activeLayoutConfig.smartCenterBlocks;
     $: if (settingsSnapshot !== undefined || categoryFilepath) {
-        centerAlignTasks = activeReadingLayout === "smart-center";
+        centerAlignTasks = activeApplyLayout && activeLayoutConfig.textAlign === "center";
     }
     export let collapseCompletedSteps: boolean = plugin?.settings?.collapseCompletedSteps ?? true;
     export let minimalPlaceholders: boolean = plugin?.settings?.minimalPlaceholders ?? false;
@@ -424,8 +428,10 @@
     }
 
     function handleSettingsChanged(payload?: any) {
-        settingsSnapshot = payload?.settings || plugin?.settings;
-        centerAlignTasks = resolveTaskReadingLayout(settingsSnapshot, categoryFilepath) === "smart-center";
+        const nextSettings = payload?.settings || plugin?.settings;
+        settingsSnapshot = nextSettings ? { ...nextSettings } : undefined;
+        const cfg = resolveTaskLayoutConfig(settingsSnapshot, categoryFilepath).config;
+        centerAlignTasks = Boolean(cfg.applyToDetailAndSteps) && cfg.textAlign === "center";
         isFullscreen = payload?.settings?.fullscreenDetailModal ?? plugin?.settings?.fullscreenDetailModal ?? true;
         collapseCompletedSteps = payload?.settings?.collapseCompletedSteps ?? plugin?.settings?.collapseCompletedSteps ?? true;
         minimalPlaceholders = payload?.settings?.minimalPlaceholders ?? plugin?.settings?.minimalPlaceholders ?? false;
@@ -666,6 +672,9 @@
     function handleTitleBlur() {
         if (isComposingTitle) {
             isComposingTitle = false;
+        }
+        if (task) {
+            task = task;
         }
         if (editingField?.type === "title") {
             editingField = null;
@@ -1945,7 +1954,19 @@
     }
 </script>
 
-<div class="detail-container" class:is-reading-layout={activeReadingLayout === "reading"} class:is-center-aligned={centerAlignTasks} class:is-modal={isModal} on:wheel={handleContainerWheel} on:paste={handlePaste} on:dragover|preventDefault on:drop={handleDrop}>
+<div
+    class="detail-container"
+    class:ft-col-constrained={detailConstrained}
+    class:is-reading-layout={detailReadingLayout}
+    class:is-center-aligned={centerAlignTasks}
+    class:ft-no-smart-blocks={detailNoSmartBlocks}
+    class:is-modal={isModal}
+    style="--ft-col-max-width: {activeLayoutConfig.columnMaxWidth}px;"
+    on:wheel={handleContainerWheel}
+    on:paste={handlePaste}
+    on:dragover|preventDefault
+    on:drop={handleDrop}
+>
     {#if task}
         <!-- Pinned Header: Checkbox + Title + Actions -->
         <!-- svelte-ignore a11y-click-events-have-key-events -->
@@ -2018,8 +2039,11 @@
                             onFocus={() => { focusedTarget = { type: 'title' }; }}
                             onInput={(val) => {
                                 if (task) {
+                                    const prevImgCount = getTitleImages(task).length;
                                     task.title = val;
-                                    task = task;
+                                    if (getTitleImages(task).length !== prevImgCount) {
+                                        task = task;
+                                    }
                                     scheduleSave();
                                 }
                             }}
@@ -2155,7 +2179,7 @@
                                  data-step-id={step.id}
                                  class:is-center-aligned={centerAlignTasks}
                                  class:is-step-collapsed={isStepCollapsed(step, expandedStepIds, collapseCompletedSteps, isModal)}
-                                 animate:flip={{ duration: DND_FLIP_DURATION }}
+                                 animate:translateFlip={{ duration: DND_FLIP_DURATION, enabled: isDraggingSteps }}
                                  on:click={(e) => handleStepItemClick(e, step.id)}>
                                 <div class="step-left-controls">
                                     <span class="step-drag-handle" title="Drag to reorder">
@@ -2433,12 +2457,22 @@
                     onFocus={() => { focusedTarget = { type: 'note' }; }}
                     onInput={(val) => {
                         if (task) {
+                            const wasNonEmpty = Boolean((task.note || "").trim());
+                            const prevImgCount = getNoteImages(task).length;
                             task.note = val;
-                            task = task;
+                            if (
+                                Boolean(val.trim()) !== wasNonEmpty ||
+                                getNoteImages(task).length !== prevImgCount
+                            ) {
+                                task = task;
+                            }
                             scheduleSave();
                         }
                     }}
                     onBlur={() => {
+                        if (task) {
+                            task = task;
+                        }
                         if (editingField?.type === "note") editingField = null;
                         void flushSaveSync();
                     }}

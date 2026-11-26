@@ -6,6 +6,7 @@ import type FluentTasksPlugin from "../main";
 import type { TaskItem } from "../types";
 import { EventBus } from "../EventBus";
 import { EventName } from "../types";
+import { resolveTaskLayoutConfig, type LayoutPresetConfig } from "../utils/layoutPresetUtils";
 import { resolveTaskReadingLayout, type TaskReadingLayout } from "../settings";
 
 export class TaskDetailModal extends Modal {
@@ -53,13 +54,9 @@ export class TaskDetailModal extends Modal {
             this.containerEl.addClass("has-fullscreen-detail-modal");
         }
 
-        const readingLayout = resolveTaskReadingLayout(this.plugin?.settings, this.initialCategoryFilepath);
-        const isCenterAligned = readingLayout === "smart-center";
-        const isReading = readingLayout === "reading";
-        modalEl.toggleClass("is-center-aligned", isCenterAligned);
-        this.containerEl.toggleClass("is-center-aligned", isCenterAligned);
-        modalEl.toggleClass("is-reading-layout", isReading);
-        this.containerEl.toggleClass("is-reading-layout", isReading);
+        const resolvedLayout = resolveTaskLayoutConfig(this.plugin?.settings, this.initialCategoryFilepath);
+        const appliedCenter = resolvedLayout.config.applyToDetailAndSteps && resolvedLayout.config.textAlign === "center";
+        this.applyLayoutClassesAndVars(resolvedLayout.config);
 
         EventBus.on(EventName.DETAIL_CLOSE, this.detailCloseHandler);
 
@@ -70,7 +67,7 @@ export class TaskDetailModal extends Modal {
                 plugin: this.plugin,
                 isModal: true,
                 isFullscreen: isFullscreen,
-                centerAlignTasks: isCenterAligned,
+                centerAlignTasks: appliedCenter,
                 collapseCompletedSteps: this.plugin?.settings?.collapseCompletedSteps ?? true,
                 minimalPlaceholders: this.plugin?.settings?.minimalPlaceholders ?? false,
                 onCloseModal: () => this.forceClose(),
@@ -94,16 +91,38 @@ export class TaskDetailModal extends Modal {
         }
     }
 
-    public setReadingLayout(layout: TaskReadingLayout) {
-        const isCenter = layout === "smart-center";
-        const isReading = layout === "reading";
+    private applyLayoutClassesAndVars(config: LayoutPresetConfig) {
+        const apply = Boolean(config.applyToDetailAndSteps);
+        const isCenter = apply && config.textAlign === "center";
+        const isConstrained = apply && config.constrainColumnWidth;
+        const isReading = isConstrained && !isCenter;
+        const noSmartBlocks = isCenter && !config.smartCenterBlocks;
+
         this.modalEl.toggleClass("is-center-aligned", isCenter);
         this.containerEl.toggleClass("is-center-aligned", isCenter);
         this.modalEl.toggleClass("is-reading-layout", isReading);
         this.containerEl.toggleClass("is-reading-layout", isReading);
+        this.modalEl.toggleClass("ft-col-constrained", isConstrained);
+        this.containerEl.toggleClass("ft-col-constrained", isConstrained);
+        this.modalEl.toggleClass("ft-no-smart-blocks", noSmartBlocks);
+        this.containerEl.toggleClass("ft-no-smart-blocks", noSmartBlocks);
+        this.modalEl.setCssProps({ "--ft-col-max-width": `${config.columnMaxWidth}px` });
+    }
+
+    public setLayoutConfig(config: LayoutPresetConfig) {
+        this.applyLayoutClassesAndVars(config);
         if (this.component) {
-            this.component.$set({ centerAlignTasks: isCenter });
+            const appliedCenter = Boolean(config.applyToDetailAndSteps) && config.textAlign === "center";
+            this.component.$set({ centerAlignTasks: appliedCenter });
         }
+    }
+
+    public setReadingLayout(layout: TaskReadingLayout) {
+        const resolved = resolveTaskLayoutConfig(
+            { ...(this.plugin?.settings || {}), taskReadingLayout: layout },
+            undefined
+        );
+        this.setLayoutConfig(resolved.config);
     }
 
     public setCenterAligned(centerAligned: boolean) {
@@ -117,7 +136,7 @@ export class TaskDetailModal extends Modal {
     }
 
     loadTask(task: TaskItem, categoryFilepath: string) {
-        this.setReadingLayout(resolveTaskReadingLayout(this.plugin?.settings, categoryFilepath));
+        this.setLayoutConfig(resolveTaskLayoutConfig(this.plugin?.settings, categoryFilepath).config);
         if (this.component) {
             this.component.loadTask(task, categoryFilepath);
         }
