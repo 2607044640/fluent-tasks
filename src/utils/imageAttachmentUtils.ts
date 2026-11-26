@@ -727,7 +727,11 @@ export async function cleanupOrphanImageAttachment(
             let binary: ArrayBuffer | undefined = undefined;
             try {
                 binary = await app.vault.readBinary(targetFile);
-            } catch { /* ignore */ }
+            } catch {
+                try {
+                    binary = await app.vault.adapter.readBinary(targetFile.path);
+                } catch { /* ignore */ }
+            }
 
             const originalPath = targetFile.path;
             await app.fileManager.trashFile(targetFile);
@@ -764,4 +768,57 @@ export async function cleanupOrphanImages(
         }
     }
     return trashed;
+}
+
+/**
+ * Restores previously trashed image backups back onto disk (before UI re-renders).
+ * Uses app.vault.createBinary so Obsidian's Vault file index updates immediately.
+ */
+export async function restoreTrashedImages(
+    app: App,
+    backups?: TrashedImageBackup[]
+): Promise<number> {
+    if (!app || !backups || !Array.isArray(backups) || backups.length === 0) {
+        return 0;
+    }
+
+    let restoredCount = 0;
+    const adapter = app.vault.adapter;
+
+    for (const img of backups) {
+        if (!img?.path) continue;
+        try {
+            const exists = await adapter.exists(img.path);
+            if (exists) continue;
+
+            const normalizedPath = img.path.replace(/\\/g, "/");
+            const lastSlash = normalizedPath.lastIndexOf("/");
+            if (lastSlash > 0) {
+                const parentDir = normalizedPath.substring(0, lastSlash);
+                if (!(await adapter.exists(parentDir))) {
+                    await app.vault.createFolder(parentDir).catch(async () => {
+                        await adapter.mkdir(parentDir).catch(() => {});
+                    });
+                }
+            }
+
+            if (img.binary && img.binary.byteLength > 0) {
+                await app.vault.createBinary(normalizedPath, img.binary);
+                restoredCount++;
+                Logger.log(`[FluentTasks] Restored trashed image attachment: ${normalizedPath}`);
+            } else {
+                const basename = normalizedPath.substring(lastSlash + 1);
+                const trashPath = `.trash/${basename}`;
+                if (basename && await adapter.exists(trashPath)) {
+                    await adapter.rename(trashPath, normalizedPath);
+                    restoredCount++;
+                    Logger.log(`[FluentTasks] Restored trashed image from .trash: ${normalizedPath}`);
+                }
+            }
+        } catch (err) {
+            console.warn(`[FluentTasks] Failed to restore trashed image ${img.path}:`, err);
+        }
+    }
+
+    return restoredCount;
 }

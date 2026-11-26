@@ -2604,6 +2604,7 @@
     }
 
     async function removeImageFromMainTaskTitle(task: TaskItem, imageRef: string) {
+        const preMutationTask: TaskItem = JSON.parse(JSON.stringify(task));
         removeImageFromTaskTitle(task, imageRef);
         if (hoveredThumbnail?.imageRef === imageRef) hoveredThumbnail = null;
         const targetCatPath = (currentCategory?.filepath === STARRED_CATEGORY_PATH && task.sourceFilepath)
@@ -2615,8 +2616,8 @@
             rawIncompleteTasks = rawIncompleteTasks.filter(t => t.id !== task.id);
             rawCompletedTasks = rawCompletedTasks.filter(t => t.id !== task.id);
             if (targetCatPath) {
-                await dataService.deleteTask(targetCatPath, task);
-                EventBus.emit(EventName.TASK_DELETED, { task, categoryFilepath: targetCatPath });
+                const trashedImages = await dataService.deleteTask(targetCatPath, preMutationTask);
+                EventBus.emit(EventName.TASK_DELETED, { task: preMutationTask, categoryFilepath: targetCatPath, trashedImages });
             }
             return;
         }
@@ -2629,9 +2630,6 @@
                 categoryFilepath: targetCatPath,
                 source: 'main-view',
             });
-        }
-        if (actualApp && dataService) {
-            await cleanupOrphanImageAttachment(imageRef, actualApp, dataService, task.id);
         }
     }
 
@@ -3693,24 +3691,10 @@
         const toDelete = all.filter(t => selectedTaskIds.has(t.id));
         if (toDelete.length === 0) return;
 
-        const imagesToInspect: string[] = [];
-        for (const t of toDelete) {
-            for (const img of getAllImagesInTask(t)) {
-                if (!imagesToInspect.some(existing => isSameImageRef(existing, img))) {
-                    imagesToInspect.push(img);
-                }
-            }
-        }
-
         incompleteTasks = incompleteTasks.filter(t => !selectedTaskIds.has(t.id));
         completedTasks = completedTasks.filter(t => !selectedTaskIds.has(t.id));
-        await dataService.saveTasks(currentCategory.filepath, [...incompleteTasks, ...completedTasks]);
+        const trashedImages = await dataService.saveTasks(currentCategory.filepath, [...incompleteTasks, ...completedTasks]);
 
-        let trashedImages: TrashedImageBackup[] = [];
-        if (imagesToInspect.length > 0 && plugin?.app) {
-            trashedImages = await cleanupOrphanImages(imagesToInspect, plugin.app, dataService);
-        }
-        
         selectedTaskIds.clear();
         selectedTaskIds = selectedTaskIds;
         isMultiSelectMode = false;

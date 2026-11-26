@@ -4,6 +4,7 @@ import type FluentTasksPlugin from "../main";
 import { TaskItem, EventName, TrashedImageBackup } from "../types";
 import { EventBus } from "../EventBus";
 import { getTaskWeight } from "../utils/taskUtils";
+import { restoreTrashedImages } from "../utils/imageAttachmentUtils";
 import type HistoryToastContainer from "../components/HistoryToastContainer.svelte";
 
 export type HistoryActionType = "task_update" | "task_create" | "task_delete" | "task_move";
@@ -14,7 +15,8 @@ export interface TaskUpdateAction {
     categoryFilepath: string;
     beforeTask: TaskItem;
     afterTask: TaskItem;
-    field: "weight" | "why" | "title" | "note" | "steps" | "completed" | "starred" | "schedule" | "general";
+    field: "weight" | "why" | "title" | "note" | "steps" | "images" | "completed" | "starred" | "schedule" | "general";
+    trashedImages?: TrashedImageBackup[];
     descriptionUndo: string;
     descriptionRedo: string;
     timestamp: number;
@@ -25,6 +27,7 @@ export interface TaskCreateAction {
     taskId: string;
     categoryFilepath: string;
     task: TaskItem;
+    trashedImages?: TrashedImageBackup[];
     descriptionUndo: string;
     descriptionRedo: string;
     timestamp: number;
@@ -109,6 +112,12 @@ export class HistoryService {
         }
         if (JSON.stringify(before.steps || []) !== JSON.stringify(after.steps || [])) {
             return "steps";
+        }
+        if (
+            JSON.stringify(before.titleImages || []) !== JSON.stringify(after.titleImages || []) ||
+            JSON.stringify(before.images || []) !== JSON.stringify(after.images || [])
+        ) {
+            return "images";
         }
         if (before.dueDate !== after.dueDate || JSON.stringify(before.recurrence) !== JSON.stringify(after.recurrence)) {
             return "schedule";
@@ -202,6 +211,12 @@ export class HistoryService {
                     redo: `Restored subtasks change on "${titleSnippet}"`,
                 };
             }
+            case "images": {
+                return {
+                    undo: `Reverted images on "${titleSnippet}"`,
+                    redo: `Restored images on "${titleSnippet}"`,
+                };
+            }
             case "schedule": {
                 return {
                     undo: `Reverted schedule on "${titleSnippet}"`,
@@ -217,7 +232,28 @@ export class HistoryService {
         }
     }
 
-    public recordTaskUpdate(categoryFilepath: string, beforeTask: TaskItem, afterTask: TaskItem): void {
+    private mergeTrashedImages(
+        existing?: TrashedImageBackup[],
+        incoming?: TrashedImageBackup[]
+    ): TrashedImageBackup[] | undefined {
+        if ((!existing || existing.length === 0) && (!incoming || incoming.length === 0)) {
+            return undefined;
+        }
+        const merged: TrashedImageBackup[] = [...(existing || [])];
+        for (const item of incoming || []) {
+            if (!merged.some(m => m.path === item.path)) {
+                merged.push(item);
+            }
+        }
+        return merged.length > 0 ? merged : undefined;
+    }
+
+    public recordTaskUpdate(
+        categoryFilepath: string,
+        beforeTask: TaskItem,
+        afterTask: TaskItem,
+        trashedImages?: TrashedImageBackup[]
+    ): void {
         if (this.isUndoingOrRedoing) return;
 
         const field = this.detectField(beforeTask, afterTask);
@@ -239,6 +275,7 @@ export class HistoryService {
             now - lastAction.timestamp < HistoryService.MERGE_WINDOW_MS
         ) {
             lastAction.afterTask = deepCloneTask(afterTask);
+            lastAction.trashedImages = this.mergeTrashedImages(lastAction.trashedImages, trashedImages);
             lastAction.timestamp = now;
             const descs = this.generateDescriptions(lastAction.beforeTask, lastAction.afterTask, field);
             lastAction.descriptionUndo = descs.undo;
@@ -255,6 +292,7 @@ export class HistoryService {
             beforeTask: deepCloneTask(beforeTask),
             afterTask: deepCloneTask(afterTask),
             field,
+            trashedImages: trashedImages && trashedImages.length > 0 ? trashedImages : undefined,
             descriptionUndo: descs.undo,
             descriptionRedo: descs.redo,
             timestamp: now,
@@ -352,14 +390,22 @@ export class HistoryService {
 
         try {
             if (action.type === "task_update") {
-                await this.dataService.updateTask(action.categoryFilepath, action.beforeTask);
+                // Restore trashed images BEFORE updating task & notifying UI so Vault cache sees them immediately
+                await restoreTrashedImages(this.app, action.trashedImages);
+                const newlyTrashed = await this.dataService.updateTask(action.categoryFilepath, action.beforeTask);
+                if (newlyTrashed.length > 0) {
+                    action.trashedImages = this.mergeTrashedImages(action.trashedImages, newlyTrashed);
+                }
                 EventBus.emit(EventName.TASK_UPDATED, {
                     task: action.beforeTask,
                     categoryFilepath: action.categoryFilepath,
                     isExternal: true,
                 });
             } else if (action.type === "task_create") {
-                await this.dataService.deleteTask(action.categoryFilepath, action.task);
+                const trashed = await this.dataService.deleteTask(action.categoryFilepath, action.task);
+                if (trashed.length > 0) {
+                    action.trashedImages = this.mergeTrashedImages(action.trashedImages, trashed);
+                }
                 EventBus.emit(EventName.TASK_DELETED, {
                     task: action.task,
                     categoryFilepath: action.categoryFilepath,
@@ -368,29 +414,10 @@ export class HistoryService {
                 const currentTasks = await this.dataService.getTasks(action.categoryFilepath);
                 const existingIds = new Set(currentTasks.map(t => t.id));
                 if (!existingIds.has(action.task.id)) {
+                    await restoreTrashedImages(this.app, action.trashedImages);
                     const insertIdx = typeof action.index === "number" && action.index >= 0 ? action.index : 0;
                     currentTasks.splice(insertIdx, 0, action.task);
                     await this.dataService.saveTasks(action.categoryFilepath, currentTasks);
-
-                    if (action.trashedImages && Array.isArray(action.trashedImages)) {
-                        for (const img of action.trashedImages) {
-                            try {
-                                const exists = await this.app.vault.adapter.exists(img.path);
-                                if (!exists && img.binary && img.binary.byteLength > 0) {
-                                    const lastSlash = img.path.lastIndexOf("/");
-                                    if (lastSlash > 0) {
-                                        const parentDir = img.path.substring(0, lastSlash);
-                                        if (!(await this.app.vault.adapter.exists(parentDir))) {
-                                            await this.app.vault.createFolder(parentDir).catch(() => {});
-                                        }
-                                    }
-                                    await this.app.vault.createBinary(img.path, img.binary);
-                                }
-                            } catch (e) {
-                                console.warn("[FluentTasks] Failed to restore image on undo:", e);
-                            }
-                        }
-                    }
 
                     EventBus.emit(EventName.TASK_UPDATED, {
                         task: action.task,
@@ -439,7 +466,11 @@ export class HistoryService {
 
         try {
             if (action.type === "task_update") {
-                await this.dataService.updateTask(action.categoryFilepath, action.afterTask);
+                await restoreTrashedImages(this.app, action.trashedImages);
+                const trashed = await this.dataService.updateTask(action.categoryFilepath, action.afterTask);
+                if (trashed.length > 0) {
+                    action.trashedImages = this.mergeTrashedImages(action.trashedImages, trashed);
+                }
                 EventBus.emit(EventName.TASK_UPDATED, {
                     task: action.afterTask,
                     categoryFilepath: action.categoryFilepath,
@@ -449,6 +480,7 @@ export class HistoryService {
                 const currentTasks = await this.dataService.getTasks(action.categoryFilepath);
                 const existingIds = new Set(currentTasks.map(t => t.id));
                 if (!existingIds.has(action.task.id)) {
+                    await restoreTrashedImages(this.app, action.trashedImages);
                     currentTasks.unshift(action.task);
                     await this.dataService.saveTasks(action.categoryFilepath, currentTasks);
                     EventBus.emit(EventName.TASK_UPDATED, {
@@ -458,7 +490,10 @@ export class HistoryService {
                     });
                 }
             } else if (action.type === "task_delete") {
-                await this.dataService.deleteTask(action.categoryFilepath, action.task);
+                const trashed = await this.dataService.deleteTask(action.categoryFilepath, action.task);
+                if (trashed.length > 0) {
+                    action.trashedImages = this.mergeTrashedImages(action.trashedImages, trashed);
+                }
                 EventBus.emit(EventName.TASK_DELETED, {
                     task: action.task,
                     categoryFilepath: action.categoryFilepath,

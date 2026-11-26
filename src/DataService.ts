@@ -162,19 +162,21 @@ export class DataService {
         return null;
     }
 
-    async saveTasks(categoryFilepath: string, tasks: TaskItem[]): Promise<void> {
+    async saveTasks(categoryFilepath: string, tasks: TaskItem[]): Promise<TrashedImageBackup[]> {
         if (categoryFilepath === STARRED_CATEGORY_PATH) {
+            const trashed: TrashedImageBackup[] = [];
             for (const task of tasks) {
                 const targetFile = task.sourceFilepath || await this.findCategoryForTaskId(task.id);
                 if (targetFile) {
-                    await this.updateTask(targetFile, task);
+                    const part = await this.updateTask(targetFile, task);
+                    trashed.push(...part);
                 }
             }
-            return;
+            return trashed;
         }
 
         // Detect any removed images across the file before saving
-        let removedImages: string[] = [];
+        const removedImages: string[] = [];
         try {
             const oldTasks = await this.taskSvc.getTasks(categoryFilepath);
             const newImgs: string[] = [];
@@ -198,13 +200,15 @@ export class DataService {
 
         await this.taskSvc.saveTasks(categoryFilepath, tasks);
 
+        let trashedImages: TrashedImageBackup[] = [];
         if (removedImages.length > 0) {
             try {
-                await cleanupOrphanImages(removedImages, this.app, this);
+                trashedImages = await cleanupOrphanImages(removedImages, this.app, this);
             } catch (err) {
                 console.warn("[FluentTasks] Error cleaning orphan images in saveTasks:", err);
             }
         }
+        return trashedImages;
     }
 
     async addTask(categoryFilepath: string, title: string, options?: Partial<TaskItem>): Promise<TaskItem> {
@@ -232,7 +236,7 @@ export class DataService {
         return createdTask;
     }
 
-    async updateTask(categoryFilepath: string, updatedTask: TaskItem): Promise<void> {
+    async updateTask(categoryFilepath: string, updatedTask: TaskItem): Promise<TrashedImageBackup[]> {
         const effectiveFilepath = categoryFilepath === STARRED_CATEGORY_PATH
             ? (updatedTask.sourceFilepath || await this.findCategoryForTaskId(updatedTask.id) || categoryFilepath)
             : categoryFilepath;
@@ -241,15 +245,13 @@ export class DataService {
             throw new Error(`Failed to locate source category for task ${updatedTask.id}`);
         }
 
-        // Detect any removed images from this specific task before update and record history
+        // Detect any removed images from this specific task before update
+        let oldTask: TaskItem | undefined = undefined;
         let removedImages: string[] = [];
         try {
             const existingTasks = await this.taskSvc.getTasks(effectiveFilepath);
-            const oldTask = existingTasks.find(t => t.id === updatedTask.id);
+            oldTask = existingTasks.find(t => t.id === updatedTask.id);
             if (oldTask) {
-                if (this.historySvc && !this.historySvc.isUndoingOrRedoing) {
-                    this.historySvc.recordTaskUpdate(effectiveFilepath, oldTask, updatedTask);
-                }
                 const oldImgs = getAllImagesInTask(oldTask);
                 const newImgs = getAllImagesInTask(updatedTask);
                 removedImages = oldImgs.filter(oldImg => !newImgs.some(newImg => isSameImageRef(newImg, oldImg)));
@@ -260,17 +262,23 @@ export class DataService {
 
         await this.taskSvc.updateTask(effectiveFilepath, updatedTask);
 
+        let trashedImages: TrashedImageBackup[] = [];
         if (removedImages.length > 0) {
             try {
-                await cleanupOrphanImages(removedImages, this.app, this, updatedTask.id);
+                trashedImages = await cleanupOrphanImages(removedImages, this.app, this, updatedTask.id);
             } catch (err) {
                 console.warn("[FluentTasks] Error cleaning up removed images after task update:", err);
             }
         }
+
+        if (oldTask && this.historySvc && !this.historySvc.isUndoingOrRedoing) {
+            this.historySvc.recordTaskUpdate(effectiveFilepath, oldTask, updatedTask, trashedImages);
+        }
+
+        return trashedImages;
     }
 
     async deleteTask(categoryFilepath: string, task: TaskItem): Promise<TrashedImageBackup[]> {
-        const imagesToInspect = getAllImagesInTask(task);
         const targetFile = categoryFilepath === STARRED_CATEGORY_PATH
             ? (task.sourceFilepath || await this.findCategoryForTaskId(task.id) || categoryFilepath)
             : categoryFilepath;
@@ -280,12 +288,27 @@ export class DataService {
         }
 
         let taskIndex: number | undefined = undefined;
+        let existingTaskOnDisk: TaskItem | undefined = undefined;
         try {
             const existingTasks = await this.taskSvc.getTasks(targetFile);
             const foundIdx = existingTasks.findIndex(t => t.id === task.id);
-            if (foundIdx !== -1) taskIndex = foundIdx;
+            if (foundIdx !== -1) {
+                taskIndex = foundIdx;
+                existingTaskOnDisk = existingTasks[foundIdx];
+            }
         } catch (err) {
             console.warn("[FluentTasks] Error checking task index before delete:", err);
+        }
+
+        // Union images from both caller's task and on-disk task so mutating before empty-task delete never misses images
+        const imagesToInspect: string[] = [];
+        for (const source of [existingTaskOnDisk, task]) {
+            if (!source) continue;
+            for (const img of getAllImagesInTask(source)) {
+                if (!imagesToInspect.some(existing => isSameImageRef(existing, img))) {
+                    imagesToInspect.push(img);
+                }
+            }
         }
 
         await this.taskSvc.deleteTask(targetFile, task);
@@ -294,8 +317,9 @@ export class DataService {
             trashedImages = await cleanupOrphanImages(imagesToInspect, this.app, this, task.id);
         }
 
+        const taskForHistory = existingTaskOnDisk ?? task;
         if (this.historySvc && !this.historySvc.isUndoingOrRedoing) {
-            this.historySvc.recordTaskDeleted(targetFile, task, taskIndex, trashedImages);
+            this.historySvc.recordTaskDeleted(targetFile, taskForHistory, taskIndex, trashedImages);
         }
 
         return trashedImages;

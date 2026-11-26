@@ -498,7 +498,7 @@
         loadTask(payload.task, payload.categoryFilepath);
     }
 
-    async function checkAndDeleteEmptyTask(): Promise<boolean> {
+    async function checkAndDeleteEmptyTask(taskForUndo?: TaskItem): Promise<boolean> {
         if (!task || !categoryFilepath || !isTaskEmpty(task)) {
             return false;
         }
@@ -506,7 +506,7 @@
             clearTimeout(saveTimeout);
             saveTimeout = null;
         }
-        const toDelete = task;
+        const toDelete = taskForUndo ?? task;
         const path = categoryFilepath;
         task = null;
         categoryFilepath = "";
@@ -778,8 +778,8 @@
         await immediateSave();
     }
 
-    export async function flushSaveSync(): Promise<void> {
-        if (isDraggingSteps) return;
+    export async function flushSaveSync(): Promise<TrashedImageBackup[]> {
+        if (isDraggingSteps) return [];
         commitDraftStep();
         if (showAddMetaModal && isMetaDirty()) {
             await saveMetadata();
@@ -788,10 +788,10 @@
             clearTimeout(saveTimeout);
             saveTimeout = null;
         }
-        if (!task || !categoryFilepath) return;
+        if (!task || !categoryFilepath) return [];
         if (isTaskEmpty(task)) {
             await checkAndDeleteEmptyTask();
-            return;
+            return [];
         }
         task.steps = persistableSteps(task.steps);
         const taskToSave = task;
@@ -806,12 +806,13 @@
                 console.warn("[FluentTasks] Note sync failed during flushSaveSync:", err);
             }
         }
-        await dataService.updateTask(pathToSave, taskToSave);
+        const trashedImages = await dataService.updateTask(pathToSave, taskToSave);
         EventBus.emit(EventName.TASK_UPDATED, { task: taskToSave, categoryFilepath: pathToSave, source: "detail" });
+        return trashedImages;
     }
 
-    async function immediateSave() {
-        await flushSaveSync();
+    async function immediateSave(): Promise<TrashedImageBackup[]> {
+        return await flushSaveSync();
     }
 
     // =============================================
@@ -972,16 +973,14 @@
     // =============================================
     async function removeImageFromTitle(imageRef: string) {
         if (!task) return;
+        const preMutationTask: TaskItem = JSON.parse(JSON.stringify(task));
         removeImageFromTaskTitle(task, imageRef);
         task = task;
         if (isTaskEmpty(task)) {
-            await checkAndDeleteEmptyTask();
+            await checkAndDeleteEmptyTask(preMutationTask);
             return;
         }
         await immediateSave();
-        if (actualApp && dataService) {
-            await cleanupOrphanImageAttachment(imageRef, actualApp, dataService, task.id);
-        }
     }
 
     async function removeImageFromStep(stepId: string | undefined, imageRef: string) {
@@ -995,9 +994,6 @@
         }
         task = task;
         await immediateSave();
-        if (actualApp && dataService) {
-            await cleanupOrphanImageAttachment(imageRef, actualApp, dataService, undefined, stepId);
-        }
     }
 
     function handleStepBlur(stepId: string | undefined) {
@@ -1023,9 +1019,6 @@
         removeImageFromTaskNote(task, imageRef);
         task = task;
         await immediateSave();
-        if (actualApp && dataService) {
-            await cleanupOrphanImageAttachment(imageRef, actualApp, dataService, task.id);
-        }
     }
 
     async function reorderImagesInTitle(newImages: string[]) {
@@ -1248,16 +1241,11 @@
         const index = task.steps.findIndex(s => s.id === stepId);
         if (index === -1) return;
         const deletedStep = { ...task.steps[index] };
-        const stepImages = getStepImages(deletedStep);
         task.steps = task.steps.filter(s => s.id !== stepId);
         task = task;
         void Logger.log(`[DND Detail] Deleted step: taskId=${task.id}, stepId=${stepId}, text="${deletedStep.text}", remaining=${task.steps.length}`);
         console.log(`[FluentTasks] Deleted step: taskId=${task.id}, stepId=${stepId}, remaining=${task.steps.length}`);
-        await immediateSave();
-        let trashedImages: TrashedImageBackup[] = [];
-        if (stepImages.length > 0 && actualApp && dataService) {
-            trashedImages = await cleanupOrphanImages(stepImages, actualApp, dataService, undefined, stepId);
-        }
+        const trashedImages = await immediateSave();
         EventBus.emit(EventName.STEP_DELETED, {
             taskId: task.id,
             categoryFilepath,

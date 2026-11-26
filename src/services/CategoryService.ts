@@ -431,6 +431,7 @@ export class CategoryService {
             console.error("Failed to locate category in sidebar before deletion:", e);
         }
 
+        let trashedImages: import("../types").TrashedImageBackup[] = [];
         if (file && file instanceof TFile) {
             this.io.markInternalWrite(filepath);
             await this.app.fileManager.trashFile(file);
@@ -438,7 +439,7 @@ export class CategoryService {
 
             if (removedImages.length > 0) {
                 try {
-                    await cleanupOrphanImages(removedImages, this.app, (this as any).dataService || null);
+                    trashedImages = await cleanupOrphanImages(removedImages, this.app, (this as any).dataService || null);
                 } catch (err) {
                     console.warn("[FluentTasks] Error cleaning orphan images after category deletion:", err);
                 }
@@ -467,6 +468,7 @@ export class CategoryService {
             fileContent,
             groupName,
             index,
+            trashedImages,
         });
     }
 

@@ -1791,6 +1791,10 @@ async function cleanupOrphanImageAttachment(imageRef, app, dataService, excludeT
       try {
         binary = await app.vault.readBinary(targetFile);
       } catch (e) {
+        try {
+          binary = await app.vault.adapter.readBinary(targetFile.path);
+        } catch (e2) {
+        }
       }
       const originalPath = targetFile.path;
       await app.fileManager.trashFile(targetFile);
@@ -1816,6 +1820,49 @@ async function cleanupOrphanImages(imageRefs, app, dataService, excludeTaskId, e
     }
   }
   return trashed;
+}
+async function restoreTrashedImages(app, backups) {
+  if (!app || !backups || !Array.isArray(backups) || backups.length === 0) {
+    return 0;
+  }
+  let restoredCount = 0;
+  const adapter = app.vault.adapter;
+  for (const img of backups) {
+    if (!(img == null ? void 0 : img.path))
+      continue;
+    try {
+      const exists = await adapter.exists(img.path);
+      if (exists)
+        continue;
+      const normalizedPath = img.path.replace(/\\/g, "/");
+      const lastSlash = normalizedPath.lastIndexOf("/");
+      if (lastSlash > 0) {
+        const parentDir = normalizedPath.substring(0, lastSlash);
+        if (!await adapter.exists(parentDir)) {
+          await app.vault.createFolder(parentDir).catch(async () => {
+            await adapter.mkdir(parentDir).catch(() => {
+            });
+          });
+        }
+      }
+      if (img.binary && img.binary.byteLength > 0) {
+        await app.vault.createBinary(normalizedPath, img.binary);
+        restoredCount++;
+        Logger.log(`[FluentTasks] Restored trashed image attachment: ${normalizedPath}`);
+      } else {
+        const basename = normalizedPath.substring(lastSlash + 1);
+        const trashPath = `.trash/${basename}`;
+        if (basename && await adapter.exists(trashPath)) {
+          await adapter.rename(trashPath, normalizedPath);
+          restoredCount++;
+          Logger.log(`[FluentTasks] Restored trashed image from .trash: ${normalizedPath}`);
+        }
+      }
+    } catch (err) {
+      console.warn(`[FluentTasks] Failed to restore trashed image ${img.path}:`, err);
+    }
+  }
+  return restoredCount;
 }
 
 // src/services/CategoryService.ts
@@ -2194,13 +2241,14 @@ var CategoryService = class {
     } catch (e) {
       console.error("Failed to locate category in sidebar before deletion:", e);
     }
+    let trashedImages = [];
     if (file && file instanceof import_obsidian5.TFile) {
       this.io.markInternalWrite(filepath);
       await this.app.fileManager.trashFile(file);
       Logger.log("Moved category to trash:", filepath);
       if (removedImages.length > 0) {
         try {
-          await cleanupOrphanImages(removedImages, this.app, this.dataService || null);
+          trashedImages = await cleanupOrphanImages(removedImages, this.app, this.dataService || null);
         } catch (err) {
           console.warn("[FluentTasks] Error cleaning orphan images after category deletion:", err);
         }
@@ -2225,7 +2273,8 @@ var CategoryService = class {
       categoryFilepath: filepath,
       fileContent,
       groupName,
-      index
+      index,
+      trashedImages
     });
   }
   async restoreCategory(categoryName, categoryFilepath, fileContent, groupName, index) {
@@ -4214,15 +4263,17 @@ var DataService = class {
   }
   async saveTasks(categoryFilepath, tasks2) {
     if (categoryFilepath === STARRED_CATEGORY_PATH) {
+      const trashed = [];
       for (const task of tasks2) {
         const targetFile = task.sourceFilepath || await this.findCategoryForTaskId(task.id);
         if (targetFile) {
-          await this.updateTask(targetFile, task);
+          const part = await this.updateTask(targetFile, task);
+          trashed.push(...part);
         }
       }
-      return;
+      return trashed;
     }
-    let removedImages = [];
+    const removedImages = [];
     try {
       const oldTasks = await this.taskSvc.getTasks(categoryFilepath);
       const newImgs = [];
@@ -4244,13 +4295,15 @@ var DataService = class {
       console.warn("[FluentTasks] Error checking removed images in saveTasks:", err);
     }
     await this.taskSvc.saveTasks(categoryFilepath, tasks2);
+    let trashedImages = [];
     if (removedImages.length > 0) {
       try {
-        await cleanupOrphanImages(removedImages, this.app, this);
+        trashedImages = await cleanupOrphanImages(removedImages, this.app, this);
       } catch (err) {
         console.warn("[FluentTasks] Error cleaning orphan images in saveTasks:", err);
       }
     }
+    return trashedImages;
   }
   async addTask(categoryFilepath, title, options) {
     let createdTask;
@@ -4280,14 +4333,12 @@ var DataService = class {
     if (categoryFilepath === STARRED_CATEGORY_PATH && !effectiveFilepath) {
       throw new Error(`Failed to locate source category for task ${updatedTask.id}`);
     }
+    let oldTask = void 0;
     let removedImages = [];
     try {
       const existingTasks = await this.taskSvc.getTasks(effectiveFilepath);
-      const oldTask = existingTasks.find((t2) => t2.id === updatedTask.id);
+      oldTask = existingTasks.find((t2) => t2.id === updatedTask.id);
       if (oldTask) {
-        if (this.historySvc && !this.historySvc.isUndoingOrRedoing) {
-          this.historySvc.recordTaskUpdate(effectiveFilepath, oldTask, updatedTask);
-        }
         const oldImgs = getAllImagesInTask(oldTask);
         const newImgs = getAllImagesInTask(updatedTask);
         removedImages = oldImgs.filter((oldImg) => !newImgs.some((newImg) => isSameImageRef(newImg, oldImg)));
@@ -4296,36 +4347,54 @@ var DataService = class {
       console.warn("[FluentTasks] Error checking existing task images before update:", err);
     }
     await this.taskSvc.updateTask(effectiveFilepath, updatedTask);
+    let trashedImages = [];
     if (removedImages.length > 0) {
       try {
-        await cleanupOrphanImages(removedImages, this.app, this, updatedTask.id);
+        trashedImages = await cleanupOrphanImages(removedImages, this.app, this, updatedTask.id);
       } catch (err) {
         console.warn("[FluentTasks] Error cleaning up removed images after task update:", err);
       }
     }
+    if (oldTask && this.historySvc && !this.historySvc.isUndoingOrRedoing) {
+      this.historySvc.recordTaskUpdate(effectiveFilepath, oldTask, updatedTask, trashedImages);
+    }
+    return trashedImages;
   }
   async deleteTask(categoryFilepath, task) {
-    const imagesToInspect = getAllImagesInTask(task);
     const targetFile = categoryFilepath === STARRED_CATEGORY_PATH ? task.sourceFilepath || await this.findCategoryForTaskId(task.id) || categoryFilepath : categoryFilepath;
     if (categoryFilepath === STARRED_CATEGORY_PATH && !targetFile) {
       throw new Error(`Failed to locate source category for task ${task.id}`);
     }
     let taskIndex = void 0;
+    let existingTaskOnDisk = void 0;
     try {
       const existingTasks = await this.taskSvc.getTasks(targetFile);
       const foundIdx = existingTasks.findIndex((t2) => t2.id === task.id);
-      if (foundIdx !== -1)
+      if (foundIdx !== -1) {
         taskIndex = foundIdx;
+        existingTaskOnDisk = existingTasks[foundIdx];
+      }
     } catch (err) {
       console.warn("[FluentTasks] Error checking task index before delete:", err);
+    }
+    const imagesToInspect = [];
+    for (const source of [existingTaskOnDisk, task]) {
+      if (!source)
+        continue;
+      for (const img of getAllImagesInTask(source)) {
+        if (!imagesToInspect.some((existing) => isSameImageRef(existing, img))) {
+          imagesToInspect.push(img);
+        }
+      }
     }
     await this.taskSvc.deleteTask(targetFile, task);
     let trashedImages = [];
     if (imagesToInspect.length > 0) {
       trashedImages = await cleanupOrphanImages(imagesToInspect, this.app, this, task.id);
     }
+    const taskForHistory = existingTaskOnDisk != null ? existingTaskOnDisk : task;
     if (this.historySvc && !this.historySvc.isUndoingOrRedoing) {
-      this.historySvc.recordTaskDeleted(targetFile, task, taskIndex, trashedImages);
+      this.historySvc.recordTaskDeleted(targetFile, taskForHistory, taskIndex, trashedImages);
     }
     return trashedImages;
   }
@@ -16819,10 +16888,11 @@ function instance5($$self, $$props, $$invalidate) {
       saveTimeout = null;
     }
     if (!task || !categoryFilepath || isDraggingSteps)
-      return;
+      return [];
     $$invalidate(0, task.steps = persistableSteps(steps), task);
-    await dataService.updateTask(categoryFilepath, task);
+    const trashedImages = await dataService.updateTask(categoryFilepath, task);
     EventBus.emit("task:updated" /* TASK_UPDATED */, { task, categoryFilepath });
+    return trashedImages;
   }
   function scheduleSave() {
     if (isDraggingSteps) {
@@ -16912,18 +16982,13 @@ function instance5($$self, $$props, $$invalidate) {
     if (index === -1)
       return;
     const deletedStep = { ...steps[index] };
-    const stepImages = getStepImages2(deletedStep);
     $$invalidate(5, steps = steps.filter((s) => s.id !== stepId));
     if (showSearchBar && searchQuery.trim()) {
       updateSearchMatches();
     }
     void Logger.log(`[DND Modal] Deleted step: taskId=${task.id}, stepId=${stepId}, text="${deletedStep.text}", remaining=${steps.length}`);
     console.log(`[FluentTasks Modal] Deleted step: taskId=${task.id}, stepId=${stepId}, remaining=${steps.length}`);
-    await persistTask();
-    let trashedImages = [];
-    if (stepImages.length > 0 && actualApp && dataService) {
-      trashedImages = await cleanupOrphanImages(stepImages, actualApp, dataService, void 0, stepId);
-    }
+    const trashedImages = await persistTask();
     EventBus.emit("step:deleted" /* STEP_DELETED */, {
       taskId: task.id,
       categoryFilepath,
@@ -16995,9 +17060,6 @@ function instance5($$self, $$props, $$invalidate) {
     }
     $$invalidate(5, steps = [...steps]);
     await persistTask();
-    if (actualApp && dataService) {
-      await cleanupOrphanImageAttachment(imageRef, actualApp, dataService, void 0, stepId);
-    }
   }
   async function removeNewStepImage(imageRef) {
     $$invalidate(10, newStepImages = newStepImages.filter((img) => !isSameImageRef(img, imageRef)));
@@ -45670,6 +45732,7 @@ function instance8($$self, $$props, $$invalidate) {
     }
   }
   async function removeImageFromMainTaskTitle(task, imageRef) {
+    const preMutationTask = JSON.parse(JSON.stringify(task));
     removeImageFromTaskTitle(task, imageRef);
     if ((hoveredThumbnail == null ? void 0 : hoveredThumbnail.imageRef) === imageRef)
       hoveredThumbnail = null;
@@ -45680,8 +45743,12 @@ function instance8($$self, $$props, $$invalidate) {
       rawIncompleteTasks = rawIncompleteTasks.filter((t2) => t2.id !== task.id);
       rawCompletedTasks = rawCompletedTasks.filter((t2) => t2.id !== task.id);
       if (targetCatPath) {
-        await dataService.deleteTask(targetCatPath, task);
-        EventBus.emit("task:deleted" /* TASK_DELETED */, { task, categoryFilepath: targetCatPath });
+        const trashedImages = await dataService.deleteTask(targetCatPath, preMutationTask);
+        EventBus.emit("task:deleted" /* TASK_DELETED */, {
+          task: preMutationTask,
+          categoryFilepath: targetCatPath,
+          trashedImages
+        });
       }
       return;
     }
@@ -45694,9 +45761,6 @@ function instance8($$self, $$props, $$invalidate) {
         categoryFilepath: targetCatPath,
         source: "main-view"
       });
-    }
-    if (actualApp && dataService) {
-      await cleanupOrphanImageAttachment(imageRef, actualApp, dataService, task.id);
     }
   }
   async function cutImageFromMainTaskTitle(task, imageRef) {
@@ -46618,21 +46682,9 @@ function instance8($$self, $$props, $$invalidate) {
     const toDelete = all.filter((t2) => selectedTaskIds.has(t2.id));
     if (toDelete.length === 0)
       return;
-    const imagesToInspect = [];
-    for (const t2 of toDelete) {
-      for (const img of getAllImagesInTask(t2)) {
-        if (!imagesToInspect.some((existing) => isSameImageRef(existing, img))) {
-          imagesToInspect.push(img);
-        }
-      }
-    }
     $$invalidate(7, incompleteTasks = incompleteTasks.filter((t2) => !selectedTaskIds.has(t2.id)));
     $$invalidate(8, completedTasks = completedTasks.filter((t2) => !selectedTaskIds.has(t2.id)));
-    await dataService.saveTasks(currentCategory.filepath, [...incompleteTasks, ...completedTasks]);
-    let trashedImages = [];
-    if (imagesToInspect.length > 0 && (plugin == null ? void 0 : plugin.app)) {
-      trashedImages = await cleanupOrphanImages(imagesToInspect, plugin.app, dataService);
-    }
+    const trashedImages = await dataService.saveTasks(currentCategory.filepath, [...incompleteTasks, ...completedTasks]);
     selectedTaskIds.clear();
     $$invalidate(46, selectedTaskIds);
     $$invalidate(45, isMultiSelectMode = false);
@@ -55495,7 +55547,7 @@ function instance9($$self, $$props, $$invalidate) {
   function handleTaskSelected(payload) {
     loadTask(payload.task, payload.categoryFilepath);
   }
-  async function checkAndDeleteEmptyTask() {
+  async function checkAndDeleteEmptyTask(taskForUndo) {
     if (!task || !categoryFilepath || !isTaskEmpty(task)) {
       return false;
     }
@@ -55503,7 +55555,7 @@ function instance9($$self, $$props, $$invalidate) {
       clearTimeout(saveTimeout);
       saveTimeout = null;
     }
-    const toDelete = task;
+    const toDelete = taskForUndo != null ? taskForUndo : task;
     const path = categoryFilepath;
     $$invalidate(6, task = null);
     $$invalidate(8, categoryFilepath = "");
@@ -55775,7 +55827,7 @@ function instance9($$self, $$props, $$invalidate) {
   }
   async function flushSaveSync() {
     if (isDraggingSteps)
-      return;
+      return [];
     commitDraftStep();
     if (showAddMetaModal && isMetaDirty()) {
       await saveMetadata();
@@ -55785,10 +55837,10 @@ function instance9($$self, $$props, $$invalidate) {
       saveTimeout = null;
     }
     if (!task || !categoryFilepath)
-      return;
+      return [];
     if (isTaskEmpty(task)) {
       await checkAndDeleteEmptyTask();
-      return;
+      return [];
     }
     $$invalidate(6, task.steps = persistableSteps(task.steps), task);
     const taskToSave = task;
@@ -55803,15 +55855,16 @@ function instance9($$self, $$props, $$invalidate) {
         console.warn("[FluentTasks] Note sync failed during flushSaveSync:", err);
       }
     }
-    await dataService.updateTask(pathToSave, taskToSave);
+    const trashedImages = await dataService.updateTask(pathToSave, taskToSave);
     EventBus.emit("task:updated" /* TASK_UPDATED */, {
       task: taskToSave,
       categoryFilepath: pathToSave,
       source: "detail"
     });
+    return trashedImages;
   }
   async function immediateSave() {
-    await flushSaveSync();
+    return await flushSaveSync();
   }
   function getTaskNoteLinks(t2) {
     if (!t2)
@@ -55956,16 +56009,14 @@ function instance9($$self, $$props, $$invalidate) {
   async function removeImageFromTitle(imageRef) {
     if (!task)
       return;
+    const preMutationTask = JSON.parse(JSON.stringify(task));
     removeImageFromTaskTitle(task, imageRef);
     $$invalidate(6, task);
     if (isTaskEmpty(task)) {
-      await checkAndDeleteEmptyTask();
+      await checkAndDeleteEmptyTask(preMutationTask);
       return;
     }
     await immediateSave();
-    if (actualApp && dataService) {
-      await cleanupOrphanImageAttachment(imageRef, actualApp, dataService, task.id);
-    }
   }
   async function removeImageFromStep(stepId, imageRef) {
     if (!task || !task.steps || !stepId)
@@ -55980,9 +56031,6 @@ function instance9($$self, $$props, $$invalidate) {
     }
     $$invalidate(6, task);
     await immediateSave();
-    if (actualApp && dataService) {
-      await cleanupOrphanImageAttachment(imageRef, actualApp, dataService, void 0, stepId);
-    }
   }
   function handleStepBlur(stepId) {
     if (stepId && (task == null ? void 0 : task.steps)) {
@@ -56006,9 +56054,6 @@ function instance9($$self, $$props, $$invalidate) {
     removeImageFromTaskNote(task, imageRef);
     $$invalidate(6, task);
     await immediateSave();
-    if (actualApp && dataService) {
-      await cleanupOrphanImageAttachment(imageRef, actualApp, dataService, task.id);
-    }
   }
   async function reorderImagesInTitle(newImages) {
     if (!task)
@@ -56228,16 +56273,11 @@ function instance9($$self, $$props, $$invalidate) {
     if (index === -1)
       return;
     const deletedStep = { ...task.steps[index] };
-    const stepImages = getStepImages(deletedStep);
     $$invalidate(6, task.steps = task.steps.filter((s) => s.id !== stepId), task);
     $$invalidate(6, task);
     void Logger.log(`[DND Detail] Deleted step: taskId=${task.id}, stepId=${stepId}, text="${deletedStep.text}", remaining=${task.steps.length}`);
     console.log(`[FluentTasks] Deleted step: taskId=${task.id}, stepId=${stepId}, remaining=${task.steps.length}`);
-    await immediateSave();
-    let trashedImages = [];
-    if (stepImages.length > 0 && actualApp && dataService) {
-      trashedImages = await cleanupOrphanImages(stepImages, actualApp, dataService, void 0, stepId);
-    }
+    const trashedImages = await immediateSave();
     EventBus.emit("step:deleted" /* STEP_DELETED */, {
       taskId: task.id,
       categoryFilepath,
@@ -57721,8 +57761,9 @@ function instance10($$self, $$props, $$invalidate) {
     var _a, _b, _c, _d;
     dismissToast(toast.id);
     if (toast.type === "category" && toast.categoryPayload) {
-      const { categoryName, categoryFilepath, fileContent, groupName, index } = toast.categoryPayload;
+      const { categoryName, categoryFilepath, fileContent, groupName, index, trashedImages } = toast.categoryPayload;
       try {
+        await restoreTrashedImages(plugin.app, trashedImages);
         await dataService.restoreCategory(categoryName, categoryFilepath, fileContent, groupName, index);
         new import_obsidian21.Notice(`Restored list: "${formatToastTitle(categoryName)}"`);
       } catch (err) {
@@ -57732,7 +57773,7 @@ function instance10($$self, $$props, $$invalidate) {
       return;
     }
     if (toast.type === "step" && toast.stepPayload) {
-      const { taskId, categoryFilepath, step, index } = toast.stepPayload;
+      const { taskId, categoryFilepath, step, index, trashedImages } = toast.stepPayload;
       try {
         const currentTasks = await dataService.getTasks(categoryFilepath);
         const targetTask = currentTasks.find((t2) => t2.id === taskId);
@@ -57741,30 +57782,11 @@ function instance10($$self, $$props, $$invalidate) {
         const existingSteps = targetTask.steps ? [...targetTask.steps] : [];
         if (existingSteps.some((s) => s.id === step.id))
           return;
+        await restoreTrashedImages(plugin.app, trashedImages);
         const insertIndex = Math.min(Math.max(0, index), existingSteps.length);
         existingSteps.splice(insertIndex, 0, step);
         targetTask.steps = existingSteps;
         await dataService.updateTask(categoryFilepath, targetTask);
-        if (toast.stepPayload.trashedImages && Array.isArray(toast.stepPayload.trashedImages)) {
-          for (const img of toast.stepPayload.trashedImages) {
-            try {
-              const exists = await plugin.app.vault.adapter.exists(img.path);
-              if (!exists && img.binary && img.binary.byteLength > 0) {
-                const lastSlash = img.path.lastIndexOf("/");
-                if (lastSlash > 0) {
-                  const parentDir = img.path.substring(0, lastSlash);
-                  if (!await plugin.app.vault.adapter.exists(parentDir)) {
-                    await plugin.app.vault.createFolder(parentDir).catch(() => {
-                    });
-                  }
-                }
-                await plugin.app.vault.createBinary(img.path, img.binary);
-              }
-            } catch (e) {
-              console.warn("[FluentTasks] Failed to restore step image on undo:", e);
-            }
-          }
-        }
         EventBus.emit("task:updated" /* TASK_UPDATED */, {
           task: targetTask,
           categoryFilepath,
@@ -57782,6 +57804,7 @@ function instance10($$self, $$props, $$invalidate) {
       if (!tasksToRestore || tasksToRestore.length === 0)
         return;
       try {
+        await restoreTrashedImages(plugin.app, toast.trashedImages);
         const currentTasks = await dataService.getTasks(toast.categoryFilepath);
         const existingIds = new Set(currentTasks.map((t2) => t2.id));
         const newRestores = tasksToRestore.filter((t2) => !existingIds.has(t2.id));
@@ -57828,26 +57851,6 @@ function instance10($$self, $$props, $$invalidate) {
               }
             } catch (noteErr) {
               console.error("Failed to restore trashed task note:", noteErr);
-            }
-          }
-        }
-        if (toast.trashedImages && Array.isArray(toast.trashedImages)) {
-          for (const img of toast.trashedImages) {
-            try {
-              const exists = await plugin.app.vault.adapter.exists(img.path);
-              if (!exists && img.binary && img.binary.byteLength > 0) {
-                const lastSlash = img.path.lastIndexOf("/");
-                if (lastSlash > 0) {
-                  const parentDir = img.path.substring(0, lastSlash);
-                  if (!await plugin.app.vault.adapter.exists(parentDir)) {
-                    await plugin.app.vault.createFolder(parentDir).catch(() => {
-                    });
-                  }
-                }
-                await plugin.app.vault.createBinary(img.path, img.binary);
-              }
-            } catch (imgErr) {
-              console.error("Failed to restore trashed task image:", imgErr);
             }
           }
         }
@@ -58307,6 +58310,9 @@ var _HistoryService = class _HistoryService {
     if (JSON.stringify(before.steps || []) !== JSON.stringify(after.steps || [])) {
       return "steps";
     }
+    if (JSON.stringify(before.titleImages || []) !== JSON.stringify(after.titleImages || []) || JSON.stringify(before.images || []) !== JSON.stringify(after.images || [])) {
+      return "images";
+    }
     if (before.dueDate !== after.dueDate || JSON.stringify(before.recurrence) !== JSON.stringify(after.recurrence)) {
       return "schedule";
     }
@@ -58394,6 +58400,12 @@ var _HistoryService = class _HistoryService {
           redo: `Restored subtasks change on "${titleSnippet}"`
         };
       }
+      case "images": {
+        return {
+          undo: `Reverted images on "${titleSnippet}"`,
+          redo: `Restored images on "${titleSnippet}"`
+        };
+      }
       case "schedule": {
         return {
           undo: `Reverted schedule on "${titleSnippet}"`,
@@ -58408,7 +58420,19 @@ var _HistoryService = class _HistoryService {
       }
     }
   }
-  recordTaskUpdate(categoryFilepath, beforeTask, afterTask) {
+  mergeTrashedImages(existing, incoming) {
+    if ((!existing || existing.length === 0) && (!incoming || incoming.length === 0)) {
+      return void 0;
+    }
+    const merged = [...existing || []];
+    for (const item of incoming || []) {
+      if (!merged.some((m) => m.path === item.path)) {
+        merged.push(item);
+      }
+    }
+    return merged.length > 0 ? merged : void 0;
+  }
+  recordTaskUpdate(categoryFilepath, beforeTask, afterTask, trashedImages) {
     if (this.isUndoingOrRedoing)
       return;
     const field = this.detectField(beforeTask, afterTask);
@@ -58419,6 +58443,7 @@ var _HistoryService = class _HistoryService {
     const lastAction = this.undoStack[this.undoStack.length - 1];
     if (lastAction && lastAction.type === "task_update" && lastAction.taskId === afterTask.id && lastAction.categoryFilepath === categoryFilepath && lastAction.field === field && now2 - lastAction.timestamp < _HistoryService.MERGE_WINDOW_MS) {
       lastAction.afterTask = deepCloneTask(afterTask);
+      lastAction.trashedImages = this.mergeTrashedImages(lastAction.trashedImages, trashedImages);
       lastAction.timestamp = now2;
       const descs2 = this.generateDescriptions(lastAction.beforeTask, lastAction.afterTask, field);
       lastAction.descriptionUndo = descs2.undo;
@@ -58434,6 +58459,7 @@ var _HistoryService = class _HistoryService {
       beforeTask: deepCloneTask(beforeTask),
       afterTask: deepCloneTask(afterTask),
       field,
+      trashedImages: trashedImages && trashedImages.length > 0 ? trashedImages : void 0,
       descriptionUndo: descs.undo,
       descriptionRedo: descs.redo,
       timestamp: now2
@@ -58522,14 +58548,21 @@ var _HistoryService = class _HistoryService {
     this.isUndoingOrRedoing = true;
     try {
       if (action.type === "task_update") {
-        await this.dataService.updateTask(action.categoryFilepath, action.beforeTask);
+        await restoreTrashedImages(this.app, action.trashedImages);
+        const newlyTrashed = await this.dataService.updateTask(action.categoryFilepath, action.beforeTask);
+        if (newlyTrashed.length > 0) {
+          action.trashedImages = this.mergeTrashedImages(action.trashedImages, newlyTrashed);
+        }
         EventBus.emit("task:updated" /* TASK_UPDATED */, {
           task: action.beforeTask,
           categoryFilepath: action.categoryFilepath,
           isExternal: true
         });
       } else if (action.type === "task_create") {
-        await this.dataService.deleteTask(action.categoryFilepath, action.task);
+        const trashed = await this.dataService.deleteTask(action.categoryFilepath, action.task);
+        if (trashed.length > 0) {
+          action.trashedImages = this.mergeTrashedImages(action.trashedImages, trashed);
+        }
         EventBus.emit("task:deleted" /* TASK_DELETED */, {
           task: action.task,
           categoryFilepath: action.categoryFilepath
@@ -58538,29 +58571,10 @@ var _HistoryService = class _HistoryService {
         const currentTasks = await this.dataService.getTasks(action.categoryFilepath);
         const existingIds = new Set(currentTasks.map((t2) => t2.id));
         if (!existingIds.has(action.task.id)) {
+          await restoreTrashedImages(this.app, action.trashedImages);
           const insertIdx = typeof action.index === "number" && action.index >= 0 ? action.index : 0;
           currentTasks.splice(insertIdx, 0, action.task);
           await this.dataService.saveTasks(action.categoryFilepath, currentTasks);
-          if (action.trashedImages && Array.isArray(action.trashedImages)) {
-            for (const img of action.trashedImages) {
-              try {
-                const exists = await this.app.vault.adapter.exists(img.path);
-                if (!exists && img.binary && img.binary.byteLength > 0) {
-                  const lastSlash = img.path.lastIndexOf("/");
-                  if (lastSlash > 0) {
-                    const parentDir = img.path.substring(0, lastSlash);
-                    if (!await this.app.vault.adapter.exists(parentDir)) {
-                      await this.app.vault.createFolder(parentDir).catch(() => {
-                      });
-                    }
-                  }
-                  await this.app.vault.createBinary(img.path, img.binary);
-                }
-              } catch (e) {
-                console.warn("[FluentTasks] Failed to restore image on undo:", e);
-              }
-            }
-          }
           EventBus.emit("task:updated" /* TASK_UPDATED */, {
             task: action.task,
             categoryFilepath: action.categoryFilepath,
@@ -58605,7 +58619,11 @@ var _HistoryService = class _HistoryService {
     this.isUndoingOrRedoing = true;
     try {
       if (action.type === "task_update") {
-        await this.dataService.updateTask(action.categoryFilepath, action.afterTask);
+        await restoreTrashedImages(this.app, action.trashedImages);
+        const trashed = await this.dataService.updateTask(action.categoryFilepath, action.afterTask);
+        if (trashed.length > 0) {
+          action.trashedImages = this.mergeTrashedImages(action.trashedImages, trashed);
+        }
         EventBus.emit("task:updated" /* TASK_UPDATED */, {
           task: action.afterTask,
           categoryFilepath: action.categoryFilepath,
@@ -58615,6 +58633,7 @@ var _HistoryService = class _HistoryService {
         const currentTasks = await this.dataService.getTasks(action.categoryFilepath);
         const existingIds = new Set(currentTasks.map((t2) => t2.id));
         if (!existingIds.has(action.task.id)) {
+          await restoreTrashedImages(this.app, action.trashedImages);
           currentTasks.unshift(action.task);
           await this.dataService.saveTasks(action.categoryFilepath, currentTasks);
           EventBus.emit("task:updated" /* TASK_UPDATED */, {
@@ -58624,7 +58643,10 @@ var _HistoryService = class _HistoryService {
           });
         }
       } else if (action.type === "task_delete") {
-        await this.dataService.deleteTask(action.categoryFilepath, action.task);
+        const trashed = await this.dataService.deleteTask(action.categoryFilepath, action.task);
+        if (trashed.length > 0) {
+          action.trashedImages = this.mergeTrashedImages(action.trashedImages, trashed);
+        }
         EventBus.emit("task:deleted" /* TASK_DELETED */, {
           task: action.task,
           categoryFilepath: action.categoryFilepath

@@ -278,15 +278,16 @@
     // =============================================
     // Persistence
     // =============================================
-    async function persistTask() {
+    async function persistTask(): Promise<TrashedImageBackup[]> {
         if (saveTimeout) {
             window.clearTimeout(saveTimeout);
             saveTimeout = null;
         }
-        if (!task || !categoryFilepath || isDraggingSteps) return;
+        if (!task || !categoryFilepath || isDraggingSteps) return [];
         task.steps = persistableSteps(steps);
-        await dataService.updateTask(categoryFilepath, task);
+        const trashedImages = await dataService.updateTask(categoryFilepath, task);
         EventBus.emit(EventName.TASK_UPDATED, { task, categoryFilepath });
+        return trashedImages;
     }
 
     function scheduleSave() {
@@ -373,18 +374,13 @@
         const index = steps.findIndex(s => s.id === stepId);
         if (index === -1) return;
         const deletedStep = { ...steps[index] };
-        const stepImages = getStepImages(deletedStep);
         steps = steps.filter(s => s.id !== stepId);
         if (showSearchBar && searchQuery.trim()) {
             updateSearchMatches();
         }
         void Logger.log(`[DND Modal] Deleted step: taskId=${task.id}, stepId=${stepId}, text="${deletedStep.text}", remaining=${steps.length}`);
         console.log(`[FluentTasks Modal] Deleted step: taskId=${task.id}, stepId=${stepId}, remaining=${steps.length}`);
-        await persistTask();
-        let trashedImages: TrashedImageBackup[] = [];
-        if (stepImages.length > 0 && actualApp && dataService) {
-            trashedImages = await cleanupOrphanImages(stepImages, actualApp, dataService, undefined, stepId);
-        }
+        const trashedImages = await persistTask();
         EventBus.emit(EventName.STEP_DELETED, {
             taskId: task.id,
             categoryFilepath,
@@ -476,9 +472,6 @@
         }
         steps = [...steps];
         await persistTask();
-        if (actualApp && dataService) {
-            await cleanupOrphanImageAttachment(imageRef, actualApp, dataService, undefined, stepId);
-        }
     }
 
     async function removeNewStepImage(imageRef: string) {

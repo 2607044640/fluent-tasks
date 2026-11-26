@@ -201,5 +201,6 @@ export interface CategoryDeletedPayload {
     fileContent: string;
     groupName?: string;
     index?: number;
+    trashedImages?: TrashedImageBackup[];
 }
 

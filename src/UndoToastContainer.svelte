@@ -6,6 +6,7 @@
     import { EventBus } from "./EventBus";
     import type { DataService } from "./DataService";
     import type FluentTasksPlugin from "./main";
+    import { restoreTrashedImages } from "./utils/imageAttachmentUtils";
 
     export let plugin: FluentTasksPlugin;
     export let dataService: DataService;
@@ -139,8 +140,9 @@
         dismissToast(toast.id);
 
         if (toast.type === "category" && toast.categoryPayload) {
-            const { categoryName, categoryFilepath, fileContent, groupName, index } = toast.categoryPayload;
+            const { categoryName, categoryFilepath, fileContent, groupName, index, trashedImages } = toast.categoryPayload;
             try {
+                await restoreTrashedImages(plugin.app, trashedImages);
                 await dataService.restoreCategory(categoryName, categoryFilepath, fileContent, groupName, index);
                 new Notice(`Restored list: "${formatToastTitle(categoryName)}"`);
             } catch (err) {
@@ -151,7 +153,7 @@
         }
 
         if (toast.type === "step" && toast.stepPayload) {
-            const { taskId, categoryFilepath, step, index } = toast.stepPayload;
+            const { taskId, categoryFilepath, step, index, trashedImages } = toast.stepPayload;
             try {
                 const currentTasks = await dataService.getTasks(categoryFilepath);
                 const targetTask = currentTasks.find(t => t.id === taskId);
@@ -160,31 +162,14 @@
                 const existingSteps = targetTask.steps ? [...targetTask.steps] : [];
                 if (existingSteps.some(s => s.id === step.id)) return;
 
+                // Restore physical image attachments BEFORE updating task & emitting TASK_UPDATED
+                await restoreTrashedImages(plugin.app, trashedImages);
+
                 const insertIndex = Math.min(Math.max(0, index), existingSteps.length);
                 existingSteps.splice(insertIndex, 0, step);
                 targetTask.steps = existingSteps;
 
                 await dataService.updateTask(categoryFilepath, targetTask);
-
-                if (toast.stepPayload.trashedImages && Array.isArray(toast.stepPayload.trashedImages)) {
-                    for (const img of toast.stepPayload.trashedImages) {
-                        try {
-                            const exists = await plugin.app.vault.adapter.exists(img.path);
-                            if (!exists && img.binary && img.binary.byteLength > 0) {
-                                const lastSlash = img.path.lastIndexOf("/");
-                                if (lastSlash > 0) {
-                                    const parentDir = img.path.substring(0, lastSlash);
-                                    if (!(await plugin.app.vault.adapter.exists(parentDir))) {
-                                        await plugin.app.vault.createFolder(parentDir).catch(() => {});
-                                    }
-                                }
-                                await plugin.app.vault.createBinary(img.path, img.binary);
-                            }
-                        } catch (e) {
-                            console.warn("[FluentTasks] Failed to restore step image on undo:", e);
-                        }
-                    }
-                }
 
                 EventBus.emit(EventName.TASK_UPDATED, {
                     task: targetTask,
@@ -205,6 +190,9 @@
             if (!tasksToRestore || tasksToRestore.length === 0) return;
 
             try {
+                // Restore physical image attachments BEFORE saving tasks & notifying UI
+                await restoreTrashedImages(plugin.app, toast.trashedImages);
+
                 const currentTasks = await dataService.getTasks(toast.categoryFilepath);
                 const existingIds = new Set(currentTasks.map(t => t.id));
                 const newRestores = tasksToRestore.filter(t => !existingIds.has(t.id));
@@ -259,27 +247,6 @@
                             }
                         } catch (noteErr) {
                             console.error("Failed to restore trashed task note:", noteErr);
-                        }
-                    }
-                }
-
-                // Restore any trashed task images (from memory binary backup)
-                if (toast.trashedImages && Array.isArray(toast.trashedImages)) {
-                    for (const img of toast.trashedImages) {
-                        try {
-                            const exists = await plugin.app.vault.adapter.exists(img.path);
-                            if (!exists && img.binary && img.binary.byteLength > 0) {
-                                const lastSlash = img.path.lastIndexOf("/");
-                                if (lastSlash > 0) {
-                                    const parentDir = img.path.substring(0, lastSlash);
-                                    if (!(await plugin.app.vault.adapter.exists(parentDir))) {
-                                        await plugin.app.vault.createFolder(parentDir).catch(() => {});
-                                    }
-                                }
-                                await plugin.app.vault.createBinary(img.path, img.binary);
-                            }
-                        } catch (imgErr) {
-                            console.error("Failed to restore trashed task image:", imgErr);
                         }
                     }
                 }
