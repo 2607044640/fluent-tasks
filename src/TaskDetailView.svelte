@@ -7,6 +7,11 @@
     import { EventName, STARRED_CATEGORY_PATH, type TaskItem, type TaskStep, type RecurrenceRule, type TrashedImageBackup } from "./types";
     import { SAVE_DEBOUNCE_MS } from "./constants";
     import { portal, autosize, longPress } from "./utils/domUtils";
+    import {
+        capturePreviewClickCaret,
+        focusTextareaAtCaretContext,
+        type PreviewClickCaretContext,
+    } from "./utils/markdownCaretUtils";
     import { ensureStepIds, persistableSteps, reconcileDndSteps } from "./utils/stepIds";
     import { isTaskEmpty, isStepEmpty, isStepCollapsed, getCollapsedStepPreview } from "./utils/taskUtils";
     import { formatTaskAsAiXml } from "./utils/aiExportUtils";
@@ -668,43 +673,44 @@
     let noteTextareaEl: HTMLTextAreaElement | null = null;
     let addStepInputEl: HTMLTextAreaElement | null = null;
 
-    async function startEditingTitle() {
+    async function startEditingTitle(caretCtx?: PreviewClickCaretContext | null) {
         editingField = { type: "title" };
         await tick();
         if (titleTextareaEl) {
-            titleTextareaEl.focus();
-            const len = titleTextareaEl.value.length;
-            titleTextareaEl.setSelectionRange(len, len);
+            focusTextareaAtCaretContext(titleTextareaEl, caretCtx, true);
         }
     }
 
-    async function startEditingStep(stepId: string) {
+    async function startEditingStep(stepId: string, caretCtx?: PreviewClickCaretContext | null) {
         editingField = { type: "step", stepId };
         await tick();
         const stepEl = detailBodyEl?.querySelector(`.step-item[data-step-id="${stepId}"]`) || document.querySelector(`.step-item[data-step-id="${stepId}"]`);
         const textarea = stepEl?.querySelector("textarea") as HTMLTextAreaElement | null;
         if (textarea) {
-            textarea.focus();
-            const len = textarea.value.length;
-            textarea.setSelectionRange(len, len);
+            focusTextareaAtCaretContext(textarea, caretCtx, true);
         }
     }
 
-    async function startEditingNote() {
+    async function startEditingNote(caretCtx?: PreviewClickCaretContext | null) {
         editingField = { type: "note" };
         await tick();
         if (noteTextareaEl) {
-            noteTextareaEl.focus();
-            const len = noteTextareaEl.value.length;
-            noteTextareaEl.setSelectionRange(len, len);
+            focusTextareaAtCaretContext(noteTextareaEl, caretCtx, true);
         }
     }
 
-    function handleMarkdownPreviewClick(e: MouseEvent, startFn: () => Promise<void> | void) {
+    function handleMarkdownPreviewClick(
+        e: MouseEvent,
+        rawText: string,
+        startFn: (ctx: PreviewClickCaretContext) => Promise<void> | void,
+        stripImageEmbeds = false
+    ) {
         const target = e.target as HTMLElement | null;
         if (target?.closest("a")) return;
         if (shouldIgnoreContainerClick(e)) return;
-        void startFn();
+        const previewEl = e.currentTarget as HTMLElement;
+        const caretCtx = capturePreviewClickCaret(previewEl, rawText, e, { stripImageEmbeds });
+        void startFn(caretCtx);
     }
 
     function handleDetailHeaderClick(e: MouseEvent) {
@@ -719,7 +725,12 @@
         }
         if (shouldIgnoreContainerClick(e)) return;
         if (!titleTextareaEl) {
-            void startEditingTitle();
+            const containerEl = e.currentTarget as HTMLElement;
+            const previewEl = containerEl.querySelector(".detail-title-md-preview") as HTMLElement | null;
+            const caretCtx = previewEl
+                ? capturePreviewClickCaret(previewEl, task?.title || "", e, { stripImageEmbeds: true })
+                : null;
+            void startEditingTitle(caretCtx);
             return;
         }
         titleTextareaEl.focus();
@@ -749,14 +760,17 @@
 
         const target = e.target as HTMLElement | null;
         if (!target) return;
-        const textarea = (e.currentTarget as HTMLElement).querySelector('textarea') as HTMLTextAreaElement | null;
+        const containerEl = e.currentTarget as HTMLElement;
+        const textarea = containerEl.querySelector('textarea') as HTMLTextAreaElement | null;
         if (target === textarea) return;
         if (shouldIgnoreContainerClick(e)) return;
         if (target.closest('.step-left-controls, .step-right-controls, .delete-step, .step-collapse-btn, .task-image-thumbnail, .task-img-strip-actions, button, [role="button"], a')) {
             return;
         }
         if (!textarea) {
-            void startEditingStep(stepId);
+            const previewEl = containerEl.querySelector(".detail-step-md-preview") as HTMLElement | null;
+            const caretCtx = previewEl ? capturePreviewClickCaret(previewEl, step.text || "", e) : null;
+            void startEditingStep(stepId, caretCtx);
             return;
         }
         textarea.focus();
@@ -787,7 +801,10 @@
             return;
         }
         if (!noteTextareaEl) {
-            void startEditingNote();
+            const containerEl = e.currentTarget as HTMLElement;
+            const previewEl = containerEl.querySelector(".detail-note-md-preview") as HTMLElement | null;
+            const caretCtx = previewEl ? capturePreviewClickCaret(previewEl, task?.note || "", e) : null;
+            void startEditingNote(caretCtx);
             return;
         }
         noteTextareaEl.focus();
@@ -1953,7 +1970,7 @@
                         <div
                             class="detail-title-md-preview fluent-md-preview fluent-md-content"
                             class:is-center-aligned={centerAlignTasks}
-                            on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, startEditingTitle)}
+                            on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, task?.title || "", (ctx) => startEditingTitle(ctx), true)}
                         >
                             {@html renderTaskMarkdown(cleanDisplayTitle(task.title) || task.title)}
                         </div>
@@ -2176,7 +2193,7 @@
                                                 class="detail-step-md-preview fluent-md-preview fluent-md-content"
                                                 class:completed={step.done}
                                                 class:is-center-aligned={centerAlignTasks}
-                                                on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, () => { if (step.id) void startEditingStep(step.id); })}
+                                                on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, step.text || "", (ctx) => { if (step.id) void startEditingStep(step.id, ctx); })}
                                             >
                                                 {@html renderTaskMarkdown(step.text)}
                                             </div>
@@ -2300,7 +2317,7 @@
                 <div
                     class="detail-note-md-preview fluent-md-preview fluent-md-content"
                     class:is-center-aligned={centerAlignTasks}
-                    on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, startEditingNote)}
+                    on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, task?.note || "", (ctx) => startEditingNote(ctx))}
                 >
                     {@html renderTaskMarkdown(task.note || "")}
                 </div>

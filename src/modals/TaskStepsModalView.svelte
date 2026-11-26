@@ -6,6 +6,11 @@
     import { EventName } from "../types";
     import { EventBus } from "../EventBus";
     import { autosize } from "../utils/domUtils";
+    import {
+        capturePreviewClickCaret,
+        focusTextareaAtCaretContext,
+        type PreviewClickCaretContext,
+    } from "../utils/markdownCaretUtils";
     import type { DataService } from "../DataService";
     import { ensureStepIds, persistableSteps, reconcileDndSteps } from "../utils/stepIds";
     import { Logger } from "../Logger";
@@ -684,23 +689,27 @@
         return false;
     }
 
-    async function startEditingStep(stepId: string) {
+    async function startEditingStep(stepId: string, caretCtx?: PreviewClickCaretContext | null) {
         editingStepId = stepId;
         await tick();
         const stepEl = modalBodyEl?.querySelector(`.steps-modal-item[data-step-id="${stepId}"]`) || document.querySelector(`.steps-modal-item[data-step-id="${stepId}"]`);
         const textarea = stepEl?.querySelector("textarea") as HTMLTextAreaElement | null;
         if (textarea) {
-            textarea.focus();
-            const len = textarea.value.length;
-            textarea.setSelectionRange(len, len);
+            focusTextareaAtCaretContext(textarea, caretCtx, true);
         }
     }
 
-    function handleMarkdownPreviewClick(e: MouseEvent, startFn: () => Promise<void> | void) {
+    function handleMarkdownPreviewClick(
+        e: MouseEvent,
+        rawText: string,
+        startFn: (ctx: PreviewClickCaretContext) => Promise<void> | void
+    ) {
         const target = e.target as HTMLElement | null;
         if (target?.closest("a")) return;
         if (shouldIgnoreContainerClick(e)) return;
-        void startFn();
+        const previewEl = e.currentTarget as HTMLElement;
+        const caretCtx = capturePreviewClickCaret(previewEl, rawText, e);
+        void startFn(caretCtx);
     }
 
     function handleStepItemClick(e: MouseEvent, stepId?: string) {
@@ -718,14 +727,17 @@
 
         const target = e.target as HTMLElement | null;
         if (!target) return;
-        const textarea = (e.currentTarget as HTMLElement).querySelector('textarea') as HTMLTextAreaElement | null;
+        const containerEl = e.currentTarget as HTMLElement;
+        const textarea = containerEl.querySelector('textarea') as HTMLTextAreaElement | null;
         if (target === textarea) return;
         if (shouldIgnoreContainerClick(e)) return;
         if (target.closest('.steps-modal-left-controls, .steps-modal-right-controls, .steps-modal-delete-btn, .step-collapse-btn, .task-image-thumbnail, .task-img-strip-actions, button, [role="button"], a')) {
             return;
         }
         if (!textarea) {
-            void startEditingStep(stepId);
+            const previewEl = containerEl.querySelector(".steps-modal-md-preview") as HTMLElement | null;
+            const caretCtx = previewEl ? capturePreviewClickCaret(previewEl, step.text || "", e) : null;
+            void startEditingStep(stepId, caretCtx);
             return;
         }
         textarea.focus();
@@ -1210,7 +1222,7 @@
                                             class="steps-modal-md-preview fluent-md-preview fluent-md-content"
                                             class:completed={step.done}
                                             class:is-center-aligned={centerAlignTasks}
-                                            on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, () => { if (step.id) void startEditingStep(step.id); })}
+                                            on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, step.text || "", (ctx) => { if (step.id) void startEditingStep(step.id, ctx); })}
                                         >
                                             {@html renderTaskMarkdown(step.text)}
                                         </div>

@@ -4,6 +4,22 @@
  */
 
 /**
+ * Find the nearest vertically scrollable ancestor element for scroll-preservation.
+ */
+export function findScrollableAncestor(el: HTMLElement | null): HTMLElement | null {
+    let cur = el?.parentElement ?? null;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+        const style = window.getComputedStyle(cur);
+        const ov = style.overflowY;
+        if ((ov === "auto" || ov === "scroll" || ov === "overlay") && cur.scrollHeight > cur.clientHeight + 1) {
+            return cur;
+        }
+        cur = cur.parentElement;
+    }
+    return null;
+}
+
+/**
  * Svelte Action: Portal a DOM node directly to document.body (or parent modal container).
  * Ensures the element escapes any parent overflow clipping or stacking context, while
  * keeping it within any active modal scope to prevent focus trap hijacking.
@@ -51,6 +67,8 @@ export function autosize(node: HTMLTextAreaElement, _value?: string) {
     }
 
     function resize() {
+        const scroller = findScrollableAncestor(node);
+        const prevScrollTop = scroller ? scroller.scrollTop : 0;
         node.scrollTop = 0;
 
         // Reset to auto so both field-sizing and scrollHeight can measure natural content height
@@ -71,6 +89,9 @@ export function autosize(node: HTMLTextAreaElement, _value?: string) {
             }
         }
         node.scrollTop = 0;
+        if (scroller && scroller.scrollTop !== prevScrollTop) {
+            scroller.scrollTop = prevScrollTop;
+        }
     }
 
     node.addEventListener("input", resize);
