@@ -961,10 +961,6 @@
     opacity: 0.5;
 }
 
-.task-item.completed .task-title {
-    text-decoration: line-through;
-}
-
 .checkbox {
     cursor: pointer;
     display: flex;
@@ -9151,8 +9147,7 @@ body[data-fluent-md-theme="minimal"],
     margin: 0.55em auto;
 }
 
-/* Completed task dimming */
-.task-item.completed .fluent-md-content,
+/* Completed step preview dimming */
 .fluent-md-preview.completed {
     opacity: 0.62;
     text-decoration: line-through;
