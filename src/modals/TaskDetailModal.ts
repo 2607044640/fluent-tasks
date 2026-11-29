@@ -151,6 +151,7 @@ export class TaskDetailModal extends Modal {
             this.contentEl?.querySelector(".svg-confirm-backdrop") ||
             this.modalEl?.querySelector(".svg-confirm-backdrop") ||
             this.contentEl?.querySelector(".repeat-picker-panel") ||
+            this.contentEl?.querySelector(".task-detail-search-bar") ||
             document.querySelector(".meta-modal-backdrop") ||
             document.querySelector(".svg-confirm-backdrop") ||
             document.querySelector(".task-img-preview-modal-shell")

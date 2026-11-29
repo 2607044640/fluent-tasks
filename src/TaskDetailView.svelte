@@ -48,6 +48,7 @@
     } from "./utils/imageAttachmentUtils";
     import { ImagePreviewModal } from "./modals/ImagePreviewModal";
     import { renderTaskMarkdown } from "./utils/markdownRenderUtils";
+    import { buildDetailSearch, type DetailSearchResult } from "./utils/detailSearchUtils";
     import { resolveTaskLayoutConfig } from "./utils/layoutPresetUtils";
 
     const DND_FLIP_DURATION = 150;
@@ -103,6 +104,31 @@
     let preDndSteps: TaskStep[] = [];
     let expandedStepIds = new Set<string>();
     let editingField: { type: "title" | "note" | "step"; stepId?: string } | null = null;
+    let detailContainerEl: HTMLElement | null = null;
+
+    // Floating modal in-task search state (Cmd/Ctrl+F, scoped strictly to isModal)
+    let showSearchBar: boolean = false;
+    let searchQuery: string = "";
+    let searchInputEl: HTMLInputElement | null = null;
+    let activeMatchIndex: number = 0;
+
+    $: isSearchActive = isModal && showSearchBar && searchQuery.trim().length > 0;
+    $: searchResult = (isSearchActive && task)
+        ? buildDetailSearch(
+            {
+                titleText: enableMarkdownRendering ? (cleanDisplayTitle(task.title) || task.title || "") : (task.title || ""),
+                steps: (task.steps || []).map((s, idx) => ({ id: s.id || String(idx), text: s.text || "" })),
+                noteText: task.note || "",
+                whys: getTaskWhys(task),
+                customMeta: task.customMeta ? Object.entries(task.customMeta).map(([key, value]) => ({ key, value: String(value ?? "") })) : []
+            },
+            searchQuery,
+            activeMatchIndex,
+            enableMarkdownRendering ? renderTaskMarkdown : undefined
+        )
+        : null;
+    $: totalSearchMatches = searchResult?.totalMatches ?? 0;
+    $: displayMatchIndex = totalSearchMatches > 0 ? (activeMatchIndex < totalSearchMatches ? activeMatchIndex : 0) : 0;
 
     function toggleStepCollapse(stepId?: string) {
         if (!stepId) return;
@@ -390,6 +416,162 @@
         }
     };
 
+    function getSearchSelectionText(): string {
+        const activeEl = document.activeElement;
+        if (
+            activeEl &&
+            activeEl !== searchInputEl &&
+            (activeEl instanceof HTMLTextAreaElement || activeEl instanceof HTMLInputElement) &&
+            typeof activeEl.selectionStart === "number" &&
+            typeof activeEl.selectionEnd === "number" &&
+            activeEl.selectionEnd > activeEl.selectionStart
+        ) {
+            return activeEl.value.slice(activeEl.selectionStart, activeEl.selectionEnd).trim();
+        }
+        return window.getSelection()?.toString()?.trim() || "";
+    }
+
+    let searchFocusTimers: number[] = [];
+
+    function clearSearchFocusTimers() {
+        for (const timer of searchFocusTimers) {
+            window.clearTimeout(timer);
+        }
+        searchFocusTimers = [];
+    }
+
+    async function focusSearchInput() {
+        clearSearchFocusTimers();
+        await tick();
+        const tryFocus = () => {
+            if (showSearchBar && searchInputEl) {
+                searchInputEl.focus({ preventScroll: true });
+                searchInputEl.select();
+            }
+        };
+        tryFocus();
+        requestAnimationFrame(tryFocus);
+        searchFocusTimers.push(window.setTimeout(tryFocus, 30));
+        searchFocusTimers.push(window.setTimeout(tryFocus, 100));
+    }
+
+    async function scrollToActiveMatch() {
+        if (!searchResult || totalSearchMatches === 0) return;
+        const targetIdx = displayMatchIndex;
+        const currentMatch = searchResult.matches[targetIdx];
+        if (!currentMatch) return;
+
+        // Expand collapsed completed steps so matched text renders and can scroll into view.
+        if (currentMatch.zone === "step" && currentMatch.stepId && task) {
+            const stepObj = task.steps.find((s, idx) => (s.id || String(idx)) === currentMatch.stepId);
+            if (stepObj && isStepCollapsed(stepObj, expandedStepIds, collapseCompletedSteps, isModal) && stepObj.id) {
+                expandedStepIds.add(stepObj.id);
+                expandedStepIds = new Set(expandedStepIds);
+            }
+        }
+
+        await tick();
+        const markEl = detailContainerEl?.querySelector(`#detail-search-mark-${targetIdx}`) as HTMLElement | null;
+        if (!markEl) return;
+
+        if (detailBodyEl && detailBodyEl.contains(markEl)) {
+            const bodyRect = detailBodyEl.getBoundingClientRect();
+            const markRect = markEl.getBoundingClientRect();
+            const currentScroll = detailBodyEl.scrollTop;
+            const targetTop = currentScroll + (markRect.top - bodyRect.top) - (detailBodyEl.clientHeight / 2) + (markRect.height / 2);
+            detailBodyEl.scrollTo({
+                top: Math.max(0, targetTop),
+                behavior: "smooth"
+            });
+        }
+    }
+
+    async function openSearch() {
+        if (!isModal || !task) return;
+        const selectedText = getSearchSelectionText();
+        if (selectedText && !selectedText.includes("\n")) {
+            searchQuery = selectedText;
+            activeMatchIndex = 0;
+        }
+        if (enableMarkdownRendering && editingField !== null) {
+            editingField = null;
+        }
+        showSearchBar = true;
+        await focusSearchInput();
+        if (totalSearchMatches > 0) {
+            await scrollToActiveMatch();
+        }
+    }
+
+    function closeSearch() {
+        clearSearchFocusTimers();
+        showSearchBar = false;
+        searchQuery = "";
+        activeMatchIndex = 0;
+    }
+
+    async function nextMatch() {
+        if (totalSearchMatches === 0) return;
+        activeMatchIndex = (displayMatchIndex + 1) % totalSearchMatches;
+        await tick();
+        await scrollToActiveMatch();
+    }
+
+    async function prevMatch() {
+        if (totalSearchMatches === 0) return;
+        activeMatchIndex = (displayMatchIndex - 1 + totalSearchMatches) % totalSearchMatches;
+        await tick();
+        await scrollToActiveMatch();
+    }
+
+    async function handleSearchQueryInput() {
+        activeMatchIndex = 0;
+        await tick();
+        if (totalSearchMatches > 0) {
+            await scrollToActiveMatch();
+        }
+    }
+
+    function handleSearchKeydown(e: KeyboardEvent) {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === "Enter") {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.shiftKey) {
+                void prevMatch();
+            } else {
+                void nextMatch();
+            }
+        } else if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            closeSearch();
+        }
+    }
+
+    const handleSearchCaptureKeydown = (e: KeyboardEvent) => {
+        if (!isModal || !task) return;
+        if (ImagePreviewModal.isImagePreviewActive()) return;
+        if (showAddMetaModal || showMetaSaveConfirmModal) return;
+
+        const isMod = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+        if (isMod && (e.key === "f" || e.key === "F" || e.code === "KeyF")) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+            void openSearch();
+            return;
+        }
+
+        if (e.key === "Escape" && showSearchBar) {
+            if (e.isComposing || e.keyCode === 229) return;
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+            closeSearch();
+        }
+    };
+
     let isMouseDownOnInput = false;
     let mouseDownPos: { x: number; y: number } | null = null;
     let globalMouseUpTimeout: any = null;
@@ -446,6 +628,7 @@
         EventBus.on(EventName.SETTINGS_CHANGED, handleSettingsChanged);
         window.addEventListener("keydown", handleMetaModalKeydown, true);
         window.addEventListener("keydown", handleImageKeydown, true);
+        window.addEventListener("keydown", handleSearchCaptureKeydown, true);
         window.addEventListener("mousedown", handleGlobalMouseDown, true);
         window.addEventListener("mouseup", handleGlobalMouseUp, true);
         window.addEventListener("blur", handleWindowBlur);
@@ -464,8 +647,10 @@
         EventBus.off(EventName.TASK_DELETED, handleTaskDeleted);
         EventBus.off(EventName.TASK_UPDATED, handleExternalTaskUpdate);
         EventBus.off(EventName.SETTINGS_CHANGED, handleSettingsChanged);
+        clearSearchFocusTimers();
         window.removeEventListener("keydown", handleMetaModalKeydown, true);
         window.removeEventListener("keydown", handleImageKeydown, true);
+        window.removeEventListener("keydown", handleSearchCaptureKeydown, true);
         window.removeEventListener("mousedown", handleGlobalMouseDown, true);
         window.removeEventListener("mouseup", handleGlobalMouseUp, true);
         window.removeEventListener("blur", handleWindowBlur);
@@ -490,6 +675,7 @@
         categoryFilepath = filepath;
         expandedStepIds = new Set<string>();
         editingField = null;
+        closeSearch();
         showScheduleSection = false;
         showRepeatPicker = false;
         showAddMetaModal = false;
@@ -1955,6 +2141,7 @@
 </script>
 
 <div
+    bind:this={detailContainerEl}
     class="detail-container"
     class:ft-col-constrained={detailConstrained}
     class:is-reading-layout={detailReadingLayout}
@@ -2012,21 +2199,26 @@
                         />
                     {/if}
                     {#if !enableMarkdownRendering}
-                        <textarea
-                            bind:this={titleTextareaEl}
-                            use:autosize={task.title}
-                            class="detail-title-input"
-                            class:is-center-aligned={centerAlignTasks}
-                            rows="1"
-                            bind:value={task.title}
-                            on:focus={() => { focusedTarget = { type: 'title' }; }}
-                            on:input={handleTitleInput}
-                            on:compositionstart={handleTitleCompositionStart}
-                            on:compositionend={handleTitleCompositionEnd}
-                            on:blur={handleTitleBlur}
-                            on:keydown={handleTitleKeydown}
-                            placeholder="Task title"
-                        />
+                        <div class="detail-text-wrapper detail-title-wrapper">
+                            {#if isSearchActive && searchResult}
+                                <div class="detail-text-backdrop detail-title-backdrop" class:is-center-aligned={centerAlignTasks} aria-hidden="true">{@html searchResult.titleHtml}</div>
+                            {/if}
+                            <textarea
+                                bind:this={titleTextareaEl}
+                                use:autosize={task.title}
+                                class="detail-title-input"
+                                class:is-center-aligned={centerAlignTasks}
+                                rows="1"
+                                bind:value={task.title}
+                                on:focus={() => { focusedTarget = { type: 'title' }; }}
+                                on:input={handleTitleInput}
+                                on:compositionstart={handleTitleCompositionStart}
+                                on:compositionend={handleTitleCompositionEnd}
+                                on:blur={handleTitleBlur}
+                                on:keydown={handleTitleKeydown}
+                                placeholder="Task title"
+                            />
+                        </div>
                     {:else if editingField?.type === "title"}
                         <LiveMarkdownEditor
                             bind:this={titleLiveEditor}
@@ -2066,7 +2258,7 @@
                             on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, task?.title || "", (ctx) => startEditingTitle(ctx), true)}
                         >
                             {#if (cleanDisplayTitle(task.title) || task.title || "").trim()}
-                                {@html renderTaskMarkdown(cleanDisplayTitle(task.title) || task.title)}
+                                {@html (isSearchActive && searchResult ? searchResult.titleHtml : renderTaskMarkdown(cleanDisplayTitle(task.title) || task.title))}
                             {:else}
                                 <span class="fluent-md-empty-placeholder">Task title</span>
                             {/if}
@@ -2131,6 +2323,21 @@
                                 {/if}
                             </span>
 
+                            <!-- Search button in modal mode (Ctrl+F) -->
+                            <!-- svelte-ignore a11y-click-events-have-key-events -->
+                            <span class="detail-modal-search-btn"
+                                  class:active={showSearchBar}
+                                  on:click={() => (showSearchBar ? closeSearch() : openSearch())}
+                                  role="button" tabindex="0"
+                                  title={isChinese() ? "搜索任务内容 (Ctrl+F)" : "Search in task (Ctrl+F)"}
+                                  on:keydown={(e) => e.key === "Enter" && (showSearchBar ? closeSearch() : openSearch())}>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="8"/>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                                </svg>
+                            </span>
+
                             <!-- Close button in modal mode -->
                             <!-- svelte-ignore a11y-click-events-have-key-events -->
                             <span class="detail-modal-close-btn"
@@ -2152,6 +2359,69 @@
 
         <!-- Horizontal Divider underneath Header -->
         <div class="detail-header-divider"></div>
+
+        <!-- Floating Search Bar (Cmd/Ctrl+F, scoped strictly to modal mode) -->
+        {#if isModal && showSearchBar}
+            <!-- svelte-ignore a11y-click-events-have-key-events -->
+            <!-- svelte-ignore a11y-no-static-element-interactions -->
+            <div class="task-steps-search-bar task-detail-search-bar" on:click|stopPropagation>
+                <div class="task-steps-search-input-wrapper">
+                    <svg class="task-steps-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <input
+                        bind:this={searchInputEl}
+                        type="text"
+                        class="task-steps-search-input"
+                        placeholder={isChinese() ? "查找当前任务内容..." : "Find in task..."}
+                        bind:value={searchQuery}
+                        on:input={handleSearchQueryInput}
+                        on:keydown={handleSearchKeydown}
+                    />
+                    {#if searchQuery.trim().length > 0}
+                        <span class="task-steps-search-count" class:no-match={totalSearchMatches === 0}>
+                            {totalSearchMatches > 0 ? `${displayMatchIndex + 1}/${totalSearchMatches}` : (isChinese() ? "无结果" : "0/0")}
+                        </span>
+                    {/if}
+                </div>
+                <div class="task-steps-search-actions">
+                    <button
+                        class="task-steps-search-btn"
+                        type="button"
+                        disabled={totalSearchMatches === 0}
+                        on:click={prevMatch}
+                        title={isChinese() ? "上一个 (Shift+Enter)" : "Previous (Shift+Enter)"}
+                    >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="18 15 12 9 6 15"/>
+                        </svg>
+                    </button>
+                    <button
+                        class="task-steps-search-btn"
+                        type="button"
+                        disabled={totalSearchMatches === 0}
+                        on:click={nextMatch}
+                        title={isChinese() ? "下一个 (Enter)" : "Next (Enter)"}
+                    >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"/>
+                        </svg>
+                    </button>
+                    <button
+                        class="task-steps-search-btn task-steps-search-close"
+                        type="button"
+                        on:click={closeSearch}
+                        title={isChinese() ? "关闭搜索 (Esc)" : "Close search (Esc)"}
+                    >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"/>
+                            <line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        {/if}
 
         <!-- Scrollable Content Body -->
         <div class="detail-body" bind:this={detailBodyEl}>
@@ -2255,13 +2525,17 @@
                                             />
                                         {/if}
                                         {#if !enableMarkdownRendering}
-                                            <textarea
-                                                use:autosize={step.text}
-                                                rows="1"
-                                                value={step.text}
-                                                class:completed={step.done}
-                                                class:is-center-aligned={centerAlignTasks}
-                                                on:focus={() => { if (step.id) focusedTarget = { type: 'step', stepId: step.id }; }}
+                                            <div class="detail-text-wrapper detail-step-text-wrapper">
+                                                {#if isSearchActive && searchResult}
+                                                    <div class="detail-text-backdrop detail-step-backdrop" class:is-center-aligned={centerAlignTasks} class:is-done={step.done} aria-hidden="true">{@html searchResult.stepHtmlById[step.id || ""] || ""}</div>
+                                                {/if}
+                                                <textarea
+                                                    use:autosize={step.text}
+                                                    rows="1"
+                                                    value={step.text}
+                                                    class:completed={step.done}
+                                                    class:is-center-aligned={centerAlignTasks}
+                                                    on:focus={() => { if (step.id) focusedTarget = { type: 'step', stepId: step.id }; }}
                                                 on:input={(e) => updateStepText(step.id, e.currentTarget.value)}
                                                 on:blur={() => handleStepBlur(step.id)}
                                                 on:keydown={(e) => {
@@ -2283,6 +2557,7 @@
                                                 }}
                                                 placeholder="Step text"
                                             />
+                                            </div>
                                         {:else if editingField?.type === "step" && editingField.stepId === step.id && step.id}
                                             <LiveMarkdownEditor
                                                 bind:this={stepLiveEditors[step.id]}
@@ -2319,7 +2594,7 @@
                                                 on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, step.text || "", (ctx) => { if (step.id) void startEditingStep(step.id, ctx); })}
                                             >
                                                 {#if (step.text || "").trim()}
-                                                    {@html renderTaskMarkdown(step.text)}
+                                                    {@html (isSearchActive && searchResult && step.id ? (searchResult.stepHtmlById[step.id] ?? renderTaskMarkdown(step.text)) : renderTaskMarkdown(step.text))}
                                                 {:else}
                                                     <span class="fluent-md-empty-placeholder">Step text</span>
                                                 {/if}
@@ -2431,21 +2706,26 @@
                 />
             {/if}
             {#if !enableMarkdownRendering}
-                <textarea
-                    bind:this={noteTextareaEl}
-                    use:autosize={task.note}
-                    rows="1"
-                    class="note-textarea"
-                    class:is-center-aligned={centerAlignTasks}
-                    placeholder={minimalPlaceholders ? "Add note" : "Add note (Ctrl+V to paste image)"}
-                    bind:value={task.note}
-                    on:focus={() => { focusedTarget = { type: 'note' }; }}
-                    on:input={handleNoteInput}
-                    on:blur={() => {
-                        if (editingField?.type === "note") editingField = null;
-                        void flushSaveSync();
-                    }}
-                ></textarea>
+                <div class="detail-text-wrapper detail-note-wrapper">
+                    {#if isSearchActive && searchResult}
+                        <div class="detail-text-backdrop detail-note-backdrop" class:is-center-aligned={centerAlignTasks} aria-hidden="true">{@html searchResult.noteHtml}</div>
+                    {/if}
+                    <textarea
+                        bind:this={noteTextareaEl}
+                        use:autosize={task.note}
+                        rows="1"
+                        class="note-textarea"
+                        class:is-center-aligned={centerAlignTasks}
+                        placeholder={minimalPlaceholders ? "Add note" : "Add note (Ctrl+V to paste image)"}
+                        bind:value={task.note}
+                        on:focus={() => { focusedTarget = { type: 'note' }; }}
+                        on:input={handleNoteInput}
+                        on:blur={() => {
+                            if (editingField?.type === "note") editingField = null;
+                            void flushSaveSync();
+                        }}
+                    ></textarea>
+                </div>
             {:else if editingField?.type === "note"}
                 <LiveMarkdownEditor
                     bind:this={noteLiveEditor}
@@ -2487,7 +2767,7 @@
                     on:click|stopPropagation={(e) => handleMarkdownPreviewClick(e, task?.note || "", (ctx) => startEditingNote(ctx))}
                 >
                     {#if (task.note || "").trim()}
-                        {@html renderTaskMarkdown(task.note || "")}
+                        {@html (isSearchActive && searchResult ? searchResult.noteHtml : renderTaskMarkdown(task.note || ""))}
                     {:else}
                         <span class="fluent-md-empty-placeholder">{minimalPlaceholders ? "Add note" : "Add note (Ctrl+V to paste image)"}</span>
                     {/if}
@@ -2506,7 +2786,13 @@
                              on:click={() => openAddMetaModal('why', idx)}
                              role="button" tabindex="0">
                             <span class="chip-label">{getTaskWhys(task).length > 1 ? `Why #${idx + 1}` : 'Why'}</span>
-                            <span class="chip-val">{whyItem}</span>
+                            <span class="chip-val">
+                                {#if isSearchActive && searchResult && searchResult.whyHtmlByIndex[idx] !== undefined}
+                                    {@html searchResult.whyHtmlByIndex[idx]}
+                                {:else}
+                                    {whyItem}
+                                {/if}
+                            </span>
                             <span class="chip-delete" on:click|stopPropagation={() => deleteWhyEntry(idx)}
                                   role="button" tabindex="0" title={`Remove Why #${idx + 1}`}>✕</span>
                         </div>
@@ -2554,8 +2840,20 @@
                         <div class="meta-chip custom-chip" title={`${k}: ${v}`}
                              on:click={() => openAddMetaModal('custom', k)}
                              role="button" tabindex="0">
-                            <span class="chip-label">{k}</span>
-                            <span class="chip-val">{v}</span>
+                            <span class="chip-label">
+                                {#if isSearchActive && searchResult && searchResult.customKeyHtmlByKey[k] !== undefined}
+                                    {@html searchResult.customKeyHtmlByKey[k]}
+                                {:else}
+                                    {k}
+                                {/if}
+                            </span>
+                            <span class="chip-val">
+                                {#if isSearchActive && searchResult && searchResult.customValueHtmlByKey[k] !== undefined}
+                                    {@html searchResult.customValueHtmlByKey[k]}
+                                {:else}
+                                    {v}
+                                {/if}
+                            </span>
                             <span class="chip-delete" on:click|stopPropagation={() => deleteCustomKey(k)}
                                   role="button" tabindex="0" title={`Remove ${k}`}>✕</span>
                         </div>

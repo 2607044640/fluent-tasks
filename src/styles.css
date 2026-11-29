@@ -1352,6 +1352,7 @@
    Detail View (Right Panel)
    ============================================= */
 .detail-container {
+    position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -6105,6 +6106,7 @@ body .task-detail-floating-modal.is-fullscreen .detail-footer {
 }
 
 .title-row .detail-modal-copy-btn,
+.title-row .detail-modal-search-btn,
 .title-row .detail-modal-fullscreen-btn,
 .detail-empty-modal-header .detail-modal-fullscreen-btn {
     flex-shrink: 0;
@@ -6123,6 +6125,8 @@ body .task-detail-floating-modal.is-fullscreen .detail-footer {
 
 .title-row .detail-modal-copy-btn:focus,
 .title-row .detail-modal-copy-btn:focus-visible,
+.title-row .detail-modal-search-btn:focus,
+.title-row .detail-modal-search-btn:focus-visible,
 .title-row .detail-modal-fullscreen-btn:focus,
 .title-row .detail-modal-fullscreen-btn:focus-visible,
 .detail-empty-modal-header .detail-modal-fullscreen-btn:focus,
@@ -6133,6 +6137,8 @@ body .task-detail-floating-modal.is-fullscreen .detail-footer {
 .title-row .detail-modal-close-btn:focus-visible,
 body .task-detail-floating-modal .detail-modal-copy-btn:focus,
 body .task-detail-floating-modal .detail-modal-copy-btn:focus-visible,
+body .task-detail-floating-modal .detail-modal-search-btn:focus,
+body .task-detail-floating-modal .detail-modal-search-btn:focus-visible,
 body .task-detail-floating-modal .detail-link-note-btn:focus,
 body .task-detail-floating-modal .detail-link-note-btn:focus-visible,
 body .task-detail-floating-modal .detail-modal-close-btn:focus,
@@ -6146,6 +6152,7 @@ body .task-detail-floating-modal .detail-modal-close-btn:focus-visible {
 }
 
 .title-row .detail-modal-copy-btn:hover,
+.title-row .detail-modal-search-btn:hover,
 .title-row .detail-modal-fullscreen-btn:hover,
 .detail-empty-modal-header .detail-modal-fullscreen-btn:hover {
     color: var(--text-normal, #fff);
@@ -6153,9 +6160,15 @@ body .task-detail-floating-modal .detail-modal-close-btn:focus-visible {
 }
 
 .title-row .detail-modal-copy-btn:active,
+.title-row .detail-modal-search-btn:active,
 .title-row .detail-modal-fullscreen-btn:active,
 .detail-empty-modal-header .detail-modal-fullscreen-btn:active {
     transform: scale(0.92);
+}
+
+.title-row .detail-modal-search-btn.active {
+    color: var(--interactive-accent, #705df2);
+    background-color: var(--todo-item-hover, rgba(255, 255, 255, 0.08));
 }
 
 .title-row .detail-modal-copy-btn.copied {
@@ -10587,6 +10600,123 @@ body.fluent-zen-chrome .steps-modal-item:focus-within .steps-modal-right-control
     background: rgba(0, 0, 0, 0.03);
     border-color: rgba(0, 0, 0, 0.08);
 }
+
+/* ==========================================================================
+   Task Detail Floating Modal In-Task Search (.task-detail-floating-modal)
+   ========================================================================== */
+body .task-detail-floating-modal .detail-text-wrapper {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
+body .task-detail-floating-modal .detail-text-wrapper > textarea {
+    position: relative;
+    z-index: 1;
+}
+
+body .task-detail-floating-modal .detail-text-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    color: transparent !important;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    overflow: hidden;
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+body .task-detail-floating-modal .detail-title-backdrop {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.45;
+    font-family: inherit;
+    padding: 0;
+}
+
+body .task-detail-floating-modal .detail-step-backdrop {
+    font-size: 13px;
+    line-height: 1.4;
+    font-family: inherit;
+    padding: 2px 0;
+}
+
+body .task-detail-floating-modal .detail-step-backdrop.is-done {
+    opacity: 0.5;
+}
+
+body .task-detail-floating-modal .detail-note-backdrop {
+    font-size: 13.5px;
+    line-height: 1.5;
+    font-family: var(--todo-font);
+    padding: 0;
+}
+
+body .task-detail-floating-modal.is-center-aligned .detail-text-backdrop,
+body .task-detail-floating-modal .detail-text-backdrop.is-center-aligned {
+    text-align: center !important;
+}
+
+body .task-detail-floating-modal.is-center-aligned .detail-note-backdrop,
+body .task-detail-floating-modal .detail-note-backdrop.is-center-aligned {
+    padding: 0 48px !important;
+}
+
+/* Plain textarea backdrop marks keep transparent text; Markdown/chip marks render visible text. */
+body .task-detail-floating-modal .detail-text-backdrop mark.task-steps-search-mark {
+    display: inline !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    outline: none !important;
+    font: inherit !important;
+    letter-spacing: inherit !important;
+    line-height: inherit !important;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+    border-radius: 3px !important;
+    background-color: var(--todo-accent-light, rgba(139, 92, 246, 0.18)) !important;
+    box-shadow: 0 0 0 1px var(--todo-accent-glow, rgba(139, 92, 246, 0.28)) !important;
+}
+
+body .task-detail-floating-modal .fluent-md-content mark.task-steps-search-mark,
+body .task-detail-floating-modal .meta-chip mark.task-steps-search-mark {
+    display: inline !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    outline: none !important;
+    font: inherit !important;
+    letter-spacing: inherit !important;
+    line-height: inherit !important;
+    color: var(--todo-text-main, var(--text-normal, inherit)) !important;
+    -webkit-text-fill-color: initial !important;
+    border-radius: 3px !important;
+    background-color: var(--todo-accent-light, rgba(139, 92, 246, 0.24)) !important;
+    box-shadow: 0 0 0 1px var(--todo-accent-glow, rgba(139, 92, 246, 0.34)) !important;
+}
+
+body .task-detail-floating-modal .detail-text-backdrop mark.task-steps-search-mark.is-active,
+body .task-detail-floating-modal .fluent-md-content mark.task-steps-search-mark.is-active,
+body .task-detail-floating-modal .meta-chip mark.task-steps-search-mark.is-active {
+    background-color: var(--todo-accent-light, rgba(139, 92, 246, 0.36)) !important;
+    box-shadow: 0 0 0 1.5px var(--todo-accent, #8b5cf6), 0 0 8px var(--todo-accent-glow, rgba(139, 92, 246, 0.45)) !important;
+    animation: task-steps-pulse 1.4s ease infinite alternate !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body .task-detail-floating-modal .task-detail-search-bar {
+        animation: none !important;
+    }
+    body .task-detail-floating-modal mark.task-steps-search-mark.is-active {
+        animation: none !important;
+    }
+}
+
 
 
 
