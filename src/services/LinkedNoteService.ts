@@ -934,7 +934,7 @@ export class LinkedNoteService {
         if (file.path.startsWith(`${DATA_FOLDER}/`) && file.path !== standardPath) {
             const targetFolder = this.getTaskNotesFolder(effectiveCategoryPath);
             await this.ensureFolderExists(app, targetFolder);
-            this.markInternalRename(file.path, standardPath);
+            this.markInternalRename(file.path, standardPath, 4000);
             if (dataService) {
                 dataService.markInternalWrite(file.path, 3000);
                 dataService.markInternalWrite(standardPath, 3000);

@@ -598,6 +598,11 @@
     function handleWindowBlur() {
         isMouseDownOnInput = false;
         mouseDownPos = null;
+        if (isTitleActivelyEditing()) {
+            // Keep linked-note filename untouched while Alt-Tabbing mid-title edit; still persist text draft.
+            void flushSaveSync({ syncLinkedNote: false });
+            return;
+        }
         commitDraftStep();
         void flushSaveSync();
     }
@@ -638,6 +643,7 @@
     onDestroy(() => {
         commitDraftStep();
         void flushSaveSync();
+        clearLinkedNoteSyncTimer();
         if (newStepImages.length > 0 && actualApp && dataService) {
             const draftImages = [...newStepImages];
             newStepImages = [];
@@ -667,10 +673,12 @@
 
     // Called from main.ts when the view is opened directly
     export function loadTask(t: TaskItem, filepath: string) {
-        if (task && (newStepText.trim() || saveTimeout)) {
+        clearLinkedNoteSyncTimer();
+        if (task && (newStepText.trim() || saveTimeout || task.task_note)) {
             commitDraftStep();
             void flushSaveSync();
         }
+        titleCommittedBySubmit = false;
         task = { ...t, steps: ensureStepIds(t.id, t.steps ? t.steps.map(s => ({ ...s })) : []) };
         categoryFilepath = filepath;
         expandedStepIds = new Set<string>();
@@ -803,8 +811,70 @@
     }
 
     // =============================================
-    // Auto-Save (Debounced)
+    // Auto-Save (Debounced) & Linked-Note Sync Timing
     // =============================================
+    let linkedNoteSyncTimer: ReturnType<typeof setTimeout> | null = null;
+    let titleCommittedBySubmit = false;
+    let flushSaveQueue: Promise<TrashedImageBackup[]> = Promise.resolve([]);
+
+    function clearLinkedNoteSyncTimer() {
+        if (linkedNoteSyncTimer) {
+            clearTimeout(linkedNoteSyncTimer);
+            linkedNoteSyncTimer = null;
+        }
+    }
+
+    function isTitleActivelyEditing(): boolean {
+        return editingField?.type === "title" || focusedTarget?.type === "title";
+    }
+
+    function handleTitleFocus() {
+        focusedTarget = { type: "title" };
+        clearLinkedNoteSyncTimer();
+    }
+
+    function runLinkedNoteTitleSyncOnly(expectedTaskId: string, expectedPath: string) {
+        const queued = flushSaveQueue.then(async (): Promise<TrashedImageBackup[]> => {
+            if (!task || task.id !== expectedTaskId || categoryFilepath !== expectedPath) return [];
+            if (!task.task_note || !plugin?.app || isDraggingSteps || isTitleActivelyEditing()) return [];
+            if (isTaskEmpty(task)) return [];
+
+            const latestTask: TaskItem = { ...task, steps: persistableSteps(task.steps) };
+            try {
+                const syncRes = await LinkedNoteService.syncTaskTitleToNote(plugin.app, latestTask, expectedPath, dataService);
+                if (syncRes.newTaskNote && task && task.id === expectedTaskId) {
+                    task.task_note = syncRes.newTaskNote;
+                }
+                if (syncRes.noteRenamed || syncRes.newTaskNote) {
+                    const updatedTask: TaskItem = (task && task.id === expectedTaskId)
+                        ? { ...task, steps: persistableSteps(task.steps) }
+                        : latestTask;
+                    await dataService.updateTask(expectedPath, updatedTask);
+                    EventBus.emit(EventName.TASK_UPDATED, {
+                        task: updatedTask,
+                        categoryFilepath: expectedPath,
+                        source: "detail",
+                    });
+                }
+            } catch (err) {
+                console.warn("[FluentTasks] Linked note sync failed after title edit:", err);
+            }
+            return [];
+        });
+        flushSaveQueue = queued.catch(() => []);
+    }
+
+    function scheduleLinkedNoteSync(delayMs = 1000) {
+        clearLinkedNoteSyncTimer();
+        if (!task || !categoryFilepath || !task.task_note) return;
+        const targetId = task.id;
+        const targetPath = categoryFilepath;
+        linkedNoteSyncTimer = setTimeout(() => {
+            linkedNoteSyncTimer = null;
+            runLinkedNoteTitleSyncOnly(targetId, targetPath);
+        }, delayMs);
+    }
+
     function scheduleSave() {
         if (isDraggingSteps) {
             void Logger.log(`[DND Detail] scheduleSave suppressed during active drag`);
@@ -821,12 +891,6 @@
                 return;
             }
             task.steps = persistableSteps(task.steps);
-            if (task.task_note && plugin?.app) {
-                const syncRes = await LinkedNoteService.syncTaskTitleToNote(plugin.app, task, categoryFilepath, dataService);
-                if (syncRes.noteRenamed && syncRes.newTaskNote) {
-                    task.task_note = syncRes.newTaskNote;
-                }
-            }
             await dataService.updateTask(categoryFilepath, task);
             EventBus.emit(EventName.TASK_UPDATED, {
                 task,
@@ -859,6 +923,15 @@
         if (isComposingTitle) {
             isComposingTitle = false;
         }
+        if (!document.hasFocus()) {
+            // Alt-Tab / window blur: keep title editor active & persist draft text without renaming linked note mid-edit.
+            titleCommittedBySubmit = false;
+            void flushSaveSync({ syncLinkedNote: false });
+            return;
+        }
+        if (focusedTarget?.type === "title") {
+            focusedTarget = null;
+        }
         if (task) {
             task = task;
         }
@@ -866,10 +939,19 @@
             editingField = null;
         }
         if (task && isTaskEmpty(task)) {
+            titleCommittedBySubmit = false;
             void checkAndDeleteEmptyTask();
             return;
         }
-        void immediateSave();
+        if (titleCommittedBySubmit) {
+            titleCommittedBySubmit = false;
+            void immediateSave();
+            return;
+        }
+        void flushSaveSync({ syncLinkedNote: false });
+        if (task?.task_note) {
+            scheduleLinkedNoteSync(1000);
+        }
     }
 
     let titleTextareaEl: HTMLTextAreaElement | null = null;
@@ -1057,6 +1139,7 @@
                 void checkAndDeleteEmptyTask();
                 return;
             }
+            titleCommittedBySubmit = true;
             (e.currentTarget as HTMLElement).blur();
         }
     }
@@ -1080,37 +1163,71 @@
         await immediateSave();
     }
 
-    export async function flushSaveSync(): Promise<TrashedImageBackup[]> {
-        if (isDraggingSteps) return [];
-        commitDraftStep();
-        if (showAddMetaModal && isMetaDirty()) {
-            await saveMetadata();
+    export function flushSaveSync(options?: { syncLinkedNote?: boolean }): Promise<TrashedImageBackup[]> {
+        if (isDraggingSteps) return Promise.resolve([]);
+        const syncLinkedNote = options?.syncLinkedNote !== false;
+        if (syncLinkedNote) {
+            clearLinkedNoteSyncTimer();
         }
+        commitDraftStep();
         if (saveTimeout) {
             clearTimeout(saveTimeout);
             saveTimeout = null;
         }
-        if (!task || !categoryFilepath) return [];
-        if (isTaskEmpty(task)) {
-            await checkAndDeleteEmptyTask();
-            return [];
+
+        const needsMetaSave = Boolean(showAddMetaModal && isMetaDirty());
+        if (!needsMetaSave && (!task || !categoryFilepath)) {
+            return Promise.resolve([]);
         }
-        task.steps = persistableSteps(task.steps);
-        const taskToSave = task;
-        const pathToSave = categoryFilepath;
-        if (taskToSave.task_note && plugin?.app) {
-            try {
-                const syncRes = await LinkedNoteService.syncTaskTitleToNote(plugin.app, taskToSave, pathToSave, dataService);
-                if (syncRes.noteRenamed && syncRes.newTaskNote) {
-                    taskToSave.task_note = syncRes.newTaskNote;
-                }
-            } catch (err) {
-                console.warn("[FluentTasks] Note sync failed during flushSaveSync:", err);
+        if (!needsMetaSave && task && isTaskEmpty(task)) {
+            void checkAndDeleteEmptyTask();
+            return Promise.resolve([]);
+        }
+
+        if (task) {
+            task.steps = persistableSteps(task.steps);
+        }
+        const taskSnapshot = (!needsMetaSave && task)
+            ? { ...task, steps: persistableSteps(task.steps) }
+            : null;
+        const pathSnapshot = categoryFilepath;
+
+        const run = flushSaveQueue.then(async (): Promise<TrashedImageBackup[]> => {
+            if (needsMetaSave) {
+                await saveMetadata();
             }
-        }
-        const trashedImages = await dataService.updateTask(pathToSave, taskToSave);
-        EventBus.emit(EventName.TASK_UPDATED, { task: taskToSave, categoryFilepath: pathToSave, source: "detail" });
-        return trashedImages;
+            const taskToSave = taskSnapshot ?? (task ? { ...task, steps: persistableSteps(task.steps) } : null);
+            const pathToSave = pathSnapshot || categoryFilepath;
+            if (!taskToSave || !pathToSave) return [];
+            if (isTaskEmpty(taskToSave)) {
+                if (task && task.id === taskToSave.id) {
+                    await checkAndDeleteEmptyTask();
+                }
+                return [];
+            }
+
+            if (task && task.id === taskToSave.id && task.task_note) {
+                taskToSave.task_note = task.task_note;
+            }
+            if (syncLinkedNote && taskToSave.task_note && plugin?.app) {
+                try {
+                    const syncRes = await LinkedNoteService.syncTaskTitleToNote(plugin.app, taskToSave, pathToSave, dataService);
+                    if (syncRes.newTaskNote) {
+                        taskToSave.task_note = syncRes.newTaskNote;
+                        if (task && task.id === taskToSave.id) {
+                            task.task_note = syncRes.newTaskNote;
+                        }
+                    }
+                } catch (err) {
+                    console.warn("[FluentTasks] Note sync failed during flushSaveSync:", err);
+                }
+            }
+            const trashedImages = await dataService.updateTask(pathToSave, taskToSave);
+            EventBus.emit(EventName.TASK_UPDATED, { task: taskToSave, categoryFilepath: pathToSave, source: "detail" });
+            return trashedImages;
+        });
+        flushSaveQueue = run.catch(() => []);
+        return run;
     }
 
     async function immediateSave(): Promise<TrashedImageBackup[]> {
@@ -2210,7 +2327,7 @@
                                 class:is-center-aligned={centerAlignTasks}
                                 rows="1"
                                 bind:value={task.title}
-                                on:focus={() => { focusedTarget = { type: 'title' }; }}
+                                on:focus={handleTitleFocus}
                                 on:input={handleTitleInput}
                                 on:compositionstart={handleTitleCompositionStart}
                                 on:compositionend={handleTitleCompositionEnd}
@@ -2228,7 +2345,7 @@
                             stripImageEmbeds={true}
                             submitOnEnter={true}
                             extraClass="detail-title-live-editor"
-                            onFocus={() => { focusedTarget = { type: 'title' }; }}
+                            onFocus={handleTitleFocus}
                             onInput={(val) => {
                                 if (task) {
                                     const prevImgCount = getTitleImages(task).length;
@@ -2245,9 +2362,13 @@
                                     void checkAndDeleteEmptyTask();
                                     return;
                                 }
+                                titleCommittedBySubmit = true;
                                 titleLiveEditor?.blur();
                             }}
-                            onEscape={() => { void flushSaveSync(); }}
+                            onEscape={() => {
+                                titleCommittedBySubmit = true;
+                                void flushSaveSync();
+                            }}
                         />
                     {:else}
                         <!-- svelte-ignore a11y-click-events-have-key-events -->

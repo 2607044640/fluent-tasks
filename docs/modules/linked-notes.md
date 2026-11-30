@@ -46,7 +46,7 @@ Optional hard-bound Markdown notes under `TodoData/<ListName>/` with YAML `taskI
 ## Recipes
 
 1. **Bind a note from detail** — header click `handleLinkNoteClick` → `createOrGetLinkedNote` → save `note_link` → open tab.
-2. **Rename task and note together** — `TaskDetailView.scheduleSave` / `immediateSave` calls `syncTaskTitleToNote` before `updateTask`.
+2. **Rename task and note together** — `TaskDetailView` keeps mid-typing `scheduleSave` silent (task text only), skips linked-note rename on Alt-Tab window blur while editing the title, and calls serialized `syncTaskTitleToNote` via `flushSaveSync` / trailing passive-blur sync once title editing finishes.
 3. **Rename note in file explorer** — vault `rename` → `LinkedNoteService.syncNoteRenameToTasks`.
 4. **Delete with prompt** — `TaskMainView` / `TaskDetailView` / Quick Task modal call `promptDeleteTaskWithLinkedNote`.
 
