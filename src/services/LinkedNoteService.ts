@@ -6,6 +6,7 @@ import type { DataService } from "../DataService";
 
 export class LinkedNoteService {
     private static internalRenames: Map<string, number> = new Map();
+    private static activeTaskTitleSyncIds: Set<string> = new Set();
 
     /** Mark a file rename as internal to prevent echo update loops */
     static markInternalRename(oldPath: string, newPath: string, windowMs = 2000): void {
@@ -930,41 +931,63 @@ export class LinkedNoteService {
         );
 
         let noteRenamed = false;
-        // If file is an internal note under DATA_FOLDER at a non-standard path, rename to standardPath
-        if (file.path.startsWith(`${DATA_FOLDER}/`) && file.path !== standardPath) {
-            const targetFolder = this.getTaskNotesFolder(effectiveCategoryPath);
-            await this.ensureFolderExists(app, targetFolder);
-            this.markInternalRename(file.path, standardPath, 4000);
+        const needsRename = file.path.startsWith(`${DATA_FOLDER}/`) && file.path !== standardPath;
+        if (task.id) {
+            this.activeTaskTitleSyncIds.add(task.id);
+        }
+
+        try {
             if (dataService) {
-                dataService.markInternalWrite(file.path, 3000);
-                dataService.markInternalWrite(standardPath, 3000);
-                if (effectiveCategoryPath) dataService.markInternalWrite(effectiveCategoryPath, 3000);
+                dataService.markInternalWrite(file.path, 5000);
+                if (needsRename) {
+                    dataService.markInternalWrite(standardPath, 5000);
+                }
+                if (effectiveCategoryPath) {
+                    dataService.markInternalWrite(effectiveCategoryPath, 5000);
+                }
             }
-            try {
-                await app.fileManager.renameFile(file, standardPath);
-                const renamed = app.vault.getAbstractFileByPath(standardPath);
-                if (renamed instanceof TFile) file = renamed;
-                noteRenamed = true;
-            } catch (err) {
-                void Logger.log("[TaskNote] Failed to rename old note to standard path:", err);
+
+            // Update YAML frontmatter title & tags BEFORE renaming so metadataCache/modify listeners
+            // never observe the renamed file with stale frontmatter and revert the task title.
+            await this.updateNoteFrontmatterTitle(app, file, task.title, metaTag, task.id);
+
+            // If file is an internal note under DATA_FOLDER at a non-standard path, rename to standardPath
+            if (needsRename) {
+                const targetFolder = this.getTaskNotesFolder(effectiveCategoryPath);
+                await this.ensureFolderExists(app, targetFolder);
+                this.markInternalRename(file.path, standardPath, 5000);
+                if (dataService) {
+                    dataService.markInternalWrite(file.path, 5000);
+                    dataService.markInternalWrite(standardPath, 5000);
+                    if (effectiveCategoryPath) dataService.markInternalWrite(effectiveCategoryPath, 5000);
+                }
+                try {
+                    await app.fileManager.renameFile(file, standardPath);
+                    const renamed = app.vault.getAbstractFileByPath(standardPath);
+                    if (renamed instanceof TFile) file = renamed;
+                    noteRenamed = true;
+                } catch (err) {
+                    void Logger.log("[TaskNote] Failed to rename old note to standard path:", err);
+                }
+            }
+        } finally {
+            if (task.id) {
+                this.activeTaskTitleSyncIds.delete(task.id);
             }
         }
 
         // Auto-heal task.task_note to standard link ONLY for internal notes
         let linkHealed = false;
         if (file.path.startsWith(`${DATA_FOLDER}/`)) {
+            if (dataService) {
+                dataService.markInternalWrite(file.path, 5000);
+            }
             const cleanPath = file.path.replace(/\.md$/, "");
             const expectedNoteLink = `[[${cleanPath}]]`;
             if (task.task_note !== expectedNoteLink) {
                 task.task_note = expectedNoteLink;
                 linkHealed = true;
             }
-
-            // Update YAML frontmatter title & tags
-            if (dataService) {
-                dataService.markInternalWrite(file.path, 3000);
-            }
-            await this.updateNoteFrontmatterTitle(app, file, task.title, metaTag, task.id);
         }
 
         return {
@@ -1140,6 +1163,9 @@ export class LinkedNoteService {
         // 2. Identify task ID: from frontmatter tag, legacy frontmatter taskId, or legacy filename ending
         const taskId = oldTaskId || await this.extractTaskIdFromFileAsync(app, file);
         if (!taskId) return false;
+        if (this.activeTaskTitleSyncIds.has(taskId) || dataService.isInternalWrite(file.path)) {
+            return false;
+        }
 
         // 3. Find the task in category
         let tasks: TaskItem[];

@@ -8964,6 +8964,14 @@ body[data-fluent-md-theme="minimal"],
     margin: 0.35em 0;
 }
 
+.fluent-md-content .fluent-md-blank-line {
+    display: block;
+    height: 0.72em;
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
+}
+
 .fluent-md-content .fluent-md-h1,
 .fluent-md-content .fluent-md-h2,
 .fluent-md-content .fluent-md-h3,

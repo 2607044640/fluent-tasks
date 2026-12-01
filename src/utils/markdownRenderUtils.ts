@@ -347,34 +347,55 @@ export function renderTaskMarkdown(rawText: string): string {
     const escaped = escapeHtml(normalized);
 
     const fencedBlocks: string[] = [];
-    const withPlaceholders = escaped.replace(FENCED_CODE_RE, (_m, _lang: string, body: string) => {
-        const idx = fencedBlocks.length;
-        const trimmedBody = body.replace(/\n$/, "");
-        fencedBlocks.push(`<pre class="fluent-md-pre"><code class="fluent-md-code-block">${trimmedBody}</code></pre>`);
-        return `\n\u2063FMD_FENCE_${idx}\u2063\n`;
-    });
+    const withPlaceholders = escaped.replace(
+        FENCED_CODE_RE,
+        (fullMatch: string, _lang: string, body: string, offset: number, source: string) => {
+            const idx = fencedBlocks.length;
+            const trimmedBody = body.replace(/\n$/, "");
+            fencedBlocks.push(`<pre class="fluent-md-pre"><code class="fluent-md-code-block">${trimmedBody}</code></pre>`);
+            const hasLeadingNl = offset === 0 || source[offset - 1] === "\n";
+            const afterIdx = offset + fullMatch.length;
+            const hasTrailingNl = afterIdx >= source.length || source[afterIdx] === "\n";
+            return `${hasLeadingNl ? "" : "\n"}\u2063FMD_FENCE_${idx}\u2063${hasTrailingNl ? "" : "\n"}`;
+        }
+    );
 
     const lines = withPlaceholders.split("\n");
     const htmlParts: string[] = [];
+    let pendingBlankLines = 0;
     let i = 0;
+
+    const flushBlankLines = () => {
+        if (htmlParts.length > 0 && pendingBlankLines > 0) {
+            for (let b = 0; b < pendingBlankLines; b++) {
+                htmlParts.push('<div class="fluent-md-blank-line" aria-hidden="true"></div>');
+            }
+        }
+        pendingBlankLines = 0;
+    };
 
     while (i < lines.length) {
         const line = lines[i];
         const trimmed = line.trim();
 
         if (!trimmed) {
+            if (htmlParts.length > 0) {
+                pendingBlankLines++;
+            }
             i++;
             continue;
         }
 
         const fenceMatch = /^\u2063FMD_FENCE_(\d+)\u2063$/.exec(trimmed);
         if (fenceMatch) {
+            flushBlankLines();
             htmlParts.push(fencedBlocks[Number(fenceMatch[1])] ?? "");
             i++;
             continue;
         }
 
         if (HR_RE.test(trimmed)) {
+            flushBlankLines();
             htmlParts.push('<hr class="fluent-md-hr">');
             i++;
             continue;
@@ -382,6 +403,7 @@ export function renderTaskMarkdown(rawText: string): string {
 
         const headingMatch = HEADING_RE.exec(trimmed);
         if (headingMatch) {
+            flushBlankLines();
             const level = headingMatch[1].length;
             const inner = renderInlineMarkdown(headingMatch[2]);
             htmlParts.push(`<h${level} class="fluent-md-h${level}">${inner}</h${level}>`);
@@ -390,6 +412,7 @@ export function renderTaskMarkdown(rawText: string): string {
         }
 
         if (QUOTE_RE.test(trimmed)) {
+            flushBlankLines();
             const quoteLines: string[] = [];
             while (i < lines.length) {
                 const qMatch = QUOTE_RE.exec(lines[i].trim());
@@ -402,6 +425,7 @@ export function renderTaskMarkdown(rawText: string): string {
         }
 
         if (UL_RE.test(line)) {
+            flushBlankLines();
             const items: string[] = [];
             while (i < lines.length) {
                 const ulMatch = UL_RE.exec(lines[i]);
@@ -415,6 +439,7 @@ export function renderTaskMarkdown(rawText: string): string {
 
         const firstOlMatch = OL_RE.exec(line);
         if (firstOlMatch) {
+            flushBlankLines();
             const startNum = Number(firstOlMatch[1]);
             const items: string[] = [];
             while (i < lines.length) {
@@ -447,6 +472,7 @@ export function renderTaskMarkdown(rawText: string): string {
             i++;
         }
         if (paraLines.length > 0) {
+            flushBlankLines();
             htmlParts.push(`<p class="fluent-md-p">${paraLines.join("<br>")}</p>`);
         }
     }

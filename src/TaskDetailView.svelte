@@ -674,7 +674,7 @@
     // Called from main.ts when the view is opened directly
     export function loadTask(t: TaskItem, filepath: string) {
         clearLinkedNoteSyncTimer();
-        if (task && (newStepText.trim() || saveTimeout || task.task_note)) {
+        if (task && (newStepText.trim() || saveTimeout || hasDedicatedNoteLink(task))) {
             commitDraftStep();
             void flushSaveSync();
         }
@@ -828,20 +828,29 @@
         return editingField?.type === "title" || focusedTarget?.type === "title";
     }
 
+    function hasDedicatedNoteLink(targetTask: TaskItem | null): boolean {
+        return Boolean(
+            targetTask &&
+            (targetTask.task_note || (targetTask.note_link && LinkedNoteService.isHardBoundNote(targetTask.note_link)))
+        );
+    }
+
     function handleTitleFocus() {
         focusedTarget = { type: "title" };
+        titleCommittedBySubmit = false;
         clearLinkedNoteSyncTimer();
     }
 
     function runLinkedNoteTitleSyncOnly(expectedTaskId: string, expectedPath: string) {
         const queued = flushSaveQueue.then(async (): Promise<TrashedImageBackup[]> => {
             if (!task || task.id !== expectedTaskId || categoryFilepath !== expectedPath) return [];
-            if (!task.task_note || !plugin?.app || isDraggingSteps || isTitleActivelyEditing()) return [];
+            const appInst = actualApp || plugin?.app;
+            if (!hasDedicatedNoteLink(task) || !appInst || isDraggingSteps || isTitleActivelyEditing()) return [];
             if (isTaskEmpty(task)) return [];
 
             const latestTask: TaskItem = { ...task, steps: persistableSteps(task.steps) };
             try {
-                const syncRes = await LinkedNoteService.syncTaskTitleToNote(plugin.app, latestTask, expectedPath, dataService);
+                const syncRes = await LinkedNoteService.syncTaskTitleToNote(appInst, latestTask, expectedPath, dataService);
                 if (syncRes.newTaskNote && task && task.id === expectedTaskId) {
                     task.task_note = syncRes.newTaskNote;
                 }
@@ -866,7 +875,7 @@
 
     function scheduleLinkedNoteSync(delayMs = 1000) {
         clearLinkedNoteSyncTimer();
-        if (!task || !categoryFilepath || !task.task_note) return;
+        if (!task || !categoryFilepath || !hasDedicatedNoteLink(task)) return;
         const targetId = task.id;
         const targetPath = categoryFilepath;
         linkedNoteSyncTimer = setTimeout(() => {
@@ -949,7 +958,7 @@
             return;
         }
         void flushSaveSync({ syncLinkedNote: false });
-        if (task?.task_note) {
+        if (hasDedicatedNoteLink(task)) {
             scheduleLinkedNoteSync(1000);
         }
     }
@@ -1209,9 +1218,10 @@
             if (task && task.id === taskToSave.id && task.task_note) {
                 taskToSave.task_note = task.task_note;
             }
-            if (syncLinkedNote && taskToSave.task_note && plugin?.app) {
+            const appInst = actualApp || plugin?.app;
+            if (syncLinkedNote && hasDedicatedNoteLink(taskToSave) && appInst) {
                 try {
-                    const syncRes = await LinkedNoteService.syncTaskTitleToNote(plugin.app, taskToSave, pathToSave, dataService);
+                    const syncRes = await LinkedNoteService.syncTaskTitleToNote(appInst, taskToSave, pathToSave, dataService);
                     if (syncRes.newTaskNote) {
                         taskToSave.task_note = syncRes.newTaskNote;
                         if (task && task.id === taskToSave.id) {
