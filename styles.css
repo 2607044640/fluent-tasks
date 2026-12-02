@@ -10734,6 +10734,419 @@ body .task-detail-floating-modal .meta-chip mark.task-steps-search-mark.is-activ
     }
 }
 
+/* ==========================================================================
+   Task Fold Mode (Obsidian Outliner Chevrons, Ellipsis & Inline SideSteps)
+   ========================================================================== */
+.task-fold-toggle,
+.task-fold-spacer {
+    width: 18px;
+    height: 20px;
+    margin-right: 4px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+}
+
+.task-fold-toggle {
+    color: var(--text-faint, var(--todo-text-muted));
+    opacity: 0.75;
+    cursor: pointer;
+    transition: opacity 120ms ease-out, color 120ms ease-out, background-color 120ms ease-out;
+}
+
+.task-fold-toggle:hover {
+    color: var(--text-normal, var(--todo-text-main));
+    background-color: var(--background-modifier-hover, rgba(255, 255, 255, 0.08));
+    opacity: 1;
+}
+
+.task-fold-chevron {
+    display: block;
+    transform: rotate(0deg);
+    transition: transform 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.task-fold-toggle.is-expanded .task-fold-chevron {
+    transform: rotate(90deg);
+}
+
+.main-container.fold-mode-active .task-item.is-fold-expanded {
+    align-items: flex-start;
+}
+
+.main-container.fold-mode-active .task-item.is-fold-expanded.is-center-aligned {
+    align-items: start;
+}
+
+.main-container.fold-mode-active .task-item.is-fold-expanded .task-left-controls,
+.main-container.fold-mode-active .task-item.is-fold-expanded .task-right-controls {
+    align-self: flex-start;
+    padding-top: 2px;
+}
+
+.main-container.fold-mode-active .task-item.is-folded {
+    align-items: center;
+    padding-top: 9px;
+    padding-bottom: 9px;
+}
+
+.main-container.fold-mode-active.ft-density-compact .task-item.is-folded {
+    padding-top: 7px;
+    padding-bottom: 7px;
+}
+
+.main-container.fold-mode-active.ft-density-spacious .task-item.is-folded {
+    padding-top: 13px;
+    padding-bottom: 13px;
+}
+
+.main-container.fold-mode-active .task-item.is-folded .task-left-controls,
+.main-container.fold-mode-active .task-item.is-folded .task-right-controls {
+    align-self: center;
+    padding-top: 0;
+}
+
+.task-title-folded-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+}
+
+.task-item.is-center-aligned .task-title-folded-row {
+    justify-content: center;
+}
+
+.main-container.fold-mode-active .task-item.is-folded .task-title.is-folded-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    width: auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.main-container.fold-mode-active .task-item.is-center-aligned.is-folded .task-title.is-folded-title {
+    width: auto;
+    max-width: 100%;
+}
+
+.main-container.fold-mode-active .task-item.is-folded .task-title.is-folded-title.fluent-md-content > * {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    font-size: inherit;
+    line-height: inherit;
+    white-space: nowrap;
+}
+
+.main-container.fold-mode-active .task-item.is-folded .task-title.is-folded-title.fluent-md-content .fluent-md-blockquote {
+    border-left: none;
+    padding-left: 0;
+    color: var(--text-muted, var(--todo-text-muted));
+}
+
+.main-container.fold-mode-active .task-item.is-folded .task-title.is-folded-title.fluent-md-content .fluent-md-ul,
+.main-container.fold-mode-active .task-item.is-folded .task-title.is-folded-title.fluent-md-content .fluent-md-ol {
+    list-style: none;
+}
+
+.main-container.fold-mode-active .task-item.is-folded .task-title.is-folded-title.fluent-md-content li {
+    display: inline;
+    margin: 0;
+}
+
+.main-container.fold-mode-active .task-item.is-folded .task-title.is-folded-title.fluent-md-content li::before {
+    content: "• ";
+    color: var(--fmd-marker, var(--todo-text-muted));
+}
+
+.main-container.fold-mode-active .task-item.is-folded .task-title.is-folded-title.fluent-md-content br {
+    display: none;
+}
+
+.task-fold-ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0 5px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    line-height: 1.15;
+    color: var(--text-faint, var(--todo-text-muted));
+    opacity: 0.78;
+    cursor: pointer;
+    user-select: none;
+    transition: opacity 120ms ease-out, color 120ms ease-out, background-color 120ms ease-out;
+}
+
+.task-fold-ellipsis:hover {
+    color: var(--text-normal, var(--todo-text-main));
+    background-color: var(--background-modifier-hover, rgba(255, 255, 255, 0.08));
+    opacity: 1;
+}
+
+.task-folded-inline-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.task-folded-inline-meta .task-meta {
+    margin-top: 0;
+    line-height: 1;
+}
+
+.task-folded-inline-meta .task-folded-img-badge {
+    gap: 2px;
+    font-size: 11px;
+    color: var(--text-faint, var(--todo-text-muted));
+}
+
+/* Inline SideSteps (Expanded Fold State) */
+.task-inline-steps {
+    margin-top: 8px;
+    margin-bottom: 4px;
+    padding-left: 12px;
+    border-left: 1.5px solid var(--background-modifier-border, rgba(255, 255, 255, 0.14));
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    text-align: left;
+}
+
+.task-inline-steps:last-child {
+    margin-bottom: 0;
+}
+
+.task-inline-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 2px 6px 2px 4px;
+    border-radius: 5px;
+    min-width: 0;
+    cursor: pointer;
+    transition: background-color 120ms ease-out, opacity 120ms ease-out;
+}
+
+.task-inline-step:hover {
+    background-color: var(--background-modifier-hover, rgba(255, 255, 255, 0.05));
+}
+
+.task-inline-step.is-done {
+    opacity: 0.48;
+    text-decoration: none;
+}
+
+.task-inline-step-checkbox {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--text-muted, var(--todo-text-muted));
+    opacity: 0.78;
+    cursor: pointer;
+    transition: color 120ms ease-out, opacity 120ms ease-out;
+}
+
+.task-inline-step-checkbox:hover,
+.task-inline-step.is-done .task-inline-step-checkbox {
+    color: var(--todo-accent);
+    opacity: 1;
+}
+
+.task-inline-step-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.48;
+    color: var(--text-normal, var(--todo-text-main));
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.task-inline-step-text.fluent-md-content > :first-child {
+    margin-top: 0;
+}
+
+.task-inline-step-text.fluent-md-content > :last-child {
+    margin-bottom: 0;
+}
+
+.task-inline-step-text.fluent-md-content .fluent-md-p {
+    margin: 0;
+}
+
+.task-inline-step-img-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--text-faint, var(--todo-text-muted));
+}
+
+.ft-shortcut-recorder-input {
+    font-family: var(--font-monospace);
+    text-align: center;
+    min-width: 148px;
+    cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .main-container .task-fold-chevron,
+    .main-container .task-fold-toggle,
+    .main-container .task-fold-ellipsis,
+    .main-container .task-inline-step,
+    .main-container .task-inline-step-checkbox,
+    .fluent-list-desc-icon {
+        transition: none;
+    }
+}
+
+/* ==========================================================================
+   Optional Per-List Description (Header Icon, Hover Popover & Modal)
+   ========================================================================== */
+.workspace-leaf.has-fluent-tasks-header-title .view-header-title-container,
+.workspace-leaf:has(.main-container.has-header-title) .view-header-title-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.workspace-leaf.has-fluent-tasks-header-title .view-header-title,
+.workspace-leaf:has(.main-container.has-header-title) .view-header-title {
+    flex: 0 1 auto;
+    width: auto;
+}
+
+.category-title-with-desc {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.fluent-list-desc-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    color: var(--text-muted, var(--todo-text-muted));
+    opacity: 0.62;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color 120ms ease-out, opacity 120ms ease-out, background-color 120ms ease-out;
+}
+
+.fluent-list-desc-icon:hover,
+.fluent-list-desc-icon:focus-visible {
+    color: var(--todo-accent);
+    background-color: var(--background-modifier-hover, rgba(255, 255, 255, 0.08));
+    opacity: 1;
+}
+
+.fluent-list-desc-icon.is-in-body-header {
+    margin-left: -2px;
+    align-self: center;
+}
+
+.meta-popover.is-list-desc-popover .meta-popover-list-desc-card {
+    padding: 12px 28px 12px 14px;
+    max-height: inherit;
+    overflow-y: auto;
+    text-align: left;
+    min-width: 180px;
+}
+
+.meta-popover.is-list-desc-popover .meta-popover-list-desc-card .popover-note-content {
+    text-align: left;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.meta-popover.is-list-desc-popover .popover-note-content.fluent-md-content > :first-child {
+    margin-top: 0;
+}
+
+.meta-popover.is-list-desc-popover .popover-note-content.fluent-md-content > :last-child {
+    margin-bottom: 0;
+}
+
+/* Lightweight List Description Modal */
+.modal.fluent-list-desc-modal {
+    width: min(520px, 92vw);
+}
+
+.fluent-list-desc-modal-title {
+    margin: 0 0 12px 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-normal);
+}
+
+.fluent-list-desc-textarea {
+    width: 100%;
+    min-height: 150px;
+    resize: vertical;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    background-color: var(--background-primary-alt, var(--background-secondary));
+    border: 1px solid var(--background-modifier-border);
+    color: var(--text-normal);
+}
+
+.fluent-list-desc-textarea:focus {
+    outline: none;
+    border-color: var(--todo-accent);
+    box-shadow: 0 0 0 2px var(--todo-accent-light, rgba(139, 92, 246, 0.2));
+}
+
+.fluent-list-desc-modal-hint {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    opacity: 0.8;
+}
+
+.fluent-list-desc-modal-actions {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.fluent-list-desc-modal-actions-left,
+.fluent-list-desc-modal-actions-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 
 
 

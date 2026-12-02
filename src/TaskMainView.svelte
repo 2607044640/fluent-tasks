@@ -25,6 +25,7 @@
     import { type TaskReadingLayout } from "./settings";
     import { resolveTaskLayoutConfig } from "./utils/layoutPresetUtils";
     import TaskImageStrip from "./components/TaskImageStrip.svelte";
+    import TaskCardBody from "./components/TaskCardBody.svelte";
     import {
         getTitleImages,
         getNoteImages,
@@ -42,6 +43,21 @@
     import { ImagePreviewModal } from "./modals/ImagePreviewModal";
     import type { TrashedImageBackup } from "./types";
     import { renderTaskMarkdown } from "./utils/markdownRenderUtils";
+    import {
+        computeTaskFoldMeta,
+        toggleTaskFoldState,
+        foldAllInList,
+        expandAllInList,
+        pruneListFoldState,
+        removeListFoldState,
+        matchesKeyboardShortcut,
+        DEFAULT_FOLD_ALL_SHORTCUT,
+        DEFAULT_EXPAND_ALL_SHORTCUT,
+        DEFAULT_RESET_FOLD_LAYOUT_SHORTCUT,
+        type ListFoldState,
+    } from "./utils/taskFoldUtils";
+    import { getListDescription } from "./utils/listDescriptionUtils";
+    import { ListDescriptionModal } from "./modals/ListDescriptionModal";
 
     let hoveredThumbnail: { task: TaskItem; imageRef: string } | null = null;
     let currentHoveredTask: TaskItem | null = null;
@@ -66,6 +82,16 @@
     let selectedTaskId: string = "";
     let addTaskInputEl: HTMLTextAreaElement;
     let wrapTaskTitles: boolean = plugin?.settings?.wrapTaskTitles ?? true;
+    let enableTaskFoldMode: boolean = plugin?.settings?.enableTaskFoldMode ?? true;
+    let taskFoldShowSteps: boolean = plugin?.settings?.taskFoldShowSteps ?? true;
+    let taskFoldCollapseAllShortcut: string = plugin?.settings?.taskFoldCollapseAllShortcut ?? DEFAULT_FOLD_ALL_SHORTCUT;
+    let taskFoldExpandAllShortcut: string = plugin?.settings?.taskFoldExpandAllShortcut ?? DEFAULT_EXPAND_ALL_SHORTCUT;
+    let taskFoldResetShortcut: string = plugin?.settings?.taskFoldResetShortcut ?? DEFAULT_RESET_FOLD_LAYOUT_SHORTCUT;
+    let listFoldStates: Record<string, ListFoldState> = { ...(plugin?.settings?.listFoldStates || {}) };
+    $: currentListFoldState = currentCategory?.filepath ? listFoldStates[currentCategory.filepath] : undefined;
+    $: isFoldModeActiveForList = enableTaskFoldMode && Boolean(currentListFoldState);
+    let listDescriptions: Record<string, string> = { ...(plugin?.settings?.listDescriptions || {}) };
+    $: currentListDescription = getListDescription(listDescriptions, currentCategory?.filepath);
     let enableMarkdownRendering: boolean = plugin?.settings?.enableMarkdownRendering ?? true;
     let mainListTitleSize: "small" | "medium" | "large" = plugin?.settings?.mainListTitleSize ?? "medium";
     let showListTitleInHeader: boolean = plugin?.settings?.showListTitleInHeader ?? false;
@@ -1383,6 +1409,49 @@
             }
         }
 
+        // Scoped in-plugin Fold Mode shortcuts (Fold All / Expand All)
+        const activeEl = document.activeElement as HTMLElement | null;
+        const isEditableTarget = Boolean(
+            activeEl && (
+                activeEl instanceof HTMLInputElement ||
+                activeEl instanceof HTMLTextAreaElement ||
+                activeEl.isContentEditable ||
+                activeEl.closest(".cm-editor, .fluent-md-live-editor")
+            )
+        );
+        if (enableTaskFoldMode && !e.repeat && !e.isComposing && e.keyCode !== 229 && !isEditableTarget) {
+            const hasBlockingOverlay = Boolean(
+                document.querySelector(".modal-container") ||
+                lightboxData ||
+                showHintsModal ||
+                openFocusedGroupId ||
+                isEditingCategoryName ||
+                editingWeightTaskId
+            );
+            const activeType = plugin?.app?.workspace?.getActiveViewOfType(ItemView)?.getViewType();
+            const isInsideMain = Boolean(mainContainerEl && (mainContainerEl.contains(activeEl) || activeType === VIEW_TYPE_MAIN));
+            if (isInsideMain && !hasBlockingOverlay) {
+                if (matchesKeyboardShortcut(e, taskFoldCollapseAllShortcut, Platform.isMacOS)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    foldAllTasks();
+                    return;
+                }
+                if (matchesKeyboardShortcut(e, taskFoldExpandAllShortcut, Platform.isMacOS)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    expandAllTasks();
+                    return;
+                }
+                if (matchesKeyboardShortcut(e, taskFoldResetShortcut, Platform.isMacOS)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    restoreNormalLayout();
+                    return;
+                }
+            }
+        }
+
         // Ctrl+F / Cmd+F handler for in-list search
         const isF = e.key === "f" || e.key === "F" || e.code === "KeyF";
         const isMod = Platform.isMacOS ? (e.metaKey || e.ctrlKey) : (e.ctrlKey && !e.metaKey);
@@ -1547,6 +1616,17 @@
         const s = settings || plugin?.settings;
         if (!s) return;
         wrapTaskTitles = s.wrapTaskTitles ?? true;
+        enableTaskFoldMode = s.enableTaskFoldMode ?? true;
+        taskFoldShowSteps = s.taskFoldShowSteps ?? true;
+        taskFoldCollapseAllShortcut = s.taskFoldCollapseAllShortcut ?? DEFAULT_FOLD_ALL_SHORTCUT;
+        taskFoldExpandAllShortcut = s.taskFoldExpandAllShortcut ?? DEFAULT_EXPAND_ALL_SHORTCUT;
+        taskFoldResetShortcut = s.taskFoldResetShortcut ?? DEFAULT_RESET_FOLD_LAYOUT_SHORTCUT;
+        if (s.listFoldStates && typeof s.listFoldStates === "object") {
+            listFoldStates = { ...s.listFoldStates };
+        }
+        if (s.listDescriptions && typeof s.listDescriptions === "object") {
+            listDescriptions = { ...s.listDescriptions };
+        }
         enableMarkdownRendering = s.enableMarkdownRendering ?? true;
         mainListTitleSize = s.mainListTitleSize ?? "medium";
         showListTitleInHeader = s.showListTitleInHeader ?? false;
@@ -2052,6 +2132,73 @@
         }
         incompleteTasks = [...rawIncompleteTasks];
         completedTasks = [...rawCompletedTasks];
+
+        if (currentCategory?.filepath && listFoldStates[currentCategory.filepath]) {
+            const validIds = new Set(tasks.map((t) => t.id));
+            const pruned = pruneListFoldState(listFoldStates[currentCategory.filepath], validIds);
+            if (pruned && pruned !== listFoldStates[currentCategory.filepath]) {
+                persistListFoldState(currentCategory.filepath, pruned);
+            }
+        }
+    }
+
+    function persistFoldMap(nextMap: Record<string, ListFoldState>) {
+        listFoldStates = nextMap;
+        if (typeof plugin?.saveFoldStatesQuietly === "function") {
+            void plugin.saveFoldStatesQuietly(listFoldStates);
+        } else if (plugin?.settings) {
+            plugin.settings.listFoldStates = listFoldStates;
+            void plugin.saveSettings?.();
+        }
+    }
+
+    function persistListFoldState(filepath: string, nextState: ListFoldState) {
+        if (!filepath) return;
+        persistFoldMap({
+            ...listFoldStates,
+            [filepath]: nextState,
+        });
+    }
+
+    function toggleTaskFold(taskId: string) {
+        if (!currentCategory?.filepath || !isFoldModeActiveForList) return;
+        dismissPopover();
+        const nextState = toggleTaskFoldState(
+            taskId,
+            listFoldStates[currentCategory.filepath],
+            false
+        );
+        persistListFoldState(currentCategory.filepath, nextState);
+    }
+
+    export function foldAllTasks() {
+        if (!currentCategory?.filepath) return;
+        dismissPopover();
+        persistListFoldState(currentCategory.filepath, foldAllInList());
+    }
+
+    export function expandAllTasks() {
+        if (!currentCategory?.filepath) return;
+        dismissPopover();
+        persistListFoldState(currentCategory.filepath, expandAllInList());
+    }
+
+    export function restoreNormalLayout() {
+        if (!currentCategory?.filepath) return;
+        dismissPopover();
+        const { next, changed } = removeListFoldState(listFoldStates, currentCategory.filepath);
+        if (changed) {
+            persistFoldMap(next);
+        }
+    }
+
+    function toggleFoldModeFromMenu() {
+        const nextVal = !enableTaskFoldMode;
+        enableTaskFoldMode = nextVal;
+        if (plugin?.settings) {
+            plugin.settings.enableTaskFoldMode = nextVal;
+            void plugin.saveSettings?.();
+        }
     }
 
     function refreshHeaderTitle() {
@@ -2065,8 +2212,38 @@
         }
     }
 
+    export function showListDescriptionPopover(anchorEl: HTMLElement) {
+        if (!anchorEl || !currentListDescription) return;
+        showPopover({ currentTarget: anchorEl }, null, 'list-desc');
+    }
+
+    export async function openListDescriptionModal() {
+        if (!currentCategory || !plugin?.app) return;
+        const targetCategory = currentCategory;
+        dismissPopover();
+        if (typeof plugin.refreshListDescriptionsFromDisk === "function") {
+            const fresh = await plugin.refreshListDescriptionsFromDisk();
+            listDescriptions = { ...fresh };
+        }
+        new ListDescriptionModal(
+            plugin.app,
+            targetCategory.name,
+            getListDescription(listDescriptions, targetCategory.filepath),
+            async (nextDesc: string) => {
+                if (typeof plugin.saveListDescription === "function") {
+                    await plugin.saveListDescription(targetCategory.filepath, nextDesc);
+                    listDescriptions = { ...(plugin.settings?.listDescriptions || {}) };
+                }
+                refreshHeaderTitle();
+            }
+        ).open();
+    }
+
     // Called from main.ts when the view is activated directly
     export async function loadCategory(cat: CategoryInfo) {
+        if (popoverType === 'list-desc') {
+            dismissPopover();
+        }
         currentCategory = cat;
         refreshHeaderTitle();
         selectedTaskId = "";
@@ -2584,6 +2761,33 @@
         EventBus.emit(EventName.TASK_UPDATED, {
             task,
             categoryFilepath: currentCategory.filepath,
+            source: 'main-view',
+        });
+    }
+
+    async function toggleInlineStep(task: TaskItem, stepIndex: number) {
+        if (!currentCategory || !Array.isArray(task.steps) || !task.steps[stepIndex]) return;
+        task.steps[stepIndex].done = !task.steps[stepIndex].done;
+
+        const syncRaw = (list: TaskItem[]) => {
+            const match = list.find((t) => t.id === task.id);
+            if (match && match !== task && Array.isArray(match.steps) && match.steps[stepIndex]) {
+                match.steps[stepIndex].done = task.steps[stepIndex].done;
+            }
+        };
+        syncRaw(rawIncompleteTasks);
+        syncRaw(rawCompletedTasks);
+        incompleteTasks = [...incompleteTasks];
+        completedTasks = [...completedTasks];
+
+        const targetCatPath = (currentCategory.filepath === STARRED_CATEGORY_PATH && task.sourceFilepath)
+            ? task.sourceFilepath
+            : currentCategory.filepath;
+
+        await dataService.updateTask(targetCatPath, task);
+        EventBus.emit(EventName.TASK_UPDATED, {
+            task,
+            categoryFilepath: targetCatPath,
             source: 'main-view',
         });
     }
@@ -3776,7 +3980,7 @@
         e.stopPropagation();
         const menu = new Menu();
 
-        // 0. Rename list (F2)
+        // 0. Rename list (F2) & optional list description
         menu.addItem((item) => {
             item.setTitle(t("rename_list_menu_item") || "Rename list (F2)")
                 .setIcon("edit-3")
@@ -3784,6 +3988,16 @@
                     startRenameCategory();
                 });
         });
+
+        if (currentCategory) {
+            menu.addItem((item) => {
+                item.setTitle(currentListDescription ? "Edit list description" : "Add list description")
+                    .setIcon("file-text")
+                    .onClick(() => {
+                        openListDescriptionModal();
+                    });
+            });
+        }
 
         menu.addSeparator();
 
@@ -3803,6 +4017,52 @@
                     openColorThemeModal();
                 });
         });
+
+        menu.addSeparator();
+
+        // Fold mode actions (on-demand per list via Fold all / Expand all / Restore normal layout)
+        menu.addItem((item) => {
+            item.setTitle(enableTaskFoldMode ? "✓ Fold mode shortcuts" : "Enable fold mode shortcuts")
+                .setIcon("chevrons-up-down")
+                .onClick(() => {
+                    toggleFoldModeFromMenu();
+                });
+        });
+
+        if (enableTaskFoldMode) {
+            const foldAllLabel = taskFoldCollapseAllShortcut
+                ? `Fold all (${taskFoldCollapseAllShortcut})`
+                : "Fold all";
+            const expandAllLabel = taskFoldExpandAllShortcut
+                ? `Expand all (${taskFoldExpandAllShortcut})`
+                : "Expand all";
+            const restoreLabel = taskFoldResetShortcut
+                ? `Restore normal layout (${taskFoldResetShortcut})`
+                : "Restore normal layout";
+            menu.addItem((item) => {
+                item.setTitle(foldAllLabel)
+                    .setIcon("minimize-2")
+                    .onClick(() => {
+                        foldAllTasks();
+                    });
+            });
+            menu.addItem((item) => {
+                item.setTitle(expandAllLabel)
+                    .setIcon("maximize-2")
+                    .onClick(() => {
+                        expandAllTasks();
+                    });
+            });
+            if (isFoldModeActiveForList) {
+                menu.addItem((item) => {
+                    item.setTitle(restoreLabel)
+                        .setIcon("rotate-ccw")
+                        .onClick(() => {
+                            restoreNormalLayout();
+                        });
+                });
+            }
+        }
 
         menu.addSeparator();
 
@@ -3967,7 +4227,6 @@
         cancelRenameCategory,
         isHoveringOrFocusedCategoryTitle,
         toggleStarByTaskId,
-        applySettingsUpdate,
     };
 </script>
 
@@ -4000,6 +4259,7 @@
     class="main-container" 
     bind:this={mainContainerEl} 
     class:wrap-titles={wrapTaskTitles} 
+    class:fold-mode-active={isFoldModeActiveForList}
     class:ft-col-constrained={activeLayoutConfig.constrainColumnWidth}
     class:ft-chrome-constrained={activeLayoutConfig.constrainColumnWidth && activeLayoutConfig.alignChromeToColumn}
     class:reading-layout={isReadingLayout}
@@ -4035,26 +4295,53 @@
                         />
                     </div>
                 {:else if !showListTitleInHeader}
-                    {#if currentCategory.filepath === STARRED_CATEGORY_PATH}
-                        <h1 class="category-title is-smart-title size-{mainListTitleSize}" style="cursor: default; display: flex; align-items: center; gap: 8px;">
-                            <span style="color: var(--todo-star, var(--todo-accent, #8b5cf6)); font-size: 1.1em;">★</span>
-                            <span>{currentCategory.name}</span>
-                        </h1>
-                    {:else}
-                        <!-- svelte-ignore a11y-click-events-have-key-events -->
-                        <h1 
-                            class="category-title size-{mainListTitleSize}" 
-                            role="button"
-                            tabindex="0"
-                            title={t("rename_list_tooltip")}
-                            on:click={startRenameCategory}
-                            on:keydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); startRenameCategory(); } }}
-                            on:mouseenter={() => { isCategoryTitleHovered = true; }}
-                            on:mouseleave={() => { isCategoryTitleHovered = false; }}
-                        >
-                            {currentCategory.name}
-                        </h1>
-                    {/if}
+                    <div class="category-title-with-desc">
+                        {#if currentCategory.filepath === STARRED_CATEGORY_PATH}
+                            <h1 class="category-title is-smart-title size-{mainListTitleSize}" style="cursor: default; display: flex; align-items: center; gap: 8px;">
+                                <span style="color: var(--todo-star, var(--todo-accent, #8b5cf6)); font-size: 1.1em;">★</span>
+                                <span>{currentCategory.name}</span>
+                            </h1>
+                        {:else}
+                            <!-- svelte-ignore a11y-click-events-have-key-events -->
+                            <h1 
+                                class="category-title size-{mainListTitleSize}" 
+                                role="button"
+                                tabindex="0"
+                                title={t("rename_list_tooltip")}
+                                on:click={startRenameCategory}
+                                on:keydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); startRenameCategory(); } }}
+                                on:mouseenter={() => { isCategoryTitleHovered = true; }}
+                                on:mouseleave={() => { isCategoryTitleHovered = false; }}
+                            >
+                                {currentCategory.name}
+                            </h1>
+                        {/if}
+                        {#if currentListDescription}
+                            <!-- svelte-ignore a11y-click-events-have-key-events -->
+                            <span
+                                class="fluent-list-desc-icon is-in-body-header"
+                                role="button"
+                                tabindex="0"
+                                aria-label="List description"
+                                on:mouseenter={(e) => showListDescriptionPopover(e.currentTarget)}
+                                on:mouseleave={scheduleHidePopover}
+                                on:click|stopPropagation={openListDescriptionModal}
+                                on:keydown|stopPropagation={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                        e.preventDefault();
+                                        openListDescriptionModal();
+                                    }
+                                }}
+                            >
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                    <line x1="16" y1="13" x2="8" y2="13"/>
+                                    <line x1="16" y1="17" x2="8" y2="17"/>
+                                </svg>
+                            </span>
+                        {/if}
+                    </div>
                 {/if}
 
                 {#if enableFocusedLists}
@@ -4448,12 +4735,15 @@
         >
             {#each incompleteTasks as task (task.id)}
                 {@const badgeData = getTaskBadges(task)}
+                {@const foldMeta = computeTaskFoldMeta(task, { foldActiveForList: isFoldModeActiveForList, listState: currentListFoldState, showStepsWhenExpanded: taskFoldShowSteps })}
                 <div
                     id={'task-' + task.id}
                     animate:translateFlip={{duration: DND_FLIP_DURATION}}
                     class="task-item"
                     class:has-images={getTitleImages(task).length > 0}
                     class:is-center-aligned={centerAlignTasks}
+                    class:is-folded={foldMeta.isFolded}
+                    class:is-fold-expanded={isFoldModeActiveForList && foldMeta.foldable && !foldMeta.isFolded}
                     class:selected={selectedTaskId === task.id}
                     class:is-multi-selected={isMultiSelectMode && selectedTaskIds.has(task.id)}
                     class:just-created={justCreatedTaskId === task.id}
@@ -4480,6 +4770,34 @@
                             </span>
                         {/if}
 
+                        {#if isFoldModeActiveForList}
+                            {#if foldMeta.foldable}
+                                <!-- svelte-ignore a11y-click-events-have-key-events -->
+                                <span
+                                    class="task-fold-toggle"
+                                    class:is-expanded={!foldMeta.isFolded}
+                                    role="button"
+                                    tabindex="0"
+                                    aria-expanded={!foldMeta.isFolded}
+                                    title={foldMeta.isFolded ? "Expand task" : "Collapse task"}
+                                    on:pointerdown|stopPropagation
+                                    on:click|stopPropagation={() => toggleTaskFold(task.id)}
+                                    on:keydown|stopPropagation={(e) => {
+                                        if (e.key === "Enter" || e.key === " ") {
+                                            e.preventDefault();
+                                            toggleTaskFold(task.id);
+                                        }
+                                    }}
+                                >
+                                    <svg class="task-fold-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="9 18 15 12 9 6"/>
+                                    </svg>
+                                </span>
+                            {:else}
+                                <span class="task-fold-spacer" aria-hidden="true"></span>
+                            {/if}
+                        {/if}
+
                         <!-- Checkbox circle -->
                         <span class="checkbox" on:click|stopPropagation={() => toggleComplete(task)}
                               role="checkbox" aria-checked="false" tabindex="0"
@@ -4491,107 +4809,31 @@
                         </span>
                     </div>
 
-                    <div class="task-content">
-                        {#if getTitleImages(task).length > 0}
-                            <TaskImageStrip
-                                images={getTitleImages(task)}
-                                app={actualApp}
-                                size={38}
-                                isCenterAligned={centerAlignTasks}
-                                onDelete={(imgRef) => removeImageFromMainTaskTitle(task, imgRef)}
-                                onCut={(imgRef) => cutImageFromMainTaskTitle(task, imgRef)}
-                                onHover={(imgRef, isHovered) => handleThumbnailHover(task, imgRef, isHovered)}
-                                onReorder={(newImages) => reorderImagesInMainTaskTitle(task, newImages)}
-                            />
-                        {/if}
-                        <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-                        {#if enableMarkdownRendering && wrapTaskTitles}
-                            <div class="task-title fluent-md-content"
-                                 on:click={(e) => {
-                                     if (e.target instanceof HTMLElement && e.target.closest("a")) {
-                                         e.stopPropagation();
-                                     }
-                                 }}
-                                 on:mouseenter={(e) => handleTitleHover(e, task)}
-                                 on:mousemove={(e) => handleTitleMouseMove(e, task)}
-                                 on:mouseleave={handleTitleMouseLeave}>
-                                {@html renderTaskMarkdown(cleanDisplayTitle(task.title) || task.title)}
-                            </div>
-                        {:else}
-                            <span class="task-title"
-                                  on:mouseenter={(e) => handleTitleHover(e, task)}
-                                  on:mousemove={(e) => handleTitleMouseMove(e, task)}
-                                  on:mouseleave={handleTitleMouseLeave}>
-                                {cleanDisplayTitle(task.title) || task.title}
-                            </span>
-                        {/if}
-                        {#if (currentCategory?.filepath === STARRED_CATEGORY_PATH && task.sourceCategoryName) || (task.steps && task.steps.length > 0) || (task.note && task.note.trim().length > 0) || task.dueDate || task.recurrence}
-                            <div class="task-meta-row">
-                                {#if currentCategory?.filepath === STARRED_CATEGORY_PATH && task.sourceCategoryName}
-                                    <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-                                    <span 
-                                        class="task-meta source-category-badge" 
-                                        title={`From list: ${task.sourceCategoryName} (Click to jump)`}
-                                        on:click|stopPropagation={() => jumpToSourceCategory(task.sourceFilepath)}
-                                    >
-                                        <svg class="source-category-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-                                        </svg>
-                                        <span>{task.sourceCategoryName}</span>
-                                    </span>
-                                {/if}
-                                {#if (task.steps && task.steps.length > 0) || (!hideDetailBadge && task.note && task.note.trim().length > 0)}
-                                    <div class="task-steps-detail-col">
-                                        {#if task.steps && task.steps.length > 0}
-                                            <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-                                            <span class="task-meta steps-badge"
-                                                  on:click|stopPropagation={() => openStepsModal(task)}
-                                                  on:mouseenter|stopPropagation={(e) => showPopover(e, task, 'steps')}
-                                                  on:mouseleave={scheduleHidePopover}
-                                                  role="button"
-                                                  tabindex="0"
-                                                  title="Subtasks ({task.steps.filter(s => s.done).length}/{task.steps.length})">
-                                                {task.steps.filter(s => s.done).length}/{task.steps.length}
-                                            </span>
-                                        {/if}
-                                        {#if !hideDetailBadge && task.note && task.note.trim().length > 0}
-                                            <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-                                            <span class="task-meta detail-badge"
-                                                  on:click|stopPropagation={() => { if (task) { dismissPopover(); selectTask(task); } }}
-                                                  on:mouseenter|stopPropagation={(e) => showPopover(e, task, 'note')}
-                                                  on:mouseleave={scheduleHidePopover}
-                                                  role="button"
-                                                  tabindex="0"
-                                                  title="Detail note">
-                                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                                                    <polyline points="14 2 14 8 20 8"/>
-                                                    <line x1="16" y1="13" x2="8" y2="13"/>
-                                                    <line x1="16" y1="17" x2="8" y2="17"/>
-                                                </svg>
-                                            </span>
-                                        {/if}
-                                    </div>
-                                {/if}
-                                {#if task.dueDate}
-                                    <span class="task-meta due-date">
-                                        {task.dueDate}
-                                    </span>
-                                {/if}
-                                {#if task.recurrence}
-                                    <span class="task-meta recurrence" title="Recurring task">
-                                        <svg class="recurrence-icon" width="12" height="12" viewBox="0 0 24 24" fill="none"
-                                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <polyline points="17 1 21 5 17 9"/>
-                                            <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
-                                            <polyline points="7 23 3 19 7 15"/>
-                                            <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
-                                        </svg>
-                                    </span>
-                                {/if}
-                            </div>
-                        {/if}
-                    </div>
+                    <TaskCardBody
+                        {task}
+                        {foldMeta}
+                        {currentCategory}
+                        {actualApp}
+                        {enableMarkdownRendering}
+                        {wrapTaskTitles}
+                        {centerAlignTasks}
+                        {hideDetailBadge}
+                        onToggleFold={toggleTaskFold}
+                        onToggleInlineStep={toggleInlineStep}
+                        onOpenStepsModal={openStepsModal}
+                        onSelectTask={selectTask}
+                        onJumpToSourceCategory={jumpToSourceCategory}
+                        onShowPopover={showPopover}
+                        onScheduleHidePopover={scheduleHidePopover}
+                        onDismissPopover={() => dismissPopover()}
+                        onTitleHover={handleTitleHover}
+                        onTitleMouseMove={handleTitleMouseMove}
+                        onTitleMouseLeave={handleTitleMouseLeave}
+                        onRemoveTitleImage={removeImageFromMainTaskTitle}
+                        onCutTitleImage={cutImageFromMainTaskTitle}
+                        onHoverThumbnail={handleThumbnailHover}
+                        onReorderTitleImages={reorderImagesInMainTaskTitle}
+                    />
 
                     <div class="task-right-controls">
                         <!-- Meta Badges (Visible max 9) -->
@@ -4756,12 +4998,15 @@
                      >
                         {#each completedTasks as task (task.id)}
                             {@const badgeData = getTaskBadges(task)}
+                            {@const foldMeta = computeTaskFoldMeta(task, { foldActiveForList: isFoldModeActiveForList, listState: currentListFoldState, showStepsWhenExpanded: taskFoldShowSteps })}
                             <div
                                 id={'task-' + task.id}
                                 animate:translateFlip={{duration: DND_FLIP_DURATION}}
                                 class="task-item completed"
                                 class:has-images={getTitleImages(task).length > 0}
                                 class:is-center-aligned={centerAlignTasks}
+                                class:is-folded={foldMeta.isFolded}
+                                class:is-fold-expanded={isFoldModeActiveForList && foldMeta.foldable && !foldMeta.isFolded}
                                 class:selected={selectedTaskId === task.id}
                                 class:is-multi-selected={isMultiSelectMode && selectedTaskIds.has(task.id)}
                                 class:just-created={justCreatedTaskId === task.id}
@@ -4788,6 +5033,34 @@
                                         </span>
                                     {/if}
 
+                                    {#if isFoldModeActiveForList}
+                                        {#if foldMeta.foldable}
+                                            <!-- svelte-ignore a11y-click-events-have-key-events -->
+                                            <span
+                                                class="task-fold-toggle"
+                                                class:is-expanded={!foldMeta.isFolded}
+                                                role="button"
+                                                tabindex="0"
+                                                aria-expanded={!foldMeta.isFolded}
+                                                title={foldMeta.isFolded ? "Expand task" : "Collapse task"}
+                                                on:pointerdown|stopPropagation
+                                                on:click|stopPropagation={() => toggleTaskFold(task.id)}
+                                                on:keydown|stopPropagation={(e) => {
+                                                    if (e.key === "Enter" || e.key === " ") {
+                                                        e.preventDefault();
+                                                        toggleTaskFold(task.id);
+                                                    }
+                                                }}
+                                            >
+                                                <svg class="task-fold-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <polyline points="9 18 15 12 9 6"/>
+                                                </svg>
+                                            </span>
+                                        {:else}
+                                            <span class="task-fold-spacer" aria-hidden="true"></span>
+                                        {/if}
+                                    {/if}
+
                                     <span class="checkbox" on:click|stopPropagation={() => toggleComplete(task)}
                                           role="checkbox" aria-checked="true" tabindex="0"
                                           on:keydown|stopPropagation={(e) => e.key === "Enter" && toggleComplete(task)}>
@@ -4799,105 +5072,31 @@
                                     </span>
                                 </div>
 
-                                <div class="task-content">
-                                    {#if getTitleImages(task).length > 0}
-                                        <TaskImageStrip
-                                            images={getTitleImages(task)}
-                                            app={actualApp}
-                                            size={38}
-                                            isCenterAligned={centerAlignTasks}
-                                            onDelete={(imgRef) => removeImageFromMainTaskTitle(task, imgRef)}
-                                            onCut={(imgRef) => cutImageFromMainTaskTitle(task, imgRef)}
-                                            onHover={(imgRef, isHovered) => handleThumbnailHover(task, imgRef, isHovered)}
-                                            onReorder={(newImages) => reorderImagesInMainTaskTitle(task, newImages)}
-                                        />
-                                    {/if}
-                                    <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-                                    {#if enableMarkdownRendering && wrapTaskTitles}
-                                        <div class="task-title fluent-md-content"
-                                             on:click={(e) => {
-                                                 if (e.target instanceof HTMLElement && e.target.closest("a")) {
-                                                     e.stopPropagation();
-                                                 }
-                                             }}
-                                             on:mouseenter={(e) => handleTitleHover(e, task)}
-                                             on:mousemove={(e) => handleTitleMouseMove(e, task)}
-                                             on:mouseleave={handleTitleMouseLeave}>
-                                            {@html renderTaskMarkdown(cleanDisplayTitle(task.title) || task.title)}
-                                        </div>
-                                    {:else}
-                                        <span class="task-title"
-                                              on:mouseenter={(e) => handleTitleHover(e, task)}
-                                              on:mousemove={(e) => handleTitleMouseMove(e, task)}
-                                              on:mouseleave={handleTitleMouseLeave}>
-                                            {cleanDisplayTitle(task.title) || task.title}
-                                        </span>
-                                    {/if}
-                                    {#if (currentCategory?.filepath === STARRED_CATEGORY_PATH && task.sourceCategoryName) || (task.steps && task.steps.length > 0) || (task.note && task.note.trim().length > 0) || task.dueDate || task.recurrence}
-                                        <div class="task-meta-row">
-                                            {#if currentCategory?.filepath === STARRED_CATEGORY_PATH && task.sourceCategoryName}
-                                                <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-                                                <span 
-                                                    class="task-meta source-category-badge" 
-                                                    title={`From list: ${task.sourceCategoryName} (Click to jump)`}
-                                                    on:click|stopPropagation={() => jumpToSourceCategory(task.sourceFilepath)}
-                                                >
-                                                    <svg class="source-category-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-                                                    </svg>
-                                                    <span>{task.sourceCategoryName}</span>
-                                                </span>
-                                            {/if}
-                                            {#if (task.steps && task.steps.length > 0) || (!hideDetailBadge && task.note && task.note.trim().length > 0)}
-                                                <div class="task-steps-detail-col">
-                                                    {#if task.steps && task.steps.length > 0}
-                                                        <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-                                                        <span class="task-meta steps-badge"
-                                                              on:click|stopPropagation={() => openStepsModal(task)}
-                                                              on:mouseenter|stopPropagation={(e) => showPopover(e, task, 'steps')}
-                                                              on:mouseleave={scheduleHidePopover}
-                                                              role="button"
-                                                              tabindex="0"
-                                                              title="Subtasks ({task.steps.filter(s => s.done).length}/{task.steps.length})">
-                                                            {task.steps.filter(s => s.done).length}/{task.steps.length}
-                                                        </span>
-                                                    {/if}
-                                                    {#if !hideDetailBadge && task.note && task.note.trim().length > 0}
-                                                        <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-                                                        <span class="task-meta detail-badge"
-                                                              on:click|stopPropagation={() => { if (task) { dismissPopover(); selectTask(task); } }}
-                                                              on:mouseenter|stopPropagation={(e) => showPopover(e, task, 'note')}
-                                                              on:mouseleave={scheduleHidePopover}
-                                                              role="button"
-                                                              tabindex="0"
-                                                              title="Detail note">
-                                                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                                                                <polyline points="14 2 14 8 20 8"/>
-                                                                <line x1="16" y1="13" x2="8" y2="13"/>
-                                                                <line x1="16" y1="17" x2="8" y2="17"/>
-                                                            </svg>
-                                                        </span>
-                                                    {/if}
-                                                </div>
-                                            {/if}
-                                            {#if task.dueDate}
-                                                <span class="task-meta due-date">{task.dueDate}</span>
-                                            {/if}
-                                            {#if task.recurrence}
-                                                <span class="task-meta recurrence">
-                                                    <svg class="recurrence-icon" width="12" height="12" viewBox="0 0 24 24" fill="none"
-                                                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                        <polyline points="17 1 21 5 17 9"/>
-                                                        <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
-                                                        <polyline points="7 23 3 19 7 15"/>
-                                                        <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
-                                                    </svg>
-                                                </span>
-                                            {/if}
-                                        </div>
-                                    {/if}
-                                </div>
+                                <TaskCardBody
+                                    {task}
+                                    {foldMeta}
+                                    {currentCategory}
+                                    {actualApp}
+                                    {enableMarkdownRendering}
+                                    {wrapTaskTitles}
+                                    {centerAlignTasks}
+                                    {hideDetailBadge}
+                                    onToggleFold={toggleTaskFold}
+                                    onToggleInlineStep={toggleInlineStep}
+                                    onOpenStepsModal={openStepsModal}
+                                    onSelectTask={selectTask}
+                                    onJumpToSourceCategory={jumpToSourceCategory}
+                                    onShowPopover={showPopover}
+                                    onScheduleHidePopover={scheduleHidePopover}
+                                    onDismissPopover={() => dismissPopover()}
+                                    onTitleHover={handleTitleHover}
+                                    onTitleMouseMove={handleTitleMouseMove}
+                                    onTitleMouseLeave={handleTitleMouseLeave}
+                                    onRemoveTitleImage={removeImageFromMainTaskTitle}
+                                    onCutTitleImage={cutImageFromMainTaskTitle}
+                                    onHoverThumbnail={handleThumbnailHover}
+                                    onReorderTitleImages={reorderImagesInMainTaskTitle}
+                                />
 
                                 <div class="task-right-controls">
                                     <!-- Meta Badges (Visible max 9) -->
@@ -5061,11 +5260,12 @@
     {/if}
 
     <!-- Global Meta Badge Popover (Portaled to document.body to prevent sidebar clipping) -->
-    {#if popoverVisible && (popoverTask || popoverType === 'guide')}
+    {#if popoverVisible && (popoverTask || popoverType === 'guide' || (popoverType === 'list-desc' && currentListDescription))}
         <div use:portal
              class="meta-popover placement-{popoverPlacement}"
              class:guide-popover={popoverType === 'guide'}
              class:is-steps-popover={popoverType === 'steps'}
+             class:is-list-desc-popover={popoverType === 'list-desc'}
              class:is-center-aligned={centerAlignTasks}
              style="left: {popoverX}px; top: {popoverY}px; max-height: {popoverMaxHeight}px; max-width: {popoverMaxWidth}px;"
              on:mouseenter={cancelHidePopover}
@@ -5188,6 +5388,39 @@
                     <div class="popover-note-content">
                         {popoverTask.note}
                     </div>
+                </div>
+            {:else if popoverType === 'list-desc' && currentListDescription}
+                <!-- svelte-ignore a11y-no-static-element-interactions -->
+                <!-- svelte-ignore a11y-click-events-have-key-events -->
+                <div class="meta-popover-steps-card meta-popover-note-card meta-popover-list-desc-card"
+                     on:click|stopPropagation={(e) => {
+                         if (e.target instanceof HTMLElement && e.target.closest("a")) return;
+                         openListDescriptionModal();
+                     }}
+                     on:keydown|stopPropagation={(e) => {
+                         if (e.key === "Enter") openListDescriptionModal();
+                     }}
+                     role="button"
+                     tabindex="0"
+                     title="Click to edit list description">
+                    <div class="popover-corner-icon" aria-hidden="true">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                            <line x1="16" y1="13" x2="8" y2="13"/>
+                            <line x1="16" y1="17" x2="8" y2="17"/>
+                            <polyline points="10 9 9 9 8 9"/>
+                        </svg>
+                    </div>
+                    {#if enableMarkdownRendering}
+                        <div class="popover-note-content fluent-md-content">
+                            {@html renderTaskMarkdown(currentListDescription)}
+                        </div>
+                    {:else}
+                        <div class="popover-note-content">
+                            {currentListDescription}
+                        </div>
+                    {/if}
                 </div>
             {:else if popoverType === 'title' && popoverTask}
                 <div class="meta-popover-title-card">

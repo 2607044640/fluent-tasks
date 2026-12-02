@@ -35,6 +35,16 @@ import { LayoutModal } from "./modals/LayoutModal";
 import { BackupService } from "./services/BackupService";
 import { MARKDOWN_COLOR_FIELDS, normalizeHexColor } from "./utils/markdownRenderUtils";
 import { resolveActiveLayoutPresetId, resolveTaskLayoutConfig } from "./utils/layoutPresetUtils";
+import type { ListFoldState } from "./utils/taskFoldUtils";
+import {
+    areListDescriptionsEqual,
+    getListDescription,
+    mergeDiskListDescriptions,
+    mergeMigratedListDescriptionPatch,
+    mergeSingleListDescriptionPatch,
+    normalizeListDescriptionsMap,
+    stableStringify,
+} from "./utils/listDescriptionUtils";
 import { getTodayLocalDateString } from "./utils/timeUtils";
 import { t } from "./lang/helpers";
 import { LinkedNoteService } from "./services/LinkedNoteService";
@@ -125,12 +135,18 @@ interface TaskMainViewComponent extends TaskMainView {
     isHoveringOrFocusedCategoryTitle: () => boolean;
     toggleStarByTaskId: (taskId: string) => Promise<void>;
     applySettingsUpdate: (settings?: any) => void;
+    foldAllTasks: () => void;
+    expandAllTasks: () => void;
+    restoreNormalLayout: () => void;
+    showListDescriptionPopover: (anchorEl: HTMLElement) => void;
+    openListDescriptionModal: () => Promise<void>;
 }
 
 class TaskMainViewWrapper extends ItemView {
     private component: TaskMainViewComponent | null = null;
     private dataService: DataService;
     private plugin: FluentTasksPlugin;
+    private headerDescIconEl: HTMLElement | null = null;
     public navigation = true; // Enables Obsidian Leaf Navigation & History tracking
 
     constructor(leaf: WorkspaceLeaf, dataService: DataService, plugin: FluentTasksPlugin) {
@@ -191,6 +207,69 @@ class TaskMainViewWrapper extends ItemView {
             || (this.containerEl?.parentElement?.querySelector<HTMLElement>(".view-header-title") ?? null);
     }
 
+    private removeHeaderDescIcon(): void {
+        if (this.headerDescIconEl) {
+            this.headerDescIconEl.remove();
+            this.headerDescIconEl = null;
+        }
+    }
+
+    private ensureHeaderDescIconEl(): HTMLElement {
+        if (this.headerDescIconEl) return this.headerDescIconEl;
+        const iconEl = createSpan({
+            cls: "fluent-list-desc-icon is-in-leaf-header",
+            attr: {
+                role: "button",
+                tabindex: "0",
+                "aria-label": "List description",
+            },
+        });
+
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("width", "13");
+        svg.setAttribute("height", "13");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "2");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("stroke-linejoin", "round");
+
+        const p = document.createElementNS(svgNS, "path");
+        p.setAttribute("d", "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z");
+        const poly = document.createElementNS(svgNS, "polyline");
+        poly.setAttribute("points", "14 2 14 8 20 8");
+        const l1 = document.createElementNS(svgNS, "line");
+        l1.setAttribute("x1", "16"); l1.setAttribute("y1", "13"); l1.setAttribute("x2", "8"); l1.setAttribute("y2", "13");
+        const l2 = document.createElementNS(svgNS, "line");
+        l2.setAttribute("x1", "16"); l2.setAttribute("y1", "17"); l2.setAttribute("x2", "8"); l2.setAttribute("y2", "17");
+        svg.append(p, poly, l1, l2);
+        iconEl.appendChild(svg);
+
+        iconEl.addEventListener("mouseenter", () => {
+            this.component?.showListDescriptionPopover?.(iconEl);
+        });
+        iconEl.addEventListener("mouseleave", () => {
+            this.component?.scheduleHidePopover?.();
+        });
+        iconEl.addEventListener("click", (evt: MouseEvent) => {
+            evt.preventDefault();
+            evt.stopPropagation();
+            this.component?.openListDescriptionModal?.();
+        });
+        iconEl.addEventListener("keydown", (evt: KeyboardEvent) => {
+            if (evt.key === "Enter" || evt.key === " ") {
+                evt.preventDefault();
+                evt.stopPropagation();
+                this.component?.openListDescriptionModal?.();
+            }
+        });
+
+        this.headerDescIconEl = iconEl;
+        return iconEl;
+    }
+
     updateHeaderTitle(): void {
         const enabled = Boolean(this.plugin?.settings?.showListTitleInHeader);
         const leafEl = (this.leaf as any).containerEl as HTMLElement | undefined;
@@ -209,6 +288,17 @@ class TaskMainViewWrapper extends ItemView {
                 headerTitleEl.removeAttribute("title");
                 headerTitleEl.setCssStyles({ cursor: "" });
             }
+        }
+
+        const desc = getListDescription(this.plugin?.settings?.listDescriptions, cat?.filepath);
+        const showHeaderDescIcon = enabled && Boolean(cat?.filepath) && desc.length > 0;
+        if (showHeaderDescIcon && headerTitleEl?.parentElement) {
+            const iconEl = this.ensureHeaderDescIconEl();
+            if (headerTitleEl.nextElementSibling !== iconEl) {
+                headerTitleEl.insertAdjacentElement("afterend", iconEl);
+            }
+        } else {
+            this.removeHeaderDescIcon();
         }
 
         (this.leaf as any).updateHeader?.();
@@ -326,6 +416,7 @@ class TaskMainViewWrapper extends ItemView {
     }
 
     async onClose(): Promise<void> {
+        this.removeHeaderDescIcon();
         if (this.component) {
             this.component.$destroy();
             this.component = null;
@@ -400,6 +491,11 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
     public historyService!: HistoryService;
     private historyToastContainerEl: HTMLElement | null = null;
     private historyToastComponent: HistoryToastContainer | null = null;
+    private settingsWriteChain: Promise<void> = Promise.resolve();
+    private internalSaveInFlightCount: number = 0;
+    private lastSavedSettingsSnapshot: string = "";
+    private isHandlingExternalSettingsChange: boolean = false;
+    private hasLoadedInitialSettings: boolean = false;
 
     get isSidebarTemporarilyExpandedForDrag(): boolean {
         return this.sidebarCoordinator?.isSidebarTemporarilyExpandedForDrag ?? false;
@@ -740,6 +836,59 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
             },
         });
 
+        this.addCommand({
+            id: "toggle-task-fold-mode",
+            name: "Toggle task fold mode shortcuts",
+            callback: async () => {
+                this.settings.enableTaskFoldMode = !this.settings.enableTaskFoldMode;
+                await this.saveSettings();
+            },
+        });
+
+        this.addCommand({
+            id: "fold-all-tasks",
+            name: "Fold all tasks in current list",
+            checkCallback: (checking: boolean) => {
+                const comp = this.getPrimaryMainViewComponent();
+                if (!comp) return false;
+                if (!checking) this.runMainViewFoldCommand("fold");
+                return true;
+            },
+        });
+
+        this.addCommand({
+            id: "expand-all-tasks",
+            name: "Expand all tasks in current list",
+            checkCallback: (checking: boolean) => {
+                const comp = this.getPrimaryMainViewComponent();
+                if (!comp) return false;
+                if (!checking) this.runMainViewFoldCommand("expand");
+                return true;
+            },
+        });
+
+        this.addCommand({
+            id: "restore-normal-task-layout",
+            name: "Restore normal task layout in current list",
+            checkCallback: (checking: boolean) => {
+                const comp = this.getPrimaryMainViewComponent();
+                if (!comp) return false;
+                if (!checking) this.runMainViewFoldCommand("restore");
+                return true;
+            },
+        });
+
+        this.addCommand({
+            id: "edit-list-description",
+            name: "Edit current list description",
+            checkCallback: (checking: boolean) => {
+                const comp = this.getPrimaryMainViewComponent();
+                if (!comp) return false;
+                if (!checking) comp.openListDescriptionModal?.();
+                return true;
+            },
+        });
+
         // FIX: All workspace/vault operations MUST wait until layout is ready.
         // Running them before this causes silent startup crashes on Obsidian boot.
         this.app.workspace.onLayoutReady(() => {
@@ -917,10 +1066,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
                 const p = payload as { oldFilepath?: string; category?: CategoryInfo } | null;
                 if (!p?.category || !p?.oldFilepath) return;
 
-                if (this.settings.defaultQuickListFocusFilepath === p.oldFilepath) {
-                    this.settings.defaultQuickListFocusFilepath = p.category.filepath;
-                    void this.saveSettings();
-                }
+                void this.migrateCategorySettingsOnRename(p.oldFilepath, p.category.filepath);
 
                 const mainLeaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_MAIN);
                 for (const leaf of mainLeaves) {
@@ -1124,20 +1270,132 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         new LayoutModal(this.app, this, targetPath, targetName).open();
     }
 
+    private getPrimaryMainViewComponent(): TaskMainViewComponent | null {
+        const mainLeaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_MAIN);
+        if (mainLeaves.length === 0) return null;
+        return ((mainLeaves[0].view as any).getComponent?.() as TaskMainViewComponent | undefined) ?? null;
+    }
+
+    private runMainViewFoldCommand(action: "fold" | "expand" | "restore"): void {
+        const comp = this.getPrimaryMainViewComponent();
+        if (!comp) return;
+        const invoke = () => {
+            if (action === "fold") comp.foldAllTasks?.();
+            else if (action === "expand") comp.expandAllTasks?.();
+            else comp.restoreNormalLayout?.();
+        };
+        if (action !== "restore" && !this.settings.enableTaskFoldMode) {
+            this.settings.enableTaskFoldMode = true;
+            void this.saveSettings().then(invoke);
+        } else {
+            invoke();
+        }
+    }
+
+    private normalizeSettingsInPlace(target: FluentTasksSettings): FluentTasksSettings {
+        if (target.taskSeparatorWidth === 60 || target.taskSeparatorWidth === undefined) {
+            target.taskSeparatorWidth = 90;
+        }
+        if ((target as any).disableStars !== undefined && target.hiddenStarMode === undefined) {
+            target.hiddenStarMode = (target as any).disableStars;
+        }
+        target.disableStars = target.hiddenStarMode;
+        if (!target.markdownCustomColors || typeof target.markdownCustomColors !== "object") {
+            target.markdownCustomColors = {};
+        }
+        if (target.markdownDarkModeOnly === undefined) {
+            target.markdownDarkModeOnly = true;
+        }
+        if (!target.listReadingLayouts || typeof target.listReadingLayouts !== "object") {
+            target.listReadingLayouts = {};
+        }
+        if (!target.layoutPresetOverrides || typeof target.layoutPresetOverrides !== "object") {
+            target.layoutPresetOverrides = {};
+        }
+        if (!Array.isArray(target.customLayoutPresets)) {
+            target.customLayoutPresets = [];
+        }
+        if (!target.listFoldStates || typeof target.listFoldStates !== "object") {
+            target.listFoldStates = {};
+        }
+        target.listDescriptions = normalizeListDescriptionsMap(target.listDescriptions);
+        target.taskReadingLayout = resolveActiveLayoutPresetId(target);
+        if (target.zenHoverRevealChrome === undefined) {
+            target.zenHoverRevealChrome = true;
+        }
+        target.centerAlignTasks =
+            resolveTaskLayoutConfig(target).config.textAlign === "center";
+        return target;
+    }
+
+    private ensureNormalizedCollectionSettings(): void {
+        this.normalizeSettingsInPlace(this.settings);
+    }
+
+    private buildNormalizedSettingsObject(raw: object | null): FluentTasksSettings {
+        const merged = Object.assign({}, DEFAULT_SETTINGS, raw || {});
+        return this.normalizeSettingsInPlace(merged);
+    }
+
+    private enqueueSettingsWrite<T>(task: () => Promise<T>): Promise<T> {
+        const run = this.settingsWriteChain.then(task, task);
+        this.settingsWriteChain = run.then(
+            () => undefined,
+            () => undefined
+        );
+        return run;
+    }
+
+    private async readDiskDataWithRetry(
+        maxAttempts: number = 4
+    ): Promise<{ ok: boolean; data: object | null }> {
+        const delaysMs = [0, 35, 75, 140];
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+            const delay = delaysMs[attempt] ?? 140;
+            if (delay > 0) {
+                await new Promise((resolve) => setTimeout(resolve, delay));
+            }
+            try {
+                const raw: unknown = await this.loadData();
+                if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+                    return { ok: true, data: raw };
+                }
+                if (raw === null && !this.hasLoadedInitialSettings) {
+                    return { ok: true, data: null };
+                }
+            } catch (err) {
+                if (attempt === maxAttempts - 1) {
+                    Logger.log("[FluentTasks] Failed reading settings data.json after retries:", err);
+                }
+            }
+        }
+        return { ok: false, data: null };
+    }
+
+    private async writeCurrentSettingsToDisk(): Promise<void> {
+        const snapshot = stableStringify(this.settings);
+        this.internalSaveInFlightCount++;
+        try {
+            await this.saveData(this.settings);
+            this.lastSavedSettingsSnapshot = snapshot;
+        } finally {
+            this.internalSaveInFlightCount = Math.max(0, this.internalSaveInFlightCount - 1);
+        }
+    }
+
+    private syncListDescriptionsToMainViews(): void {
+        const mainLeaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_MAIN);
+        for (const leaf of mainLeaves) {
+            if (leaf.view instanceof TaskMainViewWrapper) {
+                leaf.view.updateHeaderStyle();
+                leaf.view.getComponent()?.applySettingsUpdate?.(this.settings);
+            }
+        }
+    }
+
     /** Push current in-memory settings to all active views/modals without blocking on disk save. */
     broadcastLayoutSettingsLive(): void {
-        if (!this.settings.listReadingLayouts || typeof this.settings.listReadingLayouts !== "object") {
-            this.settings.listReadingLayouts = {};
-        }
-        if (!this.settings.layoutPresetOverrides || typeof this.settings.layoutPresetOverrides !== "object") {
-            this.settings.layoutPresetOverrides = {};
-        }
-        if (!Array.isArray(this.settings.customLayoutPresets)) {
-            this.settings.customLayoutPresets = [];
-        }
-        this.settings.taskReadingLayout = resolveActiveLayoutPresetId(this.settings);
-        this.settings.centerAlignTasks =
-            resolveTaskLayoutConfig(this.settings).config.textAlign === "center";
+        this.ensureNormalizedCollectionSettings();
 
         EventBus.emit(EventName.SETTINGS_CHANGED, { settings: this.settings });
 
@@ -1180,60 +1438,166 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
     // =============================================
 
     async loadSettings() {
-        this.settings = Object.assign({}, DEFAULT_SETTINGS, (await this.loadData()) as Partial<FluentTasksSettings> | null);
-        if (this.settings.taskSeparatorWidth === 60 || this.settings.taskSeparatorWidth === undefined) {
-            this.settings.taskSeparatorWidth = 90;
+        const diskRead = await this.readDiskDataWithRetry();
+        if (diskRead.ok) {
+            this.settings = this.buildNormalizedSettingsObject(diskRead.data);
+            this.hasLoadedInitialSettings = true;
+        } else if (!this.hasLoadedInitialSettings) {
+            this.settings = this.buildNormalizedSettingsObject(null);
+            this.hasLoadedInitialSettings = true;
+        } else {
+            this.ensureNormalizedCollectionSettings();
         }
-        if ((this.settings as any).disableStars !== undefined && this.settings.hiddenStarMode === undefined) {
-            this.settings.hiddenStarMode = (this.settings as any).disableStars;
-        }
-        this.settings.disableStars = this.settings.hiddenStarMode;
         MarkdownParser.injectAiArchiveDirective = this.settings.injectAiArchiveDirective !== false;
         MarkdownParser.enableTaskWeightMode = Boolean(this.settings.enableTaskWeightMode);
-        if (!this.settings.markdownCustomColors || typeof this.settings.markdownCustomColors !== "object") {
-            this.settings.markdownCustomColors = {};
-        }
-        if (this.settings.markdownDarkModeOnly === undefined) {
-            this.settings.markdownDarkModeOnly = true;
-        }
-        if (!this.settings.listReadingLayouts || typeof this.settings.listReadingLayouts !== "object") {
-            this.settings.listReadingLayouts = {};
-        }
-        if (!this.settings.layoutPresetOverrides || typeof this.settings.layoutPresetOverrides !== "object") {
-            this.settings.layoutPresetOverrides = {};
-        }
-        if (!Array.isArray(this.settings.customLayoutPresets)) {
-            this.settings.customLayoutPresets = [];
-        }
-        this.settings.taskReadingLayout = resolveActiveLayoutPresetId(this.settings);
-        if (this.settings.zenHoverRevealChrome === undefined) {
-            this.settings.zenHoverRevealChrome = true;
-        }
-        this.settings.centerAlignTasks =
-            resolveTaskLayoutConfig(this.settings).config.textAlign === "center";
+        this.lastSavedSettingsSnapshot = stableStringify(this.settings);
     }
 
-    async saveSettings() {
-        this.settings.disableStars = this.settings.hiddenStarMode;
-        if (!this.settings.listReadingLayouts || typeof this.settings.listReadingLayouts !== "object") {
-            this.settings.listReadingLayouts = {};
+    async onExternalSettingsChange(): Promise<void> {
+        if (this.isHandlingExternalSettingsChange) return;
+        this.isHandlingExternalSettingsChange = true;
+        try {
+            await this.settingsWriteChain;
+            if (this.internalSaveInFlightCount > 0) return;
+
+            const diskRead = await this.readDiskDataWithRetry();
+            if (!diskRead.ok || !diskRead.data) return;
+
+            const nextSettings = this.buildNormalizedSettingsObject(diskRead.data);
+            const nextSnapshot = stableStringify(nextSettings);
+            const currentSnapshot = stableStringify(this.settings);
+            if (nextSnapshot === currentSnapshot || nextSnapshot === this.lastSavedSettingsSnapshot) {
+                this.lastSavedSettingsSnapshot = nextSnapshot;
+                return;
+            }
+
+            this.settings = nextSettings;
+            MarkdownParser.injectAiArchiveDirective = this.settings.injectAiArchiveDirective !== false;
+            MarkdownParser.enableTaskWeightMode = Boolean(this.settings.enableTaskWeightMode);
+            this.lastSavedSettingsSnapshot = nextSnapshot;
+            this.broadcastLayoutSettingsLive();
+        } finally {
+            this.isHandlingExternalSettingsChange = false;
         }
-        if (!this.settings.layoutPresetOverrides || typeof this.settings.layoutPresetOverrides !== "object") {
-            this.settings.layoutPresetOverrides = {};
+    }
+
+    async saveSettings(options?: { preserveDiskListDescriptions?: boolean }) {
+        await this.enqueueSettingsWrite(async () => {
+            if (options?.preserveDiskListDescriptions !== false) {
+                const diskRead = await this.readDiskDataWithRetry();
+                if (diskRead.ok && diskRead.data) {
+                    this.settings.listDescriptions = mergeDiskListDescriptions(
+                        diskRead.data,
+                        this.settings.listDescriptions
+                    );
+                }
+            }
+            this.settings.disableStars = this.settings.hiddenStarMode;
+            this.ensureNormalizedCollectionSettings();
+            MarkdownParser.injectAiArchiveDirective = this.settings.injectAiArchiveDirective !== false;
+            MarkdownParser.enableTaskWeightMode = Boolean(this.settings.enableTaskWeightMode);
+            await this.writeCurrentSettingsToDisk();
+            this.broadcastLayoutSettingsLive();
+        });
+    }
+
+    /** Persist per-list fold toggles without broadcasting full settings/layout re-sync. */
+    async saveFoldStatesQuietly(listFoldStates: Record<string, ListFoldState>): Promise<void> {
+        this.settings.listFoldStates = { ...listFoldStates };
+        await this.enqueueSettingsWrite(async () => {
+            const diskRead = await this.readDiskDataWithRetry();
+            let descChanged = false;
+            if (diskRead.ok && diskRead.data) {
+                const mergedDescs = mergeDiskListDescriptions(
+                    diskRead.data,
+                    this.settings.listDescriptions
+                );
+                descChanged = !areListDescriptionsEqual(this.settings.listDescriptions, mergedDescs);
+                this.settings.listDescriptions = mergedDescs;
+            }
+            this.ensureNormalizedCollectionSettings();
+            await this.writeCurrentSettingsToDisk();
+            if (descChanged) {
+                this.syncListDescriptionsToMainViews();
+            }
+        });
+    }
+
+    /** Save or clear an optional description for a list filepath after merging disk baseline. */
+    async saveListDescription(filepath: string, rawDescription: string): Promise<void> {
+        if (!filepath) return;
+        await this.enqueueSettingsWrite(async () => {
+            const diskRead = await this.readDiskDataWithRetry();
+            this.settings.listDescriptions = mergeSingleListDescriptionPatch(
+                diskRead.ok ? diskRead.data : undefined,
+                this.settings.listDescriptions,
+                filepath,
+                rawDescription
+            );
+            this.ensureNormalizedCollectionSettings();
+            await this.writeCurrentSettingsToDisk();
+            this.broadcastLayoutSettingsLive();
+        });
+    }
+
+    /** Read latest listDescriptions from disk so editor modal and UI stay fresh even if OS watcher lags. */
+    async refreshListDescriptionsFromDisk(): Promise<Record<string, string>> {
+        await this.settingsWriteChain;
+        const diskRead = await this.readDiskDataWithRetry();
+        if (diskRead.ok && diskRead.data) {
+            const latest = mergeDiskListDescriptions(diskRead.data, this.settings.listDescriptions);
+            if (!areListDescriptionsEqual(this.settings.listDescriptions, latest)) {
+                this.settings.listDescriptions = latest;
+                this.lastSavedSettingsSnapshot = stableStringify(this.settings);
+                this.syncListDescriptionsToMainViews();
+            }
         }
-        if (!Array.isArray(this.settings.customLayoutPresets)) {
-            this.settings.customLayoutPresets = [];
-        }
-        this.settings.taskReadingLayout = resolveActiveLayoutPresetId(this.settings);
-        if (this.settings.zenHoverRevealChrome === undefined) {
-            this.settings.zenHoverRevealChrome = true;
-        }
-        this.settings.centerAlignTasks =
-            resolveTaskLayoutConfig(this.settings).config.textAlign === "center";
-        MarkdownParser.injectAiArchiveDirective = this.settings.injectAiArchiveDirective !== false;
-        MarkdownParser.enableTaskWeightMode = Boolean(this.settings.enableTaskWeightMode);
-        await this.saveData(this.settings);
-        this.broadcastLayoutSettingsLive();
+        return { ...(this.settings.listDescriptions || {}) };
+    }
+
+    private async migrateCategorySettingsOnRename(oldFilepath: string, newFilepath: string): Promise<void> {
+        if (!oldFilepath || !newFilepath || oldFilepath === newFilepath) return;
+        await this.enqueueSettingsWrite(async () => {
+            const diskRead = await this.readDiskDataWithRetry();
+            const diskData = diskRead.ok ? diskRead.data : null;
+
+            let settingsChanged = false;
+            if (this.settings.defaultQuickListFocusFilepath === oldFilepath) {
+                this.settings.defaultQuickListFocusFilepath = newFilepath;
+                settingsChanged = true;
+            }
+
+            const descMig = mergeMigratedListDescriptionPatch(
+                diskData,
+                this.settings.listDescriptions,
+                oldFilepath,
+                newFilepath
+            );
+            if (!areListDescriptionsEqual(this.settings.listDescriptions, descMig.next)) {
+                this.settings.listDescriptions = descMig.next;
+                settingsChanged = true;
+            } else if (descMig.changed) {
+                this.settings.listDescriptions = descMig.next;
+                settingsChanged = true;
+            }
+
+            if (this.settings.listFoldStates && oldFilepath in this.settings.listFoldStates) {
+                const oldFold = this.settings.listFoldStates[oldFilepath];
+                const nextFolds = { ...this.settings.listFoldStates };
+                delete nextFolds[oldFilepath];
+                if (oldFold && !nextFolds[newFilepath]) {
+                    nextFolds[newFilepath] = oldFold;
+                }
+                this.settings.listFoldStates = nextFolds;
+                settingsChanged = true;
+            }
+
+            if (settingsChanged) {
+                this.ensureNormalizedCollectionSettings();
+                await this.writeCurrentSettingsToDisk();
+                this.broadcastLayoutSettingsLive();
+            }
+        });
     }
 
     private buildMarkdownColorCssProps(colorsActive: boolean): Record<string, string> {

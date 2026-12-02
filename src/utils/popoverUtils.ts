@@ -1,4 +1,4 @@
-export type PopoverContentType = 'why' | 'svg' | 'custom' | 'title' | 'guide' | 'steps' | 'note';
+export type PopoverContentType = 'why' | 'svg' | 'custom' | 'title' | 'guide' | 'steps' | 'note' | 'list-desc';
 
 export interface PopoverPosition {
     placement: 'top' | 'bottom';
@@ -25,14 +25,19 @@ export function calculatePopoverPosition(
     const spaceAbove = Math.max(0, rect.top - margin);
     const spaceBelow = Math.max(0, winH - rect.bottom - margin);
 
-    // Dynamic viewport-adaptive max limits: steps popover gets a larger comfortable reading box
+    // Dynamic viewport-adaptive max limits: steps & list-desc popovers get a comfortable reading box
     const isSteps = type === 'steps';
+    const isListDesc = type === 'list-desc';
     const maxScreenHeight = isSteps
         ? Math.min(540, Math.floor(winH * 0.74))
-        : Math.min(400, Math.floor(winH * 0.6));
+        : isListDesc
+            ? Math.min(440, Math.floor(winH * 0.65))
+            : Math.min(400, Math.floor(winH * 0.6));
     const maxWidth = isSteps
         ? Math.min(680, Math.floor(winW * 0.9), Math.max(360, winW - 32))
-        : Math.min(480, Math.floor(winW * 0.88), Math.max(240, winW - 32));
+        : isListDesc
+            ? Math.min(540, Math.floor(winW * 0.9), Math.max(300, winW - 32))
+            : Math.min(480, Math.floor(winW * 0.88), Math.max(240, winW - 32));
 
     // Determine placement: prefer the side that comfortably fits content (~240px)
     // or whichever side provides more room

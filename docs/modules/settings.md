@@ -53,6 +53,8 @@ Plugin settings are `FluentTasksSettings` stored by Obsidian `Plugin.saveData` /
 9. **Task Markdown rendering, themes & Color Theme studio** — Settings → Appearance (`enableMarkdownRendering`, `markdownDarkModeOnly`, `markdownTheme`, `markdownCustomColors`) and the full-screen `ColorThemeModal` (launched via the main list `⋮` menu → `Color`, Settings → `Open color theme`, or command `open-color-theme-modal`) provide 6 preset palettes (`opencode-sky | ice-blue | github-dark | tokyo-night | catppuccin-mocha | minimal`), live rendered Markdown preview, and per-token hex/picker customization with 0ms live updates via `document.body.setCssProps`.
 10. **Task reading layout, presets & Layout Studio** — Settings → Reading layout & zen UI (`taskReadingLayout`: `'reading'` default 760px left-aligned column | `'smart-center'` 760px reading-framed centered layout | `'wide-left'` | `'wide-center'`), customizable built-in preset overrides (`layoutPresetOverrides`), user-created custom presets (`customLayoutPresets`), and per-list `categoryFilepath` overrides (`listReadingLayouts`) resolve via `resolveTaskLayoutConfig` (`src/utils/layoutPresetUtils.ts`) and can be edited live inside the full-screen `LayoutModal` (`⋮` menu → `Layout`, command `open-layout-modal`, or Settings).
 11. **Zen hover-reveal chrome & categorized Settings** — Settings → Reading layout & zen UI (`zenHoverRevealChrome`, default `true`) applies `body.fluent-zen-chrome` so Detail (`TaskDetailView`) and SideSteps (`TaskStepsModalView`) fade secondary buttons, footers, and empty add-step/add-note bars until hovered or focused, alongside a clean two-hairline transparent `.note-section`. `FluentTasksSettingTab` groups all options into 7 collapsible `<details class="ft-settings-group">` categories.
+12. **On-demand Task Fold Mode & inline SideSteps** — Settings → Reading layout & zen UI (`enableTaskFoldMode`, `taskFoldShowSteps`, `taskFoldCollapseAllShortcut`, `taskFoldExpandAllShortcut`, `taskFoldResetShortcut`, `listFoldStates`). Lists stay in the original normal layout until Fold Mode is activated per list via `Ctrl+Shift+C` (Fold all) or `Ctrl+Shift+O` (Expand all); pressing `Ctrl+Shift+R` restores the normal layout (`listFoldStates` key removed). When inline SideSteps are expanded on a task, the redundant `0/4` steps counter badge hides automatically.
+13. **Optional per-list descriptions** — Stored in `listDescriptions` (`Record<filepath, string>`, auto-migrated on list rename). Empty by default with zero visible UI; added/edited discreetly via the main list `⋮` menu (`Add/Edit list description`) or command `edit-list-description`. When set, a subtle note icon appears beside the list title (leaf header or in-body `<h1>`) that reveals the Markdown-rendered description on hover and opens the editor on click.
 
 ### Default values (`DEFAULT_SETTINGS`)
 
@@ -80,6 +82,14 @@ Plugin settings are `FluentTasksSettings` stored by Obsidian `Plugin.saveData` /
 | `searchHideCompleted` | `true` |
 | `hideRibbonIcon` | `false` |
 | `wrapTaskTitles` | `true` |
+| `enableTaskFoldMode` | `true` |
+| `taskFoldDefaultCollapsed` | `false` |
+| `taskFoldShowSteps` | `true` |
+| `taskFoldCollapseAllShortcut` | `'Ctrl+Shift+C'` |
+| `taskFoldExpandAllShortcut` | `'Ctrl+Shift+O'` |
+| `taskFoldResetShortcut` | `'Ctrl+Shift+R'` |
+| `listFoldStates` | `{}` |
+| `listDescriptions` | `{}` |
 | `taskReadingLayout` | `'reading'` |
 | `listReadingLayouts` | `{}` |
 | `layoutPresetOverrides` | `{}` |

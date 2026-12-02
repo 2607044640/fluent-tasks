@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, Notice, PluginSettingTab, Setting } from "obsidian";
 import type FluentTasksPlugin from "./main";
 import { t } from "./lang/helpers";
 import { MarkdownParser } from "./MarkdownParser";
@@ -15,6 +15,13 @@ import {
     type LayoutPresetConfig,
     type LayoutPresetId,
 } from "./utils/layoutPresetUtils";
+import {
+    DEFAULT_EXPAND_ALL_SHORTCUT,
+    DEFAULT_FOLD_ALL_SHORTCUT,
+    DEFAULT_RESET_FOLD_LAYOUT_SHORTCUT,
+    formatShortcutFromEvent,
+    type ListFoldState,
+} from "./utils/taskFoldUtils";
 
 export type TaskReadingLayout = LayoutPresetId;
 export type { LayoutPresetId, LayoutPresetConfig, LayoutPreset };
@@ -32,6 +39,14 @@ export interface FluentTasksSettings {
     searchHideCompleted: boolean;
     hideRibbonIcon: boolean;
     wrapTaskTitles: boolean;
+    enableTaskFoldMode: boolean;
+    taskFoldDefaultCollapsed: boolean;
+    taskFoldShowSteps: boolean;
+    taskFoldCollapseAllShortcut: string;
+    taskFoldExpandAllShortcut: string;
+    taskFoldResetShortcut: string;
+    listFoldStates: Record<string, ListFoldState>;
+    listDescriptions: Record<string, string>;
     quickModalAction: 'direct' | 'navigate';
     quickModalTipCount: number;
     quickListGridLayout: boolean;
@@ -96,6 +111,14 @@ export const DEFAULT_SETTINGS: FluentTasksSettings = {
     searchHideCompleted: true,
     hideRibbonIcon: false,
     wrapTaskTitles: true,
+    enableTaskFoldMode: true,
+    taskFoldDefaultCollapsed: false,
+    taskFoldShowSteps: true,
+    taskFoldCollapseAllShortcut: DEFAULT_FOLD_ALL_SHORTCUT,
+    taskFoldExpandAllShortcut: DEFAULT_EXPAND_ALL_SHORTCUT,
+    taskFoldResetShortcut: DEFAULT_RESET_FOLD_LAYOUT_SHORTCUT,
+    listFoldStates: {},
+    listDescriptions: {},
     taskReadingLayout: "reading",
     listReadingLayouts: {},
     layoutPresetOverrides: {},
@@ -156,6 +179,64 @@ export class FluentTasksSettingTab extends PluginSettingTab {
         summary.createSpan({ cls: "ft-settings-summary-title", text: title });
         summary.createSpan({ cls: "ft-settings-summary-desc", text: subtitle });
         return details.createDiv({ cls: "ft-settings-group-body" });
+    }
+
+    private addShortcutRecorderSetting(
+        parent: HTMLElement,
+        name: string,
+        desc: string,
+        currentValue: string,
+        defaultValue: string,
+        onSave: (nextShortcut: string) => Promise<void>
+    ): void {
+        let inputElRef: HTMLInputElement | null = null;
+        new Setting(parent)
+            .setName(name)
+            .setDesc(desc)
+            .addText((text) => {
+                text.setPlaceholder(`Click & press (e.g. ${defaultValue})`)
+                    .setValue(currentValue);
+                const inputEl = text.inputEl;
+                inputElRef = inputEl;
+                inputEl.readOnly = true;
+                inputEl.classList.add("ft-shortcut-recorder-input");
+                inputEl.addEventListener("keydown", async (e: KeyboardEvent) => {
+                    if (e.key === "Tab") return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (e.key === "Escape") {
+                        inputEl.blur();
+                        return;
+                    }
+                    if (e.key === "Backspace" || e.key === "Delete") {
+                        inputEl.value = "";
+                        await onSave("");
+                        return;
+                    }
+                    const formatted = formatShortcutFromEvent(e);
+                    if (!formatted) return;
+                    inputEl.value = formatted;
+                    await onSave(formatted);
+                });
+            })
+            .addExtraButton((btn) =>
+                btn
+                    .setIcon("rotate-ccw")
+                    .setTooltip(`Reset to ${defaultValue}`)
+                    .onClick(async () => {
+                        if (inputElRef) inputElRef.value = defaultValue;
+                        await onSave(defaultValue);
+                    })
+            )
+            .addExtraButton((btn) =>
+                btn
+                    .setIcon("x")
+                    .setTooltip("Disable shortcut")
+                    .onClick(async () => {
+                        if (inputElRef) inputElRef.value = "";
+                        await onSave("");
+                    })
+            );
     }
 
     display(): void {
@@ -273,6 +354,74 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     this.plugin.settings.wrapTaskTitles = value;
                     await this.plugin.saveSettings();
                 }));
+
+        new Setting(readingEl)
+            .setName("Task fold mode")
+            .setHeading();
+
+        new Setting(readingEl)
+            .setName("Task List: Enable fold mode shortcuts")
+            .setDesc("Lists stay in the normal layout by default. Press Fold All or Expand All inside Fluent Tasks to enter Fold mode on the active list, and press Restore Normal Layout to exit.")
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.enableTaskFoldMode ?? true)
+                .onChange(async (value) => {
+                    this.plugin.settings.enableTaskFoldMode = value;
+                    await this.plugin.saveSettings();
+                }))
+            .addExtraButton(button => button
+                .setIcon("rotate-ccw")
+                .setTooltip("Restore all lists to normal layout")
+                .onClick(async () => {
+                    this.plugin.settings.listFoldStates = {};
+                    await this.plugin.saveSettings();
+                    new Notice("Restored all lists to normal layout");
+                }));
+
+        new Setting(readingEl)
+            .setName("Fold mode: Expand SideSteps inline")
+            .setDesc("When a task is expanded in Fold mode, display its subtasks (SideSteps) directly below the title and temporarily hide the redundant step counter badge.")
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.taskFoldShowSteps ?? true)
+                .onChange(async (value) => {
+                    this.plugin.settings.taskFoldShowSteps = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        this.addShortcutRecorderSetting(
+            readingEl,
+            "Fold mode: Fold all shortcut (in-plugin)",
+            "Only active inside Fluent Tasks main view when Fold mode shortcuts are enabled. Click the box and press a key combination to rebind.",
+            this.plugin.settings.taskFoldCollapseAllShortcut ?? DEFAULT_FOLD_ALL_SHORTCUT,
+            DEFAULT_FOLD_ALL_SHORTCUT,
+            async (next) => {
+                this.plugin.settings.taskFoldCollapseAllShortcut = next;
+                await this.plugin.saveSettings();
+            }
+        );
+
+        this.addShortcutRecorderSetting(
+            readingEl,
+            "Fold mode: Expand all shortcut (in-plugin)",
+            "Only active inside Fluent Tasks main view when Fold mode shortcuts are enabled. Click the box and press a key combination to rebind.",
+            this.plugin.settings.taskFoldExpandAllShortcut ?? DEFAULT_EXPAND_ALL_SHORTCUT,
+            DEFAULT_EXPAND_ALL_SHORTCUT,
+            async (next) => {
+                this.plugin.settings.taskFoldExpandAllShortcut = next;
+                await this.plugin.saveSettings();
+            }
+        );
+
+        this.addShortcutRecorderSetting(
+            readingEl,
+            "Fold mode: Restore normal layout shortcut (in-plugin)",
+            "Restores the current list to its original normal layout (exits Fold mode). Only active inside Fluent Tasks main view.",
+            this.plugin.settings.taskFoldResetShortcut ?? DEFAULT_RESET_FOLD_LAYOUT_SHORTCUT,
+            DEFAULT_RESET_FOLD_LAYOUT_SHORTCUT,
+            async (next) => {
+                this.plugin.settings.taskFoldResetShortcut = next;
+                await this.plugin.saveSettings();
+            }
+        );
 
         // =============================================
         // 2. Markdown & Color Theme

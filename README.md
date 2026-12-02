@@ -1,6 +1,6 @@
 # Fluent Tasks
 
-A three-pane, local-first task manager for Obsidian inspired by Fluent Design principles. Version **1.0.64** (`manifest.json`). Compatible with desktop and mobile (`isDesktopOnly: false`). Requires Obsidian **1.8.7** or later.
+A three-pane, local-first task manager for Obsidian inspired by Fluent Design principles. Version **1.0.65** (`manifest.json`). Compatible with desktop and mobile (`isDesktopOnly: false`). Requires Obsidian **1.8.7** or later.
 
 Architecture documentation: [ARCHITECTURE.md](./ARCHITECTURE.md).
 
@@ -56,6 +56,7 @@ All data remains entirely local to your vault.
 #### Quick Switcher & Header Integration
 - Pinned List & Group Header Pills: Frequently accessed lists and list groups can be pinned as horizontal pills in the main view header for rapid switching; clicking a focused group pill opens a floating dropdown of its lists for direct navigation.
 - Active List Title in Window Header: The active list name can display directly within the native Obsidian window leaf header, maximizing vertical reading space.
+- Optional Per-List Descriptions: Lists support optional Markdown descriptions stored in plugin settings (`listDescriptions`) with external change synchronization; when set, a compact header icon reveals a hover preview card.
 
 ### 3. Drag-and-Drop & Blueprint Boards
 
@@ -92,8 +93,10 @@ All data remains entirely local to your vault.
 - Full-Screen Lightbox Viewer: Embedded images open in a dedicated modal featuring multi-level zoom, pan, and direct navigation to the original Obsidian asset.
 - Garbage Collection for Orphan Attachments: Image attachments unreferenced by any task or step are purged automatically to conserve disk space.
 
-#### Distraction-Free Floating Windows
-- Standalone Full-Screen Detail Modal: Task details can open in an acrylic floating modal independent of sidebar leaf docking.
+#### Distraction-Free Floating Windows & Outliner Fold Mode
+- Standalone Full-Screen Detail Modal: Task details can open in an acrylic floating modal independent of sidebar leaf docking, with scoped in-modal text search and cross-zone match navigation.
+- On-Demand Outliner Fold Mode: Lists stay in the standard layout by default and can switch per list into an outliner fold mode with left chevrons, single-line collapsed headlines with clickable ellipsis indicators, inline interactive subtask checklists when expanded, and one-step restoration to the normal layout.
+- Live Preview Markdown & Blank-Line Preservation: Task titles, steps, and notes support rendered Markdown with selectable color palettes, a full-screen Color Theme Studio, and preserved internal blank lines.
 - Margin Click-to-Focus: Clicking the blank margin space around centered titles, steps, or notes directs focus to the input field without jumping carets or resetting selections.
 - Structured XML Export: Formats complete task data (title, active steps, ruled-out steps, notes, rationale, due dates) into structured semantic XML tags ready for clipboard export.
 
@@ -127,6 +130,8 @@ All data remains entirely local to your vault.
 
 #### Visual Appearance & Layout Tuning
 - Custom Accent Color & Glow: Custom accent colors apply dynamically across interactive borders, glowing drop indicators, and active badges.
+- Reading Layouts & Layout Studio: Supports customizable reading column presets (Reading, Smart Center, Wide Left, Wide Center) with per-list layout overrides and a live-preview Layout Studio.
+- Zen Hover-Reveal Chrome: Secondary action controls, footers, and idle add bars fade back until hovered or focused.
 - Hairline Separator Width: Configurable gradient hairline dividers separate task cards with customizable width percentages.
 - Center-Aligned Layouts & Title Wrapping: Supports optional center alignment for task titles and checklist rows, along with multi-line title wrapping.
 - Minimalist Floating UI Mode: Allows completely hiding the left sidebar list view, relying on floating modals for an uncluttered workspace.
@@ -179,7 +184,14 @@ Static commands (`fluent-tasks:`):
 - `open-quick-list-modal`: Open Quick List modal board
 - `open-quick-task-modal`: Open Quick Task modal popup
 - `open-backup-modal`: Open Backup Manager modal
+- `open-color-theme-modal`: Open Color Theme Studio modal
+- `open-layout-modal`: Open Layout Studio modal
 - `toggle-task-star-hover`: Toggle star on hovered task
+- `toggle-task-fold-mode`: Toggle task fold mode shortcuts
+- `fold-all-tasks`: Fold all tasks in current list
+- `expand-all-tasks`: Expand all tasks in current list
+- `restore-normal-task-layout`: Restore normal task layout in current list
+- `edit-list-description`: Edit current list description
 - `undo-action`: Undo last task action
 - `redo-action`: Redo last task action
 - `navigate-list-back`: Navigate to previous list
