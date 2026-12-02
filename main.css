@@ -1239,7 +1239,11 @@
     flex-shrink: 0;
     box-sizing: border-box;
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.task-weight-control.low-weight {
+    opacity: 0.45;
 }
 
 .task-weight-control:hover {
@@ -1247,9 +1251,14 @@
     border-color: var(--background-modifier-border-hover, rgba(255, 255, 255, 0.25));
 }
 
+.task-weight-control.low-weight:hover {
+    opacity: 0.9;
+}
+
 .task-weight-control.is-editing {
     border-color: var(--interactive-accent, #0078d4);
     background: var(--background-primary, rgba(0, 0, 0, 0.2));
+    opacity: 1;
     cursor: text;
 }
 
@@ -1280,15 +1289,15 @@
     min-width: 12px;
     text-align: center;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1;
     color: var(--text-muted, #aaa);
     padding: 0;
 }
 
 .weight-score-badge.high-weight {
-    color: var(--todo-accent, #0078d4);
-    font-weight: 700;
+    color: var(--todo-text-main, var(--text-normal, #e5e7eb));
+    font-weight: 800;
 }
 
 .weight-score-badge.low-weight {

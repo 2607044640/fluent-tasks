@@ -15432,6 +15432,16 @@ function instance5($$self, $$props, $$invalidate) {
         createLiveMarkdownExtension({ stripImageEmbeds }),
         buildKeymapExtension(),
         import_view2.keymap.of([...import_commands.historyKeymap, ...import_commands.defaultKeymap]),
+        import_state.Prec.highest(import_view2.EditorView.domEventHandlers({
+          copy: (e, v) => {
+            if (v.state.selection.ranges.every((r) => r.empty)) {
+              e.preventDefault();
+              e.stopPropagation();
+              return true;
+            }
+            return false;
+          }
+        })),
         import_view2.EditorView.updateListener.of((update2) => {
           if (syncState.isSyncingExternal || syncState.isComposing || update2.view.composing) {
             return;
@@ -39043,6 +39053,14 @@ function create_if_block_572(ctx) {
         ctx[48] === /*task*/
         ctx[433].id
       );
+      toggle_class(div, "high-weight", getTaskWeight(
+        /*task*/
+        ctx[433]
+      ) >= 8);
+      toggle_class(div, "low-weight", getTaskWeight(
+        /*task*/
+        ctx[433]
+      ) <= 3);
     },
     m(target, anchor) {
       insert(target, div, anchor);
@@ -39095,6 +39113,20 @@ function create_if_block_572(ctx) {
           ctx[433].id
         );
       }
+      if (dirty[0] & /*incompleteTasks*/
+      256) {
+        toggle_class(div, "high-weight", getTaskWeight(
+          /*task*/
+          ctx[433]
+        ) >= 8);
+      }
+      if (dirty[0] & /*incompleteTasks*/
+      256) {
+        toggle_class(div, "low-weight", getTaskWeight(
+          /*task*/
+          ctx[433]
+        ) <= 3);
+      }
     },
     d(detaching) {
       if (detaching) {
@@ -39121,7 +39153,7 @@ function create_else_block_92(ctx) {
       toggle_class(span, "high-weight", getTaskWeight(
         /*task*/
         ctx[433]
-      ) >= 7);
+      ) >= 8);
       toggle_class(span, "low-weight", getTaskWeight(
         /*task*/
         ctx[433]
@@ -39143,7 +39175,7 @@ function create_else_block_92(ctx) {
         toggle_class(span, "high-weight", getTaskWeight(
           /*task*/
           ctx2[433]
-        ) >= 7);
+        ) >= 8);
       }
       if (dirty[0] & /*incompleteTasks*/
       256) {
@@ -41699,6 +41731,14 @@ function create_if_block_372(ctx) {
         ctx[48] === /*task*/
         ctx[433].id
       );
+      toggle_class(div, "high-weight", getTaskWeight(
+        /*task*/
+        ctx[433]
+      ) >= 8);
+      toggle_class(div, "low-weight", getTaskWeight(
+        /*task*/
+        ctx[433]
+      ) <= 3);
     },
     m(target, anchor) {
       insert(target, div, anchor);
@@ -41751,6 +41791,20 @@ function create_if_block_372(ctx) {
           ctx[433].id
         );
       }
+      if (dirty[0] & /*completedTasks*/
+      512) {
+        toggle_class(div, "high-weight", getTaskWeight(
+          /*task*/
+          ctx[433]
+        ) >= 8);
+      }
+      if (dirty[0] & /*completedTasks*/
+      512) {
+        toggle_class(div, "low-weight", getTaskWeight(
+          /*task*/
+          ctx[433]
+        ) <= 3);
+      }
     },
     d(detaching) {
       if (detaching) {
@@ -41777,7 +41831,7 @@ function create_else_block_62(ctx) {
       toggle_class(span, "high-weight", getTaskWeight(
         /*task*/
         ctx[433]
-      ) >= 7);
+      ) >= 8);
       toggle_class(span, "low-weight", getTaskWeight(
         /*task*/
         ctx[433]
@@ -41799,7 +41853,7 @@ function create_else_block_62(ctx) {
         toggle_class(span, "high-weight", getTaskWeight(
           /*task*/
           ctx2[433]
-        ) >= 7);
+        ) >= 8);
       }
       if (dirty[0] & /*completedTasks*/
       512) {

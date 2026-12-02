@@ -98,6 +98,20 @@
                 createLiveMarkdownExtension({ stripImageEmbeds }),
                 buildKeymapExtension(),
                 keymap.of([...historyKeymap, ...defaultKeymap]),
+                Prec.highest(
+                    EditorView.domEventHandlers({
+                        copy: (e, v) => {
+                            // Disable CM6's unselected line-wise copy (omits trailing \n), which tricks
+                            // CapsLock+Tab's Ctrl+Insert selection check into evaluating the line as math ("?").
+                            if (v.state.selection.ranges.every((r) => r.empty)) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                return true;
+                            }
+                            return false;
+                        },
+                    })
+                ),
                 EditorView.updateListener.of((update) => {
                     if (syncState.isSyncingExternal || syncState.isComposing || update.view.composing) {
                         return;

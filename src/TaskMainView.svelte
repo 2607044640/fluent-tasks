@@ -4699,6 +4699,8 @@
                             <!-- svelte-ignore a11y-click-events-have-key-events -->
                             <div class="task-weight-control"
                                  class:is-editing={editingWeightTaskId === task.id}
+                                 class:high-weight={getTaskWeight(task) >= 8}
+                                 class:low-weight={getTaskWeight(task) <= 3}
                                  on:click|stopPropagation={() => startEditingWeight(task)}
                                  on:pointerdown|stopPropagation
                                  on:wheel|preventDefault|stopPropagation={(e) => handleWeightWheel(e, task)}
@@ -4719,7 +4721,7 @@
                                         on:pointerdown|stopPropagation
                                     />
                                 {:else}
-                                    <span class="weight-score-badge" class:high-weight={getTaskWeight(task) >= 7} class:low-weight={getTaskWeight(task) <= 3}>
+                                    <span class="weight-score-badge" class:high-weight={getTaskWeight(task) >= 8} class:low-weight={getTaskWeight(task) <= 3}>
                                         {getTaskWeight(task)}
                                     </span>
                                 {/if}
@@ -5003,6 +5005,8 @@
                                         <!-- svelte-ignore a11y-click-events-have-key-events -->
                                         <div class="task-weight-control"
                                              class:is-editing={editingWeightTaskId === task.id}
+                                             class:high-weight={getTaskWeight(task) >= 8}
+                                             class:low-weight={getTaskWeight(task) <= 3}
                                              on:click|stopPropagation={() => startEditingWeight(task)}
                                              on:pointerdown|stopPropagation
                                              on:wheel|preventDefault|stopPropagation={(e) => handleWeightWheel(e, task)}
@@ -5023,7 +5027,7 @@
                                                     on:pointerdown|stopPropagation
                                                 />
                                             {:else}
-                                                <span class="weight-score-badge" class:high-weight={getTaskWeight(task) >= 7} class:low-weight={getTaskWeight(task) <= 3}>
+                                                <span class="weight-score-badge" class:high-weight={getTaskWeight(task) >= 8} class:low-weight={getTaskWeight(task) <= 3}>
                                                     {getTaskWeight(task)}
                                                 </span>
                                             {/if}
