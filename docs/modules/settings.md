@@ -70,6 +70,7 @@ Plugin settings are `FluentTasksSettings` stored by Obsidian `Plugin.saveData` /
 | `fullscreenDetailModal` | `true` |
 | `collapseCompletedSteps` | `true` |
 | `hideDetailBadge` | `false` |
+| `enableCtrlHoverQuickPeek` | `false` |
 | `minimalPlaceholders` | `false` |
 | `zenHoverRevealChrome` | `true` |
 | `injectAiArchiveDirective` | `true` |

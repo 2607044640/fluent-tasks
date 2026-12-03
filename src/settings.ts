@@ -79,6 +79,7 @@ export interface FluentTasksSettings {
     taskSeparatorWidth: number;
     collapseCompletedSteps: boolean;
     hideDetailBadge: boolean;
+    enableCtrlHoverQuickPeek: boolean;
     minimalPlaceholders: boolean;
     injectAiArchiveDirective: boolean;
     openListFilesInPluginView: boolean;
@@ -95,6 +96,7 @@ export const DEFAULT_SETTINGS: FluentTasksSettings = {
     fullscreenDetailModal: true,
     collapseCompletedSteps: true,
     hideDetailBadge: false,
+    enableCtrlHoverQuickPeek: false,
     minimalPlaceholders: false,
     injectAiArchiveDirective: true,
     openListFilesInPluginView: false,
@@ -639,6 +641,16 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     this.plugin.settings.hideDetailBadge = value;
                     await this.plugin.saveSettings();
                     this.plugin.applySettings();
+                }));
+
+        new Setting(detailEl)
+            .setName("Task Details: Ctrl+Hover Quick Peek")
+            .setDesc("Hold Ctrl (Cmd on macOS) while hovering a task title to pop up a sticky quick-peek card with full title, steps, and notes. Disabled by default to prevent accidental popups.")
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.enableCtrlHoverQuickPeek ?? false)
+                .onChange(async (value) => {
+                    this.plugin.settings.enableCtrlHoverQuickPeek = value;
+                    await this.plugin.saveSettings();
                 }));
 
         // =============================================

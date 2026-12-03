@@ -123,6 +123,7 @@
     let disableStars: boolean = hiddenStarMode;
     let hideLeftSidebar: boolean = plugin?.settings?.hideLeftSidebar ?? false;
     let hideDetailBadge: boolean = plugin?.settings?.hideDetailBadge ?? false;
+    let enableCtrlHoverQuickPeek: boolean = plugin?.settings?.enableCtrlHoverQuickPeek ?? false;
     let minimalPlaceholders: boolean = plugin?.settings?.minimalPlaceholders ?? false;
     let hasFloatingModalHotkey: boolean = true;
     $: showNoHotkeyWarning = hideLeftSidebar && !hasFloatingModalHotkey;
@@ -1337,6 +1338,9 @@
     }
 
     function isQuickPeekModifierPressed(e: MouseEvent): boolean {
+        if (!enableCtrlHoverQuickPeek) {
+            return false;
+        }
         // Reject if any combo key (like C in Ctrl+C, Shift, Alt, etc.) is active
         if (hasComboModifierOrKey || e.shiftKey || e.altKey) {
             return false;
@@ -1479,7 +1483,7 @@
         if (isControlKey(e)) {
             isCtrlPressed = true;
             // If standalone Ctrl was pressed while cursor is currently hovering over a task title
-            if (!hasComboModifierOrKey && !e.shiftKey && !e.altKey && !e.repeat && hoveredTitleTarget) {
+            if (enableCtrlHoverQuickPeek && !hasComboModifierOrKey && !e.shiftKey && !e.altKey && !e.repeat && hoveredTitleTarget) {
                 showPopover({ currentTarget: hoveredTitleTarget.element }, hoveredTitleTarget.task, 'title');
             }
         } else {
@@ -1637,6 +1641,10 @@
         customLayoutPresets = Array.isArray(s.customLayoutPresets) ? [...s.customLayoutPresets] : [];
         taskSeparatorWidth = s.taskSeparatorWidth ?? 90;
         hideDetailBadge = s.hideDetailBadge ?? false;
+        enableCtrlHoverQuickPeek = s.enableCtrlHoverQuickPeek ?? false;
+        if (!enableCtrlHoverQuickPeek && popoverType === 'title') {
+            dismissPopover();
+        }
         minimalPlaceholders = s.minimalPlaceholders ?? false;
         hiddenStarMode = s.hiddenStarMode !== undefined ? s.hiddenStarMode : (s.disableStars ?? false);
         disableStars = hiddenStarMode;
