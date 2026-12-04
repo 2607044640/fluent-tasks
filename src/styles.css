@@ -579,6 +579,17 @@
     font-weight: 600;
 }
 
+.focused-group-dropdown-item.is-shadow {
+    opacity: 0.3 !important;
+    outline: 1.5px dashed var(--todo-accent, #8b5cf6) !important;
+    outline-offset: -1px;
+    background: var(--todo-accent-light, rgba(139, 92, 246, 0.12)) !important;
+}
+
+#dnd-action-dragged-el.focused-group-dropdown-item {
+    z-index: 99999 !important;
+}
+
 .focused-group-dropdown-item-icon {
     display: inline-flex;
     align-items: center;
@@ -3492,20 +3503,28 @@ body.fluent-tasks-image-dragging * {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background-color: var(--todo-panel-bg, var(--background-secondary, #222));
-    border: 1px solid var(--todo-border, var(--background-modifier-border, #333));
+    background-color: var(--background-modifier-hover, rgba(255, 255, 255, 0.04));
+    border: 1px solid transparent;
     border-radius: 6px;
-    padding: 3px 8px;
+    padding: 2px 7px;
     font-size: 11px;
     cursor: pointer;
     max-width: 100%;
-    transition: all 120ms ease;
+    opacity: 0.38;
+    transition: opacity 140ms ease-out, background-color 140ms ease-out, border-color 140ms ease-out;
     user-select: none;
+}
+
+.meta-chip:hover,
+.meta-chip:focus-within,
+.meta-chip:has(mark.task-steps-search-mark) {
+    opacity: 1;
+    border-color: var(--todo-border, var(--background-modifier-border, #333));
+    background-color: var(--todo-hover-bg, var(--background-secondary, #222));
 }
 
 .meta-chip:hover {
     border-color: var(--todo-accent);
-    background-color: var(--todo-hover-bg);
 }
 
 .meta-chip .chip-label {
@@ -3516,12 +3535,19 @@ body.fluent-tasks-image-dragging * {
     opacity: 0.75;
 }
 
+.meta-chip:hover .chip-label,
+.meta-chip:focus-within .chip-label,
+.meta-chip:has(mark.task-steps-search-mark) .chip-label {
+    opacity: 0.9;
+}
+
 .meta-chip.why-chip .chip-label { color: var(--todo-accent); }
 .meta-chip.note-chip .chip-label { color: #06b6d4; }
 .meta-chip.svg-chip .chip-label { color: #ec4899; }
 .meta-chip.custom-chip .chip-label { color: #f59e0b; }
 
 .meta-chip .chip-val {
+    display: none;
     color: var(--todo-text-main);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -3529,7 +3555,14 @@ body.fluent-tasks-image-dragging * {
     max-width: 180px;
 }
 
+.meta-chip:hover .chip-val,
+.meta-chip:focus-within .chip-val,
+.meta-chip:has(mark.task-steps-search-mark) .chip-val {
+    display: inline-block;
+}
+
 .meta-chip .chip-delete {
+    display: none;
     font-size: 10px;
     color: var(--todo-text-muted);
     padding: 0 2px;
@@ -3537,9 +3570,23 @@ body.fluent-tasks-image-dragging * {
     transition: color 100ms ease, background-color 100ms ease;
 }
 
+.meta-chip:hover .chip-delete,
+.meta-chip:focus-within .chip-delete,
+.meta-chip:has(mark.task-steps-search-mark) .chip-delete {
+    display: inline-flex;
+    align-items: center;
+}
+
 .meta-chip .chip-delete:hover {
     color: var(--todo-red, #ef4444);
     background-color: rgba(239, 68, 68, 0.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .detail-meta-chips-section .meta-chip,
+    .detail-meta-chips-section .meta-chip .chip-delete {
+        transition: none;
+    }
 }
 
 /* =============================================

@@ -140,6 +140,7 @@ interface TaskMainViewComponent extends TaskMainView {
     restoreNormalLayout: () => void;
     showListDescriptionPopover: (anchorEl: HTMLElement) => void;
     openListDescriptionModal: () => Promise<void>;
+    selectFocusedPillByIndex: (index: number) => boolean;
 }
 
 class TaskMainViewWrapper extends ItemView {
@@ -186,6 +187,15 @@ class TaskMainViewWrapper extends ItemView {
                 return false;
             }
         });
+        for (let digit = 1; digit <= 9; digit++) {
+            this.scope.register(["Mod"], String(digit), (evt) => {
+                if (evt.repeat) return false;
+                if (this.component?.selectFocusedPillByIndex?.(digit - 1)) {
+                    evt.preventDefault();
+                    return false;
+                }
+            });
+        }
     }
 
     getViewType(): string { return VIEW_TYPE_MAIN; }

@@ -145,13 +145,16 @@
     let focusedGroupDropdownEl: HTMLElement | null = null;
     let focusedGroupHighlightIdx: number = -1;
     let focusedGroupTaskCounts: Record<string, number> = {};
+    let isDraggingFocusedGroupChild: boolean = false;
+    let lastFocusedGroupChildDragTime: number = 0;
+    let preDragFocusedGroupItems: CategoryInfo[] = [];
 
     $: openFocusedGroup = openFocusedGroupId
         ? (focusedPills.find((p): p is Extract<FocusedPillItem, { kind: "group" }> => p.kind === "group" && p.group.id === openFocusedGroupId)?.group ?? null)
         : null;
 
-    function isShadowPill(item: FocusedPillItem): boolean {
-        return Boolean((item as any)[SHADOW_ITEM_MARKER_PROPERTY_NAME]);
+    function isShadowPill(item: { [key: string]: any }): boolean {
+        return Boolean(item?.[SHADOW_ITEM_MARKER_PROPERTY_NAME]);
     }
 
     async function updateFocusedCategories() {
@@ -337,9 +340,117 @@
     }
 
     function handleSelectGroupChild(cat: CategoryInfo) {
+        if (isDraggingFocusedGroupChild) return;
+        if (Date.now() - lastFocusedGroupChildDragTime < 300) return;
         closeFocusedGroupDropdown();
         if (!cat || currentCategory?.filepath === cat.filepath) return;
         EventBus.emit(EventName.CATEGORY_SELECTED, { category: cat });
+    }
+
+    function updateOpenFocusedGroupItems(groupId: string, nextItems: CategoryInfo[]) {
+        focusedPills = focusedPills.map((pill) => {
+            if (pill.kind === "group" && pill.group.id === groupId) {
+                return {
+                    ...pill,
+                    group: {
+                        ...pill.group,
+                        items: nextItems,
+                    },
+                };
+            }
+            return pill;
+        });
+    }
+
+    function handleFocusedGroupChildConsider(e: CustomEvent<{ items: CategoryInfo[]; info: any }>) {
+        if (!openFocusedGroupId || !openFocusedGroup) return;
+        if (!isDraggingFocusedGroupChild) {
+            isDraggingFocusedGroupChild = true;
+            preDragFocusedGroupItems = [...openFocusedGroup.items];
+        }
+        focusedGroupHighlightIdx = -1;
+        updateOpenFocusedGroupItems(openFocusedGroupId, e.detail.items);
+    }
+
+    async function handleFocusedGroupChildFinalize(e: CustomEvent<{ items: CategoryInfo[]; info: any }>) {
+        const targetGroupId = openFocusedGroupId;
+        isDraggingFocusedGroupChild = false;
+        lastFocusedGroupChildDragTime = Date.now();
+        focusedGroupHighlightIdx = -1;
+
+        if (!targetGroupId) {
+            preDragFocusedGroupItems = [];
+            return;
+        }
+
+        if (e.detail.info?.trigger === TRIGGERS.DROPPED_OUTSIDE_OF_ANY) {
+            if (preDragFocusedGroupItems.length > 0) {
+                updateOpenFocusedGroupItems(targetGroupId, [...preDragFocusedGroupItems]);
+            }
+            preDragFocusedGroupItems = [];
+            return;
+        }
+
+        const cleanItems = (e.detail.items || []).filter(item => !isShadowPill(item));
+        const originalItems = preDragFocusedGroupItems;
+        preDragFocusedGroupItems = [];
+        updateOpenFocusedGroupItems(targetGroupId, cleanItems);
+
+        const hasChanged =
+            originalItems.length !== cleanItems.length ||
+            originalItems.some((c, i) => c.filepath !== cleanItems[i]?.filepath);
+        if (!hasChanged) return;
+
+        try {
+            const sidebarItems = await dataService.getSidebarItems();
+            const targetGroup = sidebarItems.find(
+                (item): item is GroupInfo => item.type === "group" && item.id === targetGroupId
+            );
+            if (!targetGroup) return;
+
+            const byFilepath = new Map(targetGroup.items.map(item => [item.filepath, item]));
+            const reordered: CategoryInfo[] = [];
+            for (const item of cleanItems) {
+                const matched = byFilepath.get(item.filepath);
+                if (matched) {
+                    reordered.push(matched);
+                    byFilepath.delete(item.filepath);
+                }
+            }
+            for (const remaining of byFilepath.values()) {
+                reordered.push(remaining);
+            }
+            targetGroup.items = reordered;
+
+            await dataService.saveSidebarState(sidebarItems);
+            EventBus.emit(EventName.CATEGORY_LIST_CHANGED, { sidebarItems });
+        } catch (err) {
+            console.error("[TaskMainView] Error reordering group dropdown items:", err);
+        }
+    }
+
+    export function selectFocusedPillByIndex(index: number): boolean {
+        if (!enableFocusedLists || focusedPills.length === 0) return false;
+        if (index < 0 || index >= focusedPills.length) return false;
+        if (
+            ImagePreviewModal.isImagePreviewActive() ||
+            document.querySelector(".modal-container") ||
+            lightboxData ||
+            showHintsModal
+        ) {
+            return false;
+        }
+        const targetPill = focusedPills[index];
+        if (!targetPill) return false;
+        if (targetPill.kind === "group") {
+            const pillEl = mainContainerEl?.querySelector(
+                `.focused-list-pill[data-group-id="${CSS.escape(targetPill.group.id)}"]`
+            ) as HTMLElement | null;
+            toggleFocusedGroupDropdown(targetPill.group, pillEl);
+        } else {
+            handleSelectFocusedCategory(targetPill.category);
+        }
+        return true;
     }
 
     function handleFocusedGroupOutsidePointerDown(e: PointerEvent) {
@@ -4382,7 +4493,7 @@
                                 on:consider={handleFocusedPillsConsider}
                                 on:finalize={handleFocusedPillsFinalize}
                             >
-                                {#each focusedPills as item (item.id)}
+                                {#each focusedPills as item, pillIdx (item.id)}
                                     <!-- svelte-ignore a11y-click-events-have-key-events -->
                                     <div
                                         class="focused-list-pill"
@@ -4400,7 +4511,7 @@
                                         role="button"
                                         tabindex="0"
                                         aria-expanded={item.kind === "group" ? openFocusedGroupId === item.group.id : undefined}
-                                        title={item.kind === "group" ? `${item.name} (${item.group.items.length})` : item.name}
+                                        title={`${item.kind === "group" ? `${item.name} (${item.group.items.length})` : item.name}${pillIdx < 9 ? ` (${Platform.isMacOS ? "Cmd" : "Ctrl"}+${pillIdx + 1})` : ""}`}
                                         animate:translateFlip={{ duration: DND_FLIP_DURATION }}
                                         on:click={(e) => item.kind === "group"
                                             ? toggleFocusedGroupDropdown(item.group, e.currentTarget)
@@ -4446,18 +4557,36 @@
                                         {isChinese() ? "该分组暂无清单" : "No lists in this group"}
                                     </div>
                                 {:else}
-                                    <div class="focused-group-dropdown-list">
+                                    <div
+                                        class="focused-group-dropdown-list"
+                                        use:dndzone={{
+                                            items: openFocusedGroup.items,
+                                            flipDurationMs: DND_FLIP_DURATION,
+                                            dropAnimationDisabled: true,
+                                            dropTargetStyle: {},
+                                            type: 'focused-group-children',
+                                            transformDraggedElement: (draggedEl) => {
+                                                if (draggedEl) {
+                                                    draggedEl.style.zIndex = "99999";
+                                                }
+                                            }
+                                        }}
+                                        on:consider={handleFocusedGroupChildConsider}
+                                        on:finalize={handleFocusedGroupChildFinalize}
+                                    >
                                         {#each openFocusedGroup.items as child, idx (child.id || child.filepath)}
                                             <!-- svelte-ignore a11y-click-events-have-key-events -->
                                             <div
                                                 class="focused-group-dropdown-item"
                                                 class:is-active={currentCategory?.filepath === child.filepath}
                                                 class:is-highlighted={focusedGroupHighlightIdx === idx}
+                                                class:is-shadow={isShadowPill(child)}
                                                 class:drag-over={dragOverFocusedPath === child.filepath}
                                                 data-filepath={child.filepath}
                                                 role="menuitem"
                                                 tabindex="-1"
-                                                on:mouseenter={() => { focusedGroupHighlightIdx = idx; }}
+                                                animate:translateFlip={{ duration: DND_FLIP_DURATION }}
+                                                on:mouseenter={() => { if (!isDraggingFocusedGroupChild) focusedGroupHighlightIdx = idx; }}
                                                 on:click={() => handleSelectGroupChild(child)}
                                             >
                                                 <span class="focused-group-dropdown-item-icon" aria-hidden="true">

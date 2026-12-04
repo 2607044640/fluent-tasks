@@ -37080,81 +37080,81 @@ var ListDescriptionModal = class extends import_obsidian19.Modal {
 var { Map: Map_12, window: window_13 } = globals;
 function get_each_context_22(ctx, list, i) {
   const child_ctx = ctx.slice();
-  child_ctx[432] = list[i];
+  child_ctx[440] = list[i];
   return child_ctx;
 }
 function get_each_context_13(ctx, list, i) {
   const child_ctx = ctx.slice();
-  child_ctx[432] = list[i];
+  child_ctx[440] = list[i];
   return child_ctx;
 }
 function get_each_context7(ctx, list, i) {
   const child_ctx = ctx.slice();
-  child_ctx[428] = list[i][0];
-  child_ctx[429] = list[i][1];
+  child_ctx[436] = list[i][0];
+  child_ctx[437] = list[i][1];
   return child_ctx;
 }
 function get_if_ctx_1(ctx) {
   const child_ctx = ctx.slice();
   const constants_0 = (
     /*resolveSvgItem*/
-    child_ctx[92](
+    child_ctx[95](
       /*popoverTask*/
-      child_ctx[54].svgs[
+      child_ctx[55].svgs[
         /*popoverSvgIndex*/
-        child_ctx[56]
+        child_ctx[57]
       ]
     )
   );
-  child_ctx[427] = constants_0;
+  child_ctx[435] = constants_0;
   return child_ctx;
 }
 function get_if_ctx2(ctx) {
   const child_ctx = ctx.slice();
   const constants_0 = (
     /*popoverTask*/
-    child_ctx[54].whys && /*popoverTask*/
-    child_ctx[54].whys.length > 0 ? (
+    child_ctx[55].whys && /*popoverTask*/
+    child_ctx[55].whys.length > 0 ? (
       /*popoverTask*/
-      child_ctx[54].whys
+      child_ctx[55].whys
     ) : (
       /*popoverTask*/
-      child_ctx[54].why ? [
+      child_ctx[55].why ? [
         /*popoverTask*/
-        child_ctx[54].why
+        child_ctx[55].why
       ] : []
     )
   );
-  child_ctx[425] = constants_0;
+  child_ctx[433] = constants_0;
   const constants_1 = (
     /*activeWhys*/
-    child_ctx[425][
+    child_ctx[433][
       /*popoverSvgIndex*/
-      child_ctx[56]
+      child_ctx[57]
     ] || /*activeWhys*/
-    child_ctx[425][0] || ""
+    child_ctx[433][0] || ""
   );
-  child_ctx[426] = constants_1;
+  child_ctx[434] = constants_1;
   return child_ctx;
 }
 function get_each_context_32(ctx, list, i) {
   const child_ctx = ctx.slice();
-  child_ctx[437] = list[i];
+  child_ctx[445] = list[i];
   const constants_0 = (
     /*getTaskBadges*/
-    child_ctx[118](
+    child_ctx[121](
       /*task*/
-      child_ctx[437]
+      child_ctx[445]
     )
   );
-  child_ctx[438] = constants_0;
+  child_ctx[446] = constants_0;
   const constants_1 = computeTaskFoldMeta(
     /*task*/
-    child_ctx[437],
+    child_ctx[445],
     {
       foldActiveForList: (
         /*isFoldModeActiveForList*/
-        child_ctx[74]
+        child_ctx[75]
       ),
       listState: (
         /*currentListFoldState*/
@@ -37166,32 +37166,32 @@ function get_each_context_32(ctx, list, i) {
       )
     }
   );
-  child_ctx[439] = constants_1;
+  child_ctx[447] = constants_1;
   return child_ctx;
 }
 function get_each_context_42(ctx, list, i) {
   const child_ctx = ctx.slice();
-  child_ctx[442] = list[i];
+  child_ctx[450] = list[i];
   return child_ctx;
 }
 function get_each_context_52(ctx, list, i) {
   const child_ctx = ctx.slice();
-  child_ctx[437] = list[i];
+  child_ctx[445] = list[i];
   const constants_0 = (
     /*getTaskBadges*/
-    child_ctx[118](
+    child_ctx[121](
       /*task*/
-      child_ctx[437]
+      child_ctx[445]
     )
   );
-  child_ctx[438] = constants_0;
+  child_ctx[446] = constants_0;
   const constants_1 = computeTaskFoldMeta(
     /*task*/
-    child_ctx[437],
+    child_ctx[445],
     {
       foldActiveForList: (
         /*isFoldModeActiveForList*/
-        child_ctx[74]
+        child_ctx[75]
       ),
       listState: (
         /*currentListFoldState*/
@@ -37203,29 +37203,30 @@ function get_each_context_52(ctx, list, i) {
       )
     }
   );
-  child_ctx[439] = constants_1;
+  child_ctx[447] = constants_1;
   return child_ctx;
 }
 function get_each_context_62(ctx, list, i) {
   const child_ctx = ctx.slice();
-  child_ctx[442] = list[i];
+  child_ctx[450] = list[i];
   return child_ctx;
 }
 function get_each_context_7(ctx, list, i) {
   const child_ctx = ctx.slice();
-  child_ctx[449] = list[i];
-  child_ctx[451] = i;
+  child_ctx[457] = list[i];
+  child_ctx[459] = i;
   return child_ctx;
 }
 function get_each_context_8(ctx, list, i) {
   const child_ctx = ctx.slice();
-  child_ctx[452] = list[i];
-  child_ctx[451] = i;
+  child_ctx[460] = list[i];
+  child_ctx[459] = i;
   return child_ctx;
 }
 function get_each_context_9(ctx, list, i) {
   const child_ctx = ctx.slice();
-  child_ctx[449] = list[i];
+  child_ctx[457] = list[i];
+  child_ctx[463] = i;
   return child_ctx;
 }
 function create_else_block_182(ctx) {
@@ -37238,7 +37239,7 @@ function create_else_block_182(ctx) {
   let t1;
   let if_block = (
     /*showNoHotkeyWarning*/
-    ctx[78] && create_if_block_86(ctx)
+    ctx[79] && create_if_block_86(ctx)
   );
   return {
     c() {
@@ -37259,7 +37260,7 @@ function create_else_block_182(ctx) {
     p(ctx2, dirty) {
       if (
         /*showNoHotkeyWarning*/
-        ctx2[78]
+        ctx2[79]
       ) {
         if (if_block) {
           if_block.p(ctx2, dirty);
@@ -37319,7 +37320,7 @@ function create_if_block_362(ctx) {
   function select_block_type_1(ctx2, dirty) {
     if (
       /*isEditingCategoryName*/
-      ctx2[36]
+      ctx2[37]
     )
       return create_if_block_822;
     if (!/*showListTitleInHeader*/
@@ -37334,12 +37335,12 @@ function create_if_block_362(ctx) {
   );
   let if_block2 = (
     /*showNoHotkeyWarning*/
-    ctx[78] && create_if_block_752(ctx)
+    ctx[79] && create_if_block_752(ctx)
   );
   function select_block_type_5(ctx2, dirty) {
     if (
       /*isMultiSelectMode*/
-      ctx2[50]
+      ctx2[51]
     )
       return create_if_block_732;
     return create_else_block_142;
@@ -37348,7 +37349,7 @@ function create_if_block_362(ctx) {
   let if_block3 = current_block_type_1(ctx);
   let if_block4 = (
     /*isSearchOpen*/
-    ctx[41] && create_if_block_662(ctx)
+    ctx[42] && create_if_block_662(ctx)
   );
   let if_block5 = (
     /*newTaskImages*/
@@ -37360,7 +37361,7 @@ function create_if_block_362(ctx) {
   );
   const get_key = (ctx2) => (
     /*task*/
-    ctx2[437].id
+    ctx2[445].id
   );
   for (let i = 0; i < each_value_5.length; i += 1) {
     let child_ctx = get_each_context_52(ctx, each_value_5, i);
@@ -37471,7 +37472,7 @@ function create_if_block_362(ctx) {
         /*newTaskTitle*/
         ctx[13]
       );
-      ctx[246](textarea);
+      ctx[250](textarea);
       insert(target, t7, anchor);
       insert(target, div5, anchor);
       for (let i = 0; i < each_blocks.length; i += 1) {
@@ -37496,47 +37497,47 @@ function create_if_block_362(ctx) {
             textarea,
             "input",
             /*textarea_input_handler*/
-            ctx[245]
+            ctx[249]
           ),
           listen(
             textarea,
             "focus",
             /*focus_handler*/
-            ctx[247]
+            ctx[251]
           ),
           listen(
             textarea,
             "blur",
             /*blur_handler*/
-            ctx[248]
+            ctx[252]
           ),
           listen(
             textarea,
             "keydown",
             /*handleAddTaskKeydown*/
-            ctx[135]
+            ctx[138]
           ),
           listen(
             textarea,
             "paste",
             /*handleAddTaskPaste*/
-            ctx[132]
+            ctx[135]
           ),
           listen(
             div4,
             "click",
             /*click_handler_9*/
-            ctx[249]
+            ctx[253]
           ),
           listen(div4, "dragover", prevent_default(
             /*dragover_handler*/
-            ctx[201]
+            ctx[205]
           )),
           listen(
             div4,
             "drop",
             /*handleAddTaskDrop*/
-            ctx[133]
+            ctx[136]
           ),
           action_destroyer(dndzone_action = dndzone.call(null, div5, {
             items: (
@@ -37551,13 +37552,13 @@ function create_if_block_362(ctx) {
             div5,
             "consider",
             /*consider_handler*/
-            ctx[280]
+            ctx[284]
           ),
           listen(
             div5,
             "finalize",
             /*finalize_handler*/
-            ctx[281]
+            ctx[285]
           )
         ];
         mounted = true;
@@ -37592,7 +37593,7 @@ function create_if_block_362(ctx) {
       }
       if (
         /*showNoHotkeyWarning*/
-        ctx2[78]
+        ctx2[79]
       ) {
         if (if_block2) {
           if_block2.p(ctx2, dirty);
@@ -37626,7 +37627,7 @@ function create_if_block_362(ctx) {
       }
       if (
         /*isSearchOpen*/
-        ctx2[41]
+        ctx2[42]
       ) {
         if (if_block4) {
           if_block4.p(ctx2, dirty);
@@ -37704,11 +37705,11 @@ function create_if_block_362(ctx) {
       }
       if (dirty[0] & /*incompleteTasks, currentListFoldState, taskFoldShowSteps, selectedTaskId, justCreatedTaskId, enableTaskWeightMode, hiddenStarMode, scheduleHidePopover, currentCategory, enableMarkdownRendering, wrapTaskTitles, hideDetailBadge*/
       252611617 | dirty[1] & /*isMultiSelectMode, selectedTaskIds, editingWeightTaskId, editingWeightValue*/
-      7864320 | dirty[2] & /*centerAlignTasks, isFoldModeActiveForList, actualApp*/
-      299008 | dirty[3] & /*startEditingWeight, handleWeightWheel, handleWeightMouseLeave, commitWeightEdit, getTaskBadges, openBadgesOverflowMenu, showPopover, openSvgLightbox, handleNoteLinkHover, handleNoteLinkClick, openStepsModal, dismissPopover, handleTitleHover, handleTitleMouseMove, handleTitleMouseLeave*/
-      2143223809 | dirty[4] & /*handleTaskPointerDown, selectTask, handleTaskMouseEnter, handleTaskMouseLeave, handleWeightInputKeydown, handleWeightInput, toggleStar, toggleTaskFold, toggleInlineStep, jumpToSourceCategory, removeImageFromMainTaskTitle, cutImageFromMainTaskTitle, handleThumbnailHover, reorderImagesInMainTaskTitle, toggleComplete*/
-      1082126343 | dirty[5] & /*handleContextMenu, toggleTaskSelection*/
-      3) {
+      15728640 | dirty[2] & /*centerAlignTasks, isFoldModeActiveForList, actualApp*/
+      598016 | dirty[3] & /*handleWeightWheel, getTaskBadges, openBadgesOverflowMenu, showPopover, openSvgLightbox, handleNoteLinkHover, handleNoteLinkClick, openStepsModal, dismissPopover, handleTitleHover, handleTitleMouseMove, handleTitleMouseLeave*/
+      2113404936 | dirty[4] & /*selectTask, handleTaskMouseEnter, handleTaskMouseLeave, startEditingWeight, handleWeightMouseLeave, commitWeightEdit, handleWeightInputKeydown, handleWeightInput, toggleStar, toggleTaskFold, toggleInlineStep, jumpToSourceCategory, removeImageFromMainTaskTitle, cutImageFromMainTaskTitle, handleThumbnailHover, reorderImagesInMainTaskTitle, toggleComplete*/
+      67076159 | dirty[5] & /*handleTaskPointerDown, handleContextMenu, toggleTaskSelection*/
+      28) {
         each_value_5 = ensure_array_like(
           /*incompleteTasks*/
           ctx2[11]
@@ -37797,7 +37798,7 @@ function create_if_block_362(ctx) {
         if_block4.d(detaching);
       if (if_block5)
         if_block5.d();
-      ctx[246](null);
+      ctx[250](null);
       for (let i = 0; i < each_blocks.length; i += 1) {
         each_blocks[i].d();
       }
@@ -37864,7 +37865,7 @@ function create_if_block_86(ctx) {
           button,
           "click",
           /*handleOpenHotkeySettings*/
-          ctx[90]
+          ctx[93]
         );
         mounted = true;
       }
@@ -37894,7 +37895,7 @@ function create_if_block_832(ctx) {
   let if_block0 = current_block_type(ctx);
   let if_block1 = (
     /*currentListDescription*/
-    ctx[75] && create_if_block_842(ctx)
+    ctx[76] && create_if_block_842(ctx)
   );
   return {
     c() {
@@ -37925,7 +37926,7 @@ function create_if_block_832(ctx) {
       }
       if (
         /*currentListDescription*/
-        ctx2[75]
+        ctx2[76]
       ) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
@@ -37967,11 +37968,11 @@ function create_if_block_822(ctx) {
     m(target, anchor) {
       insert(target, div, anchor);
       append(div, input);
-      ctx[205](input);
+      ctx[209](input);
       set_input_value(
         input,
         /*editingCategoryName*/
-        ctx[37]
+        ctx[38]
       );
       if (!mounted) {
         dispose = [
@@ -37979,31 +37980,31 @@ function create_if_block_822(ctx) {
             input,
             "input",
             /*input_input_handler*/
-            ctx[206]
+            ctx[210]
           ),
           listen(
             input,
             "compositionstart",
             /*compositionstart_handler*/
-            ctx[207]
+            ctx[211]
           ),
           listen(
             input,
             "compositionend",
             /*compositionend_handler*/
-            ctx[208]
+            ctx[212]
           ),
           listen(
             input,
             "keydown",
             /*handleCategoryTitleKeydown*/
-            ctx[128]
+            ctx[131]
           ),
           listen(
             input,
             "blur",
             /*commitRenameCategory*/
-            ctx[127]
+            ctx[130]
           )
         ];
         mounted = true;
@@ -38016,12 +38017,12 @@ function create_if_block_822(ctx) {
         attr(input, "class", input_class_value);
       }
       if (dirty[1] & /*editingCategoryName*/
-      64 && input.value !== /*editingCategoryName*/
-      ctx2[37]) {
+      128 && input.value !== /*editingCategoryName*/
+      ctx2[38]) {
         set_input_value(
           input,
           /*editingCategoryName*/
-          ctx2[37]
+          ctx2[38]
         );
       }
     },
@@ -38029,7 +38030,7 @@ function create_if_block_822(ctx) {
       if (detaching) {
         detach(div);
       }
-      ctx[205](null);
+      ctx[209](null);
       mounted = false;
       run_all(dispose);
     }
@@ -38071,19 +38072,19 @@ function create_else_block_172(ctx) {
             h1,
             "keydown",
             /*keydown_handler_1*/
-            ctx[209]
+            ctx[213]
           ),
           listen(
             h1,
             "mouseenter",
             /*mouseenter_handler*/
-            ctx[210]
+            ctx[214]
           ),
           listen(
             h1,
             "mouseleave",
             /*mouseleave_handler*/
-            ctx[211]
+            ctx[215]
           )
         ];
         mounted = true;
@@ -38183,7 +38184,7 @@ function create_if_block_842(ctx) {
             span,
             "mouseenter",
             /*mouseenter_handler_1*/
-            ctx[212]
+            ctx[216]
           ),
           listen(
             span,
@@ -38197,7 +38198,7 @@ function create_if_block_842(ctx) {
           )),
           listen(span, "keydown", stop_propagation(
             /*keydown_handler_2*/
-            ctx[213]
+            ctx[217]
           ))
         ];
         mounted = true;
@@ -38227,7 +38228,7 @@ function create_if_block_76(ctx) {
   );
   let if_block1 = (
     /*openFocusedGroup*/
-    ctx[76] && create_if_block_77(ctx)
+    ctx[77] && create_if_block_77(ctx)
   );
   return {
     c() {
@@ -38260,7 +38261,7 @@ function create_if_block_76(ctx) {
           button,
           "click",
           /*openFocusedListsModal*/
-          ctx[82]
+          ctx[83]
         );
         mounted = true;
       }
@@ -38283,7 +38284,7 @@ function create_if_block_76(ctx) {
       }
       if (
         /*openFocusedGroup*/
-        ctx2[76]
+        ctx2[77]
       ) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
@@ -38323,7 +38324,7 @@ function create_if_block_80(ctx) {
   );
   const get_key = (ctx2) => (
     /*item*/
-    ctx2[449].id
+    ctx2[457].id
   );
   for (let i = 0; i < each_value_9.length; i += 1) {
     let child_ctx = get_each_context_9(ctx, each_value_9, i);
@@ -38361,13 +38362,13 @@ function create_if_block_80(ctx) {
             div,
             "consider",
             /*handleFocusedPillsConsider*/
-            ctx[83]
+            ctx[84]
           ),
           listen(
             div,
             "finalize",
             /*handleFocusedPillsFinalize*/
-            ctx[84]
+            ctx[85]
           )
         ];
         mounted = true;
@@ -38377,7 +38378,7 @@ function create_if_block_80(ctx) {
       if (dirty[0] & /*focusedPills, openFocusedGroupId, currentCategory, dragOverFocusedPath*/
       1073742240 | dirty[1] & /*dragHoveredGroupId*/
       1 | dirty[2] & /*isShadowPill, toggleFocusedGroupDropdown, handleSelectFocusedCategory*/
-      25690112) {
+      51380224) {
         each_value_9 = ensure_array_like(
           /*focusedPills*/
           ctx2[7]
@@ -38416,7 +38417,7 @@ function create_if_block_80(ctx) {
 function create_else_block_162(ctx) {
   let t_1_value = (
     /*item*/
-    ctx[449].name + ""
+    ctx[457].name + ""
   );
   let t_1;
   return {
@@ -38429,7 +38430,7 @@ function create_else_block_162(ctx) {
     p(ctx2, dirty) {
       if (dirty[0] & /*focusedPills*/
       128 && t_1_value !== (t_1_value = /*item*/
-      ctx2[449].name + ""))
+      ctx2[457].name + ""))
         set_data(t_1, t_1_value);
     },
     d(detaching) {
@@ -38445,7 +38446,7 @@ function create_if_block_81(ctx) {
   let span1;
   let t1_value = (
     /*item*/
-    ctx[449].name + ""
+    ctx[457].name + ""
   );
   let t1;
   let t2;
@@ -38453,7 +38454,7 @@ function create_if_block_81(ctx) {
   let t3_value = (
     /*openFocusedGroupId*/
     ctx[8] === /*item*/
-    ctx[449].group.id ? "\u25B4" : "\u25BE"
+    ctx[457].group.id ? "\u25B4" : "\u25BE"
   );
   let t3;
   return {
@@ -38484,12 +38485,12 @@ function create_if_block_81(ctx) {
     p(ctx2, dirty) {
       if (dirty[0] & /*focusedPills*/
       128 && t1_value !== (t1_value = /*item*/
-      ctx2[449].name + ""))
+      ctx2[457].name + ""))
         set_data(t1, t1_value);
       if (dirty[0] & /*openFocusedGroupId, focusedPills*/
       384 && t3_value !== (t3_value = /*openFocusedGroupId*/
       ctx2[8] === /*item*/
-      ctx2[449].group.id ? "\u25B4" : "\u25BE"))
+      ctx2[457].group.id ? "\u25B4" : "\u25BE"))
         set_data(t3, t3_value);
     },
     d(detaching) {
@@ -38517,7 +38518,7 @@ function create_each_block_9(key_1, ctx) {
   function select_block_type_3(ctx2, dirty) {
     if (
       /*item*/
-      ctx2[449].kind === "group"
+      ctx2[457].kind === "group"
     )
       return create_if_block_81;
     return create_else_block_162;
@@ -38527,9 +38528,9 @@ function create_each_block_9(key_1, ctx) {
   function click_handler_2(...args) {
     return (
       /*click_handler_2*/
-      ctx[214](
+      ctx[218](
         /*item*/
-        ctx[449],
+        ctx[457],
         ...args
       )
     );
@@ -38537,9 +38538,9 @@ function create_each_block_9(key_1, ctx) {
   function keydown_handler_3(...args) {
     return (
       /*keydown_handler_3*/
-      ctx[215](
+      ctx[219](
         /*item*/
-        ctx[449],
+        ctx[457],
         ...args
       )
     );
@@ -38554,82 +38555,84 @@ function create_each_block_9(key_1, ctx) {
       t_1 = space();
       attr(div, "class", "focused-list-pill");
       attr(div, "data-filepath", div_data_filepath_value = /*item*/
-      ctx[449].kind === "category" ? (
+      ctx[457].kind === "category" ? (
         /*item*/
-        ctx[449].category.filepath
+        ctx[457].category.filepath
       ) : void 0);
       attr(div, "data-group-id", div_data_group_id_value = /*item*/
-      ctx[449].kind === "group" ? (
+      ctx[457].kind === "group" ? (
         /*item*/
-        ctx[449].group.id
+        ctx[457].group.id
       ) : void 0);
       attr(div, "role", "button");
       attr(div, "tabindex", "0");
       attr(div, "aria-expanded", div_aria_expanded_value = /*item*/
-      ctx[449].kind === "group" ? (
+      ctx[457].kind === "group" ? (
         /*openFocusedGroupId*/
         ctx[8] === /*item*/
-        ctx[449].group.id
+        ctx[457].group.id
       ) : void 0);
-      attr(div, "title", div_title_value = /*item*/
-      ctx[449].kind === "group" ? `${/*item*/
-      ctx[449].name} (${/*item*/
-      ctx[449].group.items.length})` : (
+      attr(div, "title", div_title_value = `${/*item*/
+      ctx[457].kind === "group" ? `${/*item*/
+      ctx[457].name} (${/*item*/
+      ctx[457].group.items.length})` : (
         /*item*/
-        ctx[449].name
-      ));
+        ctx[457].name
+      )}${/*pillIdx*/
+      ctx[463] < 9 ? ` (${import_obsidian20.Platform.isMacOS ? "Cmd" : "Ctrl"}+${/*pillIdx*/
+      ctx[463] + 1})` : ""}`);
       toggle_class(
         div,
         "is-group-pill",
         /*item*/
-        ctx[449].kind === "group"
+        ctx[457].kind === "group"
       );
       toggle_class(
         div,
         "is-active",
         /*item*/
-        ctx[449].kind === "group" ? Boolean(
+        ctx[457].kind === "group" ? Boolean(
           /*currentCategory*/
           ctx[5] && /*item*/
-          ctx[449].group.items.some(
+          ctx[457].group.items.some(
             /*func*/
-            ctx[216]
+            ctx[220]
           )
         ) : (
           /*currentCategory*/
           ((_a = ctx[5]) == null ? void 0 : _a.filepath) === /*item*/
-          ctx[449].category.filepath
+          ctx[457].category.filepath
         )
       );
       toggle_class(
         div,
         "is-open",
         /*item*/
-        ctx[449].kind === "group" && /*openFocusedGroupId*/
+        ctx[457].kind === "group" && /*openFocusedGroupId*/
         ctx[8] === /*item*/
-        ctx[449].group.id
+        ctx[457].group.id
       );
       toggle_class(
         div,
         "drag-over",
         /*item*/
-        ctx[449].kind === "category" ? (
+        ctx[457].kind === "category" ? (
           /*dragOverFocusedPath*/
           ctx[30] === /*item*/
-          ctx[449].category.filepath
+          ctx[457].category.filepath
         ) : (
           /*dragHoveredGroupId*/
           ctx[31] === /*item*/
-          ctx[449].group.id
+          ctx[457].group.id
         )
       );
       toggle_class(
         div,
         "is-shadow",
         /*isShadowPill*/
-        ctx[81](
+        ctx[82](
           /*item*/
-          ctx[449]
+          ctx[457]
         )
       );
       this.first = div;
@@ -38661,37 +38664,39 @@ function create_each_block_9(key_1, ctx) {
       }
       if (dirty[0] & /*focusedPills*/
       128 && div_data_filepath_value !== (div_data_filepath_value = /*item*/
-      ctx[449].kind === "category" ? (
+      ctx[457].kind === "category" ? (
         /*item*/
-        ctx[449].category.filepath
+        ctx[457].category.filepath
       ) : void 0)) {
         attr(div, "data-filepath", div_data_filepath_value);
       }
       if (dirty[0] & /*focusedPills*/
       128 && div_data_group_id_value !== (div_data_group_id_value = /*item*/
-      ctx[449].kind === "group" ? (
+      ctx[457].kind === "group" ? (
         /*item*/
-        ctx[449].group.id
+        ctx[457].group.id
       ) : void 0)) {
         attr(div, "data-group-id", div_data_group_id_value);
       }
       if (dirty[0] & /*focusedPills, openFocusedGroupId*/
       384 && div_aria_expanded_value !== (div_aria_expanded_value = /*item*/
-      ctx[449].kind === "group" ? (
+      ctx[457].kind === "group" ? (
         /*openFocusedGroupId*/
         ctx[8] === /*item*/
-        ctx[449].group.id
+        ctx[457].group.id
       ) : void 0)) {
         attr(div, "aria-expanded", div_aria_expanded_value);
       }
       if (dirty[0] & /*focusedPills*/
-      128 && div_title_value !== (div_title_value = /*item*/
-      ctx[449].kind === "group" ? `${/*item*/
-      ctx[449].name} (${/*item*/
-      ctx[449].group.items.length})` : (
+      128 && div_title_value !== (div_title_value = `${/*item*/
+      ctx[457].kind === "group" ? `${/*item*/
+      ctx[457].name} (${/*item*/
+      ctx[457].group.items.length})` : (
         /*item*/
-        ctx[449].name
-      ))) {
+        ctx[457].name
+      )}${/*pillIdx*/
+      ctx[463] < 9 ? ` (${import_obsidian20.Platform.isMacOS ? "Cmd" : "Ctrl"}+${/*pillIdx*/
+      ctx[463] + 1})` : ""}`)) {
         attr(div, "title", div_title_value);
       }
       if (dirty[0] & /*focusedPills*/
@@ -38700,7 +38705,7 @@ function create_each_block_9(key_1, ctx) {
           div,
           "is-group-pill",
           /*item*/
-          ctx[449].kind === "group"
+          ctx[457].kind === "group"
         );
       }
       if (dirty[0] & /*focusedPills, currentCategory*/
@@ -38709,17 +38714,17 @@ function create_each_block_9(key_1, ctx) {
           div,
           "is-active",
           /*item*/
-          ctx[449].kind === "group" ? Boolean(
+          ctx[457].kind === "group" ? Boolean(
             /*currentCategory*/
             ctx[5] && /*item*/
-            ctx[449].group.items.some(
+            ctx[457].group.items.some(
               /*func*/
-              ctx[216]
+              ctx[220]
             )
           ) : (
             /*currentCategory*/
             ((_a = ctx[5]) == null ? void 0 : _a.filepath) === /*item*/
-            ctx[449].category.filepath
+            ctx[457].category.filepath
           )
         );
       }
@@ -38729,9 +38734,9 @@ function create_each_block_9(key_1, ctx) {
           div,
           "is-open",
           /*item*/
-          ctx[449].kind === "group" && /*openFocusedGroupId*/
+          ctx[457].kind === "group" && /*openFocusedGroupId*/
           ctx[8] === /*item*/
-          ctx[449].group.id
+          ctx[457].group.id
         );
       }
       if (dirty[0] & /*focusedPills, dragOverFocusedPath*/
@@ -38741,27 +38746,27 @@ function create_each_block_9(key_1, ctx) {
           div,
           "drag-over",
           /*item*/
-          ctx[449].kind === "category" ? (
+          ctx[457].kind === "category" ? (
             /*dragOverFocusedPath*/
             ctx[30] === /*item*/
-            ctx[449].category.filepath
+            ctx[457].category.filepath
           ) : (
             /*dragHoveredGroupId*/
             ctx[31] === /*item*/
-            ctx[449].group.id
+            ctx[457].group.id
           )
         );
       }
       if (dirty[0] & /*focusedPills*/
       128 | dirty[2] & /*isShadowPill*/
-      524288) {
+      1048576) {
         toggle_class(
           div,
           "is-shadow",
           /*isShadowPill*/
-          ctx[81](
+          ctx[82](
             /*item*/
-            ctx[449]
+            ctx[457]
           )
         );
       }
@@ -38793,14 +38798,14 @@ function create_if_block_77(ctx) {
   let span0;
   let t0_value = (
     /*openFocusedGroup*/
-    ctx[76].name + ""
+    ctx[77].name + ""
   );
   let t0;
   let t1;
   let span1;
   let t2_value = (
     /*openFocusedGroup*/
-    ctx[76].items.length + ""
+    ctx[77].items.length + ""
   );
   let t2;
   let t3;
@@ -38810,7 +38815,7 @@ function create_if_block_77(ctx) {
   function select_block_type_4(ctx2, dirty) {
     if (
       /*openFocusedGroup*/
-      ctx2[76].items.length === 0
+      ctx2[77].items.length === 0
     )
       return create_if_block_78;
     return create_else_block_152;
@@ -38856,7 +38861,7 @@ function create_if_block_77(ctx) {
       append(span1, t2);
       append(div1, t3);
       if_block.m(div1, null);
-      ctx[219](div1);
+      ctx[223](div1);
       if (!mounted) {
         dispose = action_destroyer(portal_action = portal.call(null, div1));
         mounted = true;
@@ -38864,12 +38869,12 @@ function create_if_block_77(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[2] & /*openFocusedGroup*/
-      16384 && t0_value !== (t0_value = /*openFocusedGroup*/
-      ctx2[76].name + ""))
+      32768 && t0_value !== (t0_value = /*openFocusedGroup*/
+      ctx2[77].name + ""))
         set_data(t0, t0_value);
       if (dirty[2] & /*openFocusedGroup*/
-      16384 && t2_value !== (t2_value = /*openFocusedGroup*/
-      ctx2[76].items.length + ""))
+      32768 && t2_value !== (t2_value = /*openFocusedGroup*/
+      ctx2[77].items.length + ""))
         set_data(t2, t2_value);
       if (current_block_type === (current_block_type = select_block_type_4(ctx2, dirty)) && if_block) {
         if_block.p(ctx2, dirty);
@@ -38905,7 +38910,7 @@ function create_if_block_77(ctx) {
         detach(div1);
       }
       if_block.d();
-      ctx[219](null);
+      ctx[223](null);
       mounted = false;
       dispose();
     }
@@ -38915,14 +38920,17 @@ function create_else_block_152(ctx) {
   let div;
   let each_blocks = [];
   let each_1_lookup = new Map_12();
+  let dndzone_action;
+  let mounted;
+  let dispose;
   let each_value_8 = ensure_array_like(
     /*openFocusedGroup*/
-    ctx[76].items
+    ctx[77].items
   );
   const get_key = (ctx2) => (
     /*child*/
-    ctx2[452].id || /*child*/
-    ctx2[452].filepath
+    ctx2[460].id || /*child*/
+    ctx2[460].filepath
   );
   for (let i = 0; i < each_value_8.length; i += 1) {
     let child_ctx = get_each_context_8(ctx, each_value_8, i);
@@ -38944,18 +38952,63 @@ function create_else_block_152(ctx) {
           each_blocks[i].m(div, null);
         }
       }
+      if (!mounted) {
+        dispose = [
+          action_destroyer(dndzone_action = dndzone.call(null, div, {
+            items: (
+              /*openFocusedGroup*/
+              ctx[77].items
+            ),
+            flipDurationMs: DND_FLIP_DURATION2,
+            dropAnimationDisabled: true,
+            dropTargetStyle: {},
+            type: "focused-group-children",
+            transformDraggedElement: dndzone_function
+          })),
+          listen(
+            div,
+            "consider",
+            /*handleFocusedGroupChildConsider*/
+            ctx[89]
+          ),
+          listen(
+            div,
+            "finalize",
+            /*handleFocusedGroupChildFinalize*/
+            ctx[90]
+          )
+        ];
+        mounted = true;
+      }
     },
     p(ctx2, dirty) {
       if (dirty[0] & /*currentCategory, dragOverFocusedPath*/
-      1073741856 | dirty[1] & /*focusedGroupHighlightIdx, focusedGroupTaskCounts*/
-      24 | dirty[2] & /*openFocusedGroup, handleSelectGroupChild*/
-      33570816) {
+      1073741856 | dirty[1] & /*focusedGroupHighlightIdx, isDraggingFocusedGroupChild, focusedGroupTaskCounts*/
+      56 | dirty[2] & /*openFocusedGroup, isShadowPill, handleSelectGroupChild*/
+      68190208) {
         each_value_8 = ensure_array_like(
           /*openFocusedGroup*/
-          ctx2[76].items
+          ctx2[77].items
         );
-        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_8, each_1_lookup, div, destroy_block, create_each_block_8, null, get_each_context_8);
+        for (let i = 0; i < each_blocks.length; i += 1)
+          each_blocks[i].r();
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_8, each_1_lookup, div, fix_and_destroy_block, create_each_block_8, null, get_each_context_8);
+        for (let i = 0; i < each_blocks.length; i += 1)
+          each_blocks[i].a();
       }
+      if (dndzone_action && is_function(dndzone_action.update) && dirty[2] & /*openFocusedGroup*/
+      32768)
+        dndzone_action.update.call(null, {
+          items: (
+            /*openFocusedGroup*/
+            ctx2[77].items
+          ),
+          flipDurationMs: DND_FLIP_DURATION2,
+          dropAnimationDisabled: true,
+          dropTargetStyle: {},
+          type: "focused-group-children",
+          transformDraggedElement: dndzone_function
+        });
     },
     d(detaching) {
       if (detaching) {
@@ -38964,6 +39017,8 @@ function create_else_block_152(ctx) {
       for (let i = 0; i < each_blocks.length; i += 1) {
         each_blocks[i].d();
       }
+      mounted = false;
+      run_all(dispose);
     }
   };
 }
@@ -38992,7 +39047,7 @@ function create_if_block_79(ctx) {
     /*focusedGroupTaskCounts*/
     ctx[35][
       /*child*/
-      ctx[452].filepath
+      ctx[460].filepath
     ] + ""
   );
   let t_1;
@@ -39009,10 +39064,10 @@ function create_if_block_79(ctx) {
     p(ctx2, dirty) {
       if (dirty[1] & /*focusedGroupTaskCounts*/
       16 | dirty[2] & /*openFocusedGroup*/
-      16384 && t_1_value !== (t_1_value = /*focusedGroupTaskCounts*/
+      32768 && t_1_value !== (t_1_value = /*focusedGroupTaskCounts*/
       ctx2[35][
         /*child*/
-        ctx2[452].filepath
+        ctx2[460].filepath
       ] + ""))
         set_data(t_1, t_1_value);
     },
@@ -39031,37 +39086,39 @@ function create_each_block_8(key_1, ctx) {
   let span1;
   let t1_value = (
     /*child*/
-    ctx[452].name + ""
+    ctx[460].name + ""
   );
   let t1;
   let span1_title_value;
   let t2;
   let t3;
   let div_data_filepath_value;
+  let rect;
+  let stop_animation = noop;
   let mounted;
   let dispose;
   let if_block = (
     /*focusedGroupTaskCounts*/
     ((_a = ctx[35][
       /*child*/
-      ctx[452].filepath
+      ctx[460].filepath
     ]) != null ? _a : 0) > 0 && create_if_block_79(ctx)
   );
   function mouseenter_handler_2() {
     return (
       /*mouseenter_handler_2*/
-      ctx[217](
+      ctx[221](
         /*idx*/
-        ctx[451]
+        ctx[459]
       )
     );
   }
   function click_handler_32() {
     return (
       /*click_handler_3*/
-      ctx[218](
+      ctx[222](
         /*child*/
-        ctx[452]
+        ctx[460]
       )
     );
   }
@@ -39084,10 +39141,10 @@ function create_each_block_8(key_1, ctx) {
       attr(span0, "aria-hidden", "true");
       attr(span1, "class", "focused-group-dropdown-item-name");
       attr(span1, "title", span1_title_value = /*child*/
-      ctx[452].name);
+      ctx[460].name);
       attr(div, "class", "focused-group-dropdown-item");
       attr(div, "data-filepath", div_data_filepath_value = /*child*/
-      ctx[452].filepath);
+      ctx[460].filepath);
       attr(div, "role", "menuitem");
       attr(div, "tabindex", "-1");
       toggle_class(
@@ -39095,21 +39152,30 @@ function create_each_block_8(key_1, ctx) {
         "is-active",
         /*currentCategory*/
         ((_a2 = ctx[5]) == null ? void 0 : _a2.filepath) === /*child*/
-        ctx[452].filepath
+        ctx[460].filepath
       );
       toggle_class(
         div,
         "is-highlighted",
         /*focusedGroupHighlightIdx*/
         ctx[34] === /*idx*/
-        ctx[451]
+        ctx[459]
+      );
+      toggle_class(
+        div,
+        "is-shadow",
+        /*isShadowPill*/
+        ctx[82](
+          /*child*/
+          ctx[460]
+        )
       );
       toggle_class(
         div,
         "drag-over",
         /*dragOverFocusedPath*/
         ctx[30] === /*child*/
-        ctx[452].filepath
+        ctx[460].filepath
       );
       this.first = div;
     },
@@ -39135,19 +39201,19 @@ function create_each_block_8(key_1, ctx) {
       var _a2, _b;
       ctx = new_ctx;
       if (dirty[2] & /*openFocusedGroup*/
-      16384 && t1_value !== (t1_value = /*child*/
-      ctx[452].name + ""))
+      32768 && t1_value !== (t1_value = /*child*/
+      ctx[460].name + ""))
         set_data(t1, t1_value);
       if (dirty[2] & /*openFocusedGroup*/
-      16384 && span1_title_value !== (span1_title_value = /*child*/
-      ctx[452].name)) {
+      32768 && span1_title_value !== (span1_title_value = /*child*/
+      ctx[460].name)) {
         attr(span1, "title", span1_title_value);
       }
       if (
         /*focusedGroupTaskCounts*/
         ((_a2 = ctx[35][
           /*child*/
-          ctx[452].filepath
+          ctx[460].filepath
         ]) != null ? _a2 : 0) > 0
       ) {
         if (if_block) {
@@ -39162,43 +39228,66 @@ function create_each_block_8(key_1, ctx) {
         if_block = null;
       }
       if (dirty[2] & /*openFocusedGroup*/
-      16384 && div_data_filepath_value !== (div_data_filepath_value = /*child*/
-      ctx[452].filepath)) {
+      32768 && div_data_filepath_value !== (div_data_filepath_value = /*child*/
+      ctx[460].filepath)) {
         attr(div, "data-filepath", div_data_filepath_value);
       }
       if (dirty[0] & /*currentCategory*/
       32 | dirty[2] & /*openFocusedGroup*/
-      16384) {
+      32768) {
         toggle_class(
           div,
           "is-active",
           /*currentCategory*/
           ((_b = ctx[5]) == null ? void 0 : _b.filepath) === /*child*/
-          ctx[452].filepath
+          ctx[460].filepath
         );
       }
       if (dirty[1] & /*focusedGroupHighlightIdx*/
       8 | dirty[2] & /*openFocusedGroup*/
-      16384) {
+      32768) {
         toggle_class(
           div,
           "is-highlighted",
           /*focusedGroupHighlightIdx*/
           ctx[34] === /*idx*/
-          ctx[451]
+          ctx[459]
+        );
+      }
+      if (dirty[2] & /*isShadowPill, openFocusedGroup*/
+      1081344) {
+        toggle_class(
+          div,
+          "is-shadow",
+          /*isShadowPill*/
+          ctx[82](
+            /*child*/
+            ctx[460]
+          )
         );
       }
       if (dirty[0] & /*dragOverFocusedPath*/
       1073741824 | dirty[2] & /*openFocusedGroup*/
-      16384) {
+      32768) {
         toggle_class(
           div,
           "drag-over",
           /*dragOverFocusedPath*/
           ctx[30] === /*child*/
-          ctx[452].filepath
+          ctx[460].filepath
         );
       }
+    },
+    r() {
+      rect = div.getBoundingClientRect();
+    },
+    f() {
+      fix_position(div);
+      stop_animation();
+    },
+    a() {
+      stop_animation();
+      stop_animation = create_animation(div, rect, translateFlip, { duration: DND_FLIP_DURATION2 });
     },
     d(detaching) {
       if (detaching) {
@@ -39263,7 +39352,7 @@ function create_if_block_752(ctx) {
           button,
           "click",
           /*handleOpenHotkeySettings*/
-          ctx[90]
+          ctx[93]
         );
         mounted = true;
       }
@@ -39298,11 +39387,11 @@ function create_else_block_142(ctx) {
         dispose = [
           listen(span, "click", stop_propagation(
             /*openHeaderMoreMenu*/
-            ctx[162]
+            ctx[165]
           )),
           listen(span, "keydown", stop_propagation(
             /*keydown_handler_10*/
-            ctx[231]
+            ctx[235]
           ))
         ];
         mounted = true;
@@ -39323,7 +39412,7 @@ function create_if_block_732(ctx) {
   let span0;
   let t0_value = (
     /*selectedTaskIds*/
-    ctx[51].size + ""
+    ctx[52].size + ""
   );
   let t0;
   let span0_title_value;
@@ -39384,7 +39473,7 @@ function create_if_block_732(ctx) {
       attr(span0, "title", span0_title_value = t(
         "selected_items_label",
         /*selectedTaskIds*/
-        ctx[51].size
+        ctx[52].size
       ));
       attr(path0, "d", "M18 6L7 17l-5-5");
       attr(path1, "d", "M22 10l-7.5 7.5L13 16");
@@ -39400,13 +39489,13 @@ function create_if_block_732(ctx) {
       attr(span1, "role", "button");
       attr(span1, "tabindex", "0");
       attr(span1, "aria-label", span1_aria_label_value = /*selectedTaskIds*/
-      ctx[51].size === /*incompleteTasks*/
+      ctx[52].size === /*incompleteTasks*/
       ctx[11].length + /*completedTasks*/
       ctx[12].length && /*incompleteTasks*/
       ctx[11].length + /*completedTasks*/
       ctx[12].length > 0 ? t("deselect_all") : t("select_all"));
       attr(span1, "title", span1_title_value = /*selectedTaskIds*/
-      ctx[51].size === /*incompleteTasks*/
+      ctx[52].size === /*incompleteTasks*/
       ctx[11].length + /*completedTasks*/
       ctx[12].length && /*incompleteTasks*/
       ctx[11].length + /*completedTasks*/
@@ -39415,8 +39504,8 @@ function create_if_block_732(ctx) {
         span1,
         "is-active",
         /*selectedTaskIds*/
-        ctx[51].size > 0 && /*selectedTaskIds*/
-        ctx[51].size === /*incompleteTasks*/
+        ctx[52].size > 0 && /*selectedTaskIds*/
+        ctx[52].size === /*incompleteTasks*/
         ctx[11].length + /*completedTasks*/
         ctx[12].length
       );
@@ -39432,9 +39521,9 @@ function create_if_block_732(ctx) {
         ctx[11].length > 0 && /*incompleteTasks*/
         ctx[11].every(
           /*func_1*/
-          ctx[222]
+          ctx[226]
         ) && /*selectedTaskIds*/
-        ctx[51].size === /*incompleteTasks*/
+        ctx[52].size === /*incompleteTasks*/
         ctx[11].length
       );
       attr(span3, "class", "icon-btn");
@@ -39449,9 +39538,9 @@ function create_if_block_732(ctx) {
         ctx[12].length > 0 && /*completedTasks*/
         ctx[12].every(
           /*func_2*/
-          ctx[224]
+          ctx[228]
         ) && /*selectedTaskIds*/
-        ctx[51].size === /*completedTasks*/
+        ctx[52].size === /*completedTasks*/
         ctx[12].length
       );
       attr(span4, "class", "icon-btn is-delete");
@@ -39463,7 +39552,7 @@ function create_if_block_732(ctx) {
         span4,
         "is-disabled",
         /*selectedTaskIds*/
-        ctx[51].size === 0
+        ctx[52].size === 0
       );
       attr(span5, "class", "icon-btn is-exit");
       attr(span5, "role", "button");
@@ -39496,43 +39585,43 @@ function create_if_block_732(ctx) {
         dispose = [
           listen(span1, "click", stop_propagation(
             /*selectAllTasks*/
-            ctx[157]
+            ctx[160]
           )),
           listen(span1, "keydown", stop_propagation(
             /*keydown_handler_4*/
-            ctx[220]
+            ctx[224]
           )),
           listen(span2, "click", stop_propagation(
             /*selectIncompleteTasks*/
-            ctx[158]
+            ctx[161]
           )),
           listen(span2, "keydown", stop_propagation(
             /*keydown_handler_5*/
-            ctx[221]
+            ctx[225]
           )),
           listen(span3, "click", stop_propagation(
             /*selectCompletedTasks*/
-            ctx[159]
+            ctx[162]
           )),
           listen(span3, "keydown", stop_propagation(
             /*keydown_handler_6*/
-            ctx[223]
+            ctx[227]
           )),
           listen(span4, "click", stop_propagation(
             /*click_handler_5*/
-            ctx[227]
+            ctx[231]
           )),
           listen(span4, "keydown", stop_propagation(
             /*keydown_handler_8*/
-            ctx[228]
+            ctx[232]
           )),
           listen(span5, "click", stop_propagation(
             /*click_handler_6*/
-            ctx[229]
+            ctx[233]
           )),
           listen(span5, "keydown", stop_propagation(
             /*keydown_handler_9*/
-            ctx[230]
+            ctx[234]
           ))
         ];
         mounted = true;
@@ -39540,21 +39629,21 @@ function create_if_block_732(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*selectedTaskIds*/
-      1048576 && t0_value !== (t0_value = /*selectedTaskIds*/
-      ctx2[51].size + ""))
+      2097152 && t0_value !== (t0_value = /*selectedTaskIds*/
+      ctx2[52].size + ""))
         set_data(t0, t0_value);
       if (dirty[1] & /*selectedTaskIds*/
-      1048576 && span0_title_value !== (span0_title_value = t(
+      2097152 && span0_title_value !== (span0_title_value = t(
         "selected_items_label",
         /*selectedTaskIds*/
-        ctx2[51].size
+        ctx2[52].size
       ))) {
         attr(span0, "title", span0_title_value);
       }
       if (dirty[0] & /*incompleteTasks, completedTasks*/
       6144 | dirty[1] & /*selectedTaskIds*/
-      1048576 && span1_aria_label_value !== (span1_aria_label_value = /*selectedTaskIds*/
-      ctx2[51].size === /*incompleteTasks*/
+      2097152 && span1_aria_label_value !== (span1_aria_label_value = /*selectedTaskIds*/
+      ctx2[52].size === /*incompleteTasks*/
       ctx2[11].length + /*completedTasks*/
       ctx2[12].length && /*incompleteTasks*/
       ctx2[11].length + /*completedTasks*/
@@ -39563,8 +39652,8 @@ function create_if_block_732(ctx) {
       }
       if (dirty[0] & /*incompleteTasks, completedTasks*/
       6144 | dirty[1] & /*selectedTaskIds*/
-      1048576 && span1_title_value !== (span1_title_value = /*selectedTaskIds*/
-      ctx2[51].size === /*incompleteTasks*/
+      2097152 && span1_title_value !== (span1_title_value = /*selectedTaskIds*/
+      ctx2[52].size === /*incompleteTasks*/
       ctx2[11].length + /*completedTasks*/
       ctx2[12].length && /*incompleteTasks*/
       ctx2[11].length + /*completedTasks*/
@@ -39573,20 +39662,20 @@ function create_if_block_732(ctx) {
       }
       if (dirty[0] & /*incompleteTasks, completedTasks*/
       6144 | dirty[1] & /*selectedTaskIds*/
-      1048576) {
+      2097152) {
         toggle_class(
           span1,
           "is-active",
           /*selectedTaskIds*/
-          ctx2[51].size > 0 && /*selectedTaskIds*/
-          ctx2[51].size === /*incompleteTasks*/
+          ctx2[52].size > 0 && /*selectedTaskIds*/
+          ctx2[52].size === /*incompleteTasks*/
           ctx2[11].length + /*completedTasks*/
           ctx2[12].length
         );
       }
       if (dirty[0] & /*incompleteTasks*/
       2048 | dirty[1] & /*selectedTaskIds*/
-      1048576) {
+      2097152) {
         toggle_class(
           span2,
           "is-active",
@@ -39594,15 +39683,15 @@ function create_if_block_732(ctx) {
           ctx2[11].length > 0 && /*incompleteTasks*/
           ctx2[11].every(
             /*func_1*/
-            ctx2[222]
+            ctx2[226]
           ) && /*selectedTaskIds*/
-          ctx2[51].size === /*incompleteTasks*/
+          ctx2[52].size === /*incompleteTasks*/
           ctx2[11].length
         );
       }
       if (dirty[0] & /*completedTasks*/
       4096 | dirty[1] & /*selectedTaskIds*/
-      1048576) {
+      2097152) {
         toggle_class(
           span3,
           "is-active",
@@ -39610,9 +39699,9 @@ function create_if_block_732(ctx) {
           ctx2[12].length > 0 && /*completedTasks*/
           ctx2[12].every(
             /*func_2*/
-            ctx2[224]
+            ctx2[228]
           ) && /*selectedTaskIds*/
-          ctx2[51].size === /*completedTasks*/
+          ctx2[52].size === /*completedTasks*/
           ctx2[12].length
         );
       }
@@ -39630,12 +39719,12 @@ function create_if_block_732(ctx) {
         if_block = null;
       }
       if (dirty[1] & /*selectedTaskIds*/
-      1048576) {
+      2097152) {
         toggle_class(
           span4,
           "is-disabled",
           /*selectedTaskIds*/
-          ctx2[51].size === 0
+          ctx2[52].size === 0
         );
       }
     },
@@ -39669,7 +39758,7 @@ function create_if_block_742(ctx) {
         span,
         "is-disabled",
         /*selectedTaskIds*/
-        ctx[51].size === 0
+        ctx[52].size === 0
       );
     },
     m(target, anchor) {
@@ -39678,11 +39767,11 @@ function create_if_block_742(ctx) {
         dispose = [
           listen(span, "click", stop_propagation(
             /*click_handler_4*/
-            ctx[225]
+            ctx[229]
           )),
           listen(span, "keydown", stop_propagation(
             /*keydown_handler_7*/
-            ctx[226]
+            ctx[230]
           ))
         ];
         mounted = true;
@@ -39690,12 +39779,12 @@ function create_if_block_742(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*selectedTaskIds*/
-      1048576) {
+      2097152) {
         toggle_class(
           span,
           "is-disabled",
           /*selectedTaskIds*/
-          ctx2[51].size === 0
+          ctx2[52].size === 0
         );
       }
     },
@@ -39724,13 +39813,13 @@ function create_if_block_662(ctx) {
   let t6;
   let show_if = (
     /*searchQuery*/
-    ctx[42].trim().length > 0
+    ctx[43].trim().length > 0
   );
   let mounted;
   let dispose;
   let if_block0 = (
     /*searchQuery*/
-    ctx[42] && create_if_block_723(ctx)
+    ctx[43] && create_if_block_723(ctx)
   );
   let if_block1 = show_if && create_if_block_672(ctx);
   return {
@@ -39776,9 +39865,9 @@ function create_if_block_662(ctx) {
       set_input_value(
         input,
         /*searchQuery*/
-        ctx[42]
+        ctx[43]
       );
-      ctx[233](input);
+      ctx[237](input);
       append(div0, t1);
       if (if_block0)
         if_block0.m(div0, null);
@@ -39795,37 +39884,37 @@ function create_if_block_662(ctx) {
             input,
             "input",
             /*input_input_handler_1*/
-            ctx[232]
+            ctx[236]
           ),
           listen(
             input,
             "input",
             /*input_handler*/
-            ctx[234]
+            ctx[238]
           ),
           listen(
             input,
             "compositionstart",
             /*compositionstart_handler_1*/
-            ctx[235]
+            ctx[239]
           ),
           listen(
             input,
             "compositionend",
             /*compositionend_handler_1*/
-            ctx[236]
+            ctx[240]
           ),
           listen(
             input,
             "keydown",
             /*handleSearchKeydown*/
-            ctx[151]
+            ctx[154]
           ),
           listen(
             button0,
             "click",
             /*handleListOnlyClick*/
-            ctx[149]
+            ctx[152]
           ),
           listen(
             button1,
@@ -39839,17 +39928,17 @@ function create_if_block_662(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*searchQuery*/
-      2048 && input.value !== /*searchQuery*/
-      ctx2[42]) {
+      4096 && input.value !== /*searchQuery*/
+      ctx2[43]) {
         set_input_value(
           input,
           /*searchQuery*/
-          ctx2[42]
+          ctx2[43]
         );
       }
       if (
         /*searchQuery*/
-        ctx2[42]
+        ctx2[43]
       ) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
@@ -39863,9 +39952,9 @@ function create_if_block_662(ctx) {
         if_block0 = null;
       }
       if (dirty[1] & /*searchQuery*/
-      2048)
+      4096)
         show_if = /*searchQuery*/
-        ctx2[42].trim().length > 0;
+        ctx2[43].trim().length > 0;
       if (show_if) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
@@ -39883,7 +39972,7 @@ function create_if_block_662(ctx) {
       if (detaching) {
         detach(div1);
       }
-      ctx[233](null);
+      ctx[237](null);
       if (if_block0)
         if_block0.d();
       if (if_block1)
@@ -39910,7 +39999,7 @@ function create_if_block_723(ctx) {
           button,
           "click",
           /*click_handler_7*/
-          ctx[237]
+          ctx[241]
         );
         mounted = true;
       }
@@ -39930,12 +40019,12 @@ function create_if_block_672(ctx) {
   function select_block_type_6(ctx2, dirty) {
     if (
       /*isSearchingTasks*/
-      ctx2[44]
+      ctx2[45]
     )
       return create_if_block_682;
     if (
       /*taskSearchResults*/
-      ctx2[43].length === 0
+      ctx2[44].length === 0
     )
       return create_if_block_692;
     return create_else_block_132;
@@ -39951,7 +40040,7 @@ function create_if_block_672(ctx) {
     m(target, anchor) {
       insert(target, div, anchor);
       if_block.m(div, null);
-      ctx[240](div);
+      ctx[244](div);
     },
     p(ctx2, dirty) {
       if (current_block_type === (current_block_type = select_block_type_6(ctx2, dirty)) && if_block) {
@@ -39970,7 +40059,7 @@ function create_if_block_672(ctx) {
         detach(div);
       }
       if_block.d();
-      ctx[240](null);
+      ctx[244](null);
     }
   };
 }
@@ -39980,11 +40069,11 @@ function create_else_block_132(ctx) {
   let each_1_lookup = new Map_12();
   let each_value_7 = ensure_array_like(
     /*taskSearchResults*/
-    ctx[43]
+    ctx[44]
   );
   const get_key = (ctx2) => (
     /*item*/
-    ctx2[449].task.id
+    ctx2[457].task.id
   );
   for (let i = 0; i < each_value_7.length; i += 1) {
     let child_ctx = get_each_context_7(ctx, each_value_7, i);
@@ -40010,11 +40099,11 @@ function create_else_block_132(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*taskFocusedIndex, taskSearchResults*/
-      20480 | dirty[4] & /*selectSearchResult*/
-      67108864) {
+      40960 | dirty[4] & /*selectSearchResult*/
+      536870912) {
         each_value_7 = ensure_array_like(
           /*taskSearchResults*/
-          ctx2[43]
+          ctx2[44]
         );
         each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_7, each_1_lookup, div, destroy_block, create_each_block_7, null, get_each_context_7);
       }
@@ -40119,7 +40208,7 @@ function create_each_block_7(key_1, ctx) {
   let span1;
   let t1_value = (
     /*item*/
-    ctx[449].task.title + ""
+    ctx[457].task.title + ""
   );
   let t1;
   let t2;
@@ -40127,7 +40216,7 @@ function create_each_block_7(key_1, ctx) {
   let span2;
   let t3_value = (
     /*item*/
-    ctx[449].category.name + ""
+    ctx[457].category.name + ""
   );
   let t3;
   let t4;
@@ -40137,7 +40226,7 @@ function create_each_block_7(key_1, ctx) {
   let t7;
   let t8_value = (
     /*item*/
-    ctx[449].matchField + ""
+    ctx[457].matchField + ""
   );
   let t8;
   let t9;
@@ -40147,27 +40236,27 @@ function create_each_block_7(key_1, ctx) {
   let dispose;
   let if_block0 = (
     /*item*/
-    ctx[449].task.completed && create_if_block_712(ctx)
+    ctx[457].task.completed && create_if_block_712(ctx)
   );
   let if_block1 = (
     /*item*/
-    ctx[449].task.completed && create_if_block_702(ctx)
+    ctx[457].task.completed && create_if_block_702(ctx)
   );
   function mouseenter_handler_3() {
     return (
       /*mouseenter_handler_3*/
-      ctx[238](
+      ctx[242](
         /*idx*/
-        ctx[451]
+        ctx[459]
       )
     );
   }
   function click_handler_8() {
     return (
       /*click_handler_8*/
-      ctx[239](
+      ctx[243](
         /*item*/
-        ctx[449]
+        ctx[457]
       )
     );
   }
@@ -40203,7 +40292,7 @@ function create_each_block_7(key_1, ctx) {
         span0,
         "is-done",
         /*item*/
-        ctx[449].task.completed
+        ctx[457].task.completed
       );
       attr(span1, "class", "quick-modal-task-title");
       attr(div0, "class", "quick-modal-task-main");
@@ -40214,21 +40303,21 @@ function create_each_block_7(key_1, ctx) {
       attr(div2, "class", "quick-modal-task-item");
       attr(div2, "role", "option");
       attr(div2, "aria-selected", div2_aria_selected_value = /*taskFocusedIndex*/
-      ctx[45] === /*idx*/
-      ctx[451]);
+      ctx[46] === /*idx*/
+      ctx[459]);
       attr(div2, "tabindex", "0");
       toggle_class(
         div2,
         "is-focused",
         /*taskFocusedIndex*/
-        ctx[45] === /*idx*/
-        ctx[451]
+        ctx[46] === /*idx*/
+        ctx[459]
       );
       toggle_class(
         div2,
         "is-completed",
         /*item*/
-        ctx[449].task.completed
+        ctx[457].task.completed
       );
       this.first = div2;
     },
@@ -40267,7 +40356,7 @@ function create_each_block_7(key_1, ctx) {
       ctx = new_ctx;
       if (
         /*item*/
-        ctx[449].task.completed
+        ctx[457].task.completed
       ) {
         if (if_block0) {
         } else {
@@ -40280,29 +40369,29 @@ function create_each_block_7(key_1, ctx) {
         if_block0 = null;
       }
       if (dirty[1] & /*taskSearchResults*/
-      4096) {
+      8192) {
         toggle_class(
           span0,
           "is-done",
           /*item*/
-          ctx[449].task.completed
+          ctx[457].task.completed
         );
       }
       if (dirty[1] & /*taskSearchResults*/
-      4096 && t1_value !== (t1_value = /*item*/
-      ctx[449].task.title + ""))
+      8192 && t1_value !== (t1_value = /*item*/
+      ctx[457].task.title + ""))
         set_data(t1, t1_value);
       if (dirty[1] & /*taskSearchResults*/
-      4096 && t3_value !== (t3_value = /*item*/
-      ctx[449].category.name + ""))
+      8192 && t3_value !== (t3_value = /*item*/
+      ctx[457].category.name + ""))
         set_data(t3, t3_value);
       if (dirty[1] & /*taskSearchResults*/
-      4096 && t8_value !== (t8_value = /*item*/
-      ctx[449].matchField + ""))
+      8192 && t8_value !== (t8_value = /*item*/
+      ctx[457].matchField + ""))
         set_data(t8, t8_value);
       if (
         /*item*/
-        ctx[449].task.completed
+        ctx[457].task.completed
       ) {
         if (if_block1) {
         } else {
@@ -40315,28 +40404,28 @@ function create_each_block_7(key_1, ctx) {
         if_block1 = null;
       }
       if (dirty[1] & /*taskFocusedIndex, taskSearchResults*/
-      20480 && div2_aria_selected_value !== (div2_aria_selected_value = /*taskFocusedIndex*/
-      ctx[45] === /*idx*/
-      ctx[451])) {
+      40960 && div2_aria_selected_value !== (div2_aria_selected_value = /*taskFocusedIndex*/
+      ctx[46] === /*idx*/
+      ctx[459])) {
         attr(div2, "aria-selected", div2_aria_selected_value);
       }
       if (dirty[1] & /*taskFocusedIndex, taskSearchResults*/
-      20480) {
+      40960) {
         toggle_class(
           div2,
           "is-focused",
           /*taskFocusedIndex*/
-          ctx[45] === /*idx*/
-          ctx[451]
+          ctx[46] === /*idx*/
+          ctx[459]
         );
       }
       if (dirty[1] & /*taskSearchResults*/
-      4096) {
+      8192) {
         toggle_class(
           div2,
           "is-completed",
           /*item*/
-          ctx[449].task.completed
+          ctx[457].task.completed
         );
       }
     },
@@ -40365,28 +40454,28 @@ function create_if_block_652(ctx) {
       ),
       app: (
         /*actualApp*/
-        ctx[77]
+        ctx[78]
       ),
       size: 38,
       isCenterAligned: (
         /*centerAlignTasks*/
-        ctx[80]
+        ctx[81]
       ),
       onDelete: (
         /*func_3*/
-        ctx[241]
+        ctx[245]
       ),
       onCut: (
         /*func_4*/
-        ctx[242]
+        ctx[246]
       ),
       onHover: (
         /*func_5*/
-        ctx[243]
+        ctx[247]
       ),
       onReorder: (
         /*func_6*/
-        ctx[244]
+        ctx[248]
       )
     }
   });
@@ -40408,17 +40497,17 @@ function create_if_block_652(ctx) {
         taskimagestrip_changes.images = /*newTaskImages*/
         ctx2[23];
       if (dirty[2] & /*actualApp*/
-      32768)
+      65536)
         taskimagestrip_changes.app = /*actualApp*/
-        ctx2[77];
+        ctx2[78];
       if (dirty[2] & /*centerAlignTasks*/
-      262144)
+      524288)
         taskimagestrip_changes.isCenterAligned = /*centerAlignTasks*/
-        ctx2[80];
+        ctx2[81];
       if (dirty[0] & /*newTaskImages*/
       8388608)
         taskimagestrip_changes.onReorder = /*func_6*/
-        ctx2[244];
+        ctx2[248];
       taskimagestrip.$set(taskimagestrip_changes);
     },
     i(local) {
@@ -40444,9 +40533,9 @@ function create_if_block_632(ctx) {
   let span0;
   let show_if = (
     /*selectedTaskIds*/
-    ctx[51].has(
+    ctx[52].has(
       /*task*/
-      ctx[437].id
+      ctx[445].id
     )
   );
   let mounted;
@@ -40455,9 +40544,9 @@ function create_if_block_632(ctx) {
   function click_handler_10() {
     return (
       /*click_handler_10*/
-      ctx[250](
+      ctx[254](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
@@ -40472,9 +40561,9 @@ function create_if_block_632(ctx) {
         span0,
         "is-checked",
         /*selectedTaskIds*/
-        ctx[51].has(
+        ctx[52].has(
           /*task*/
-          ctx[437].id
+          ctx[445].id
         )
       );
       attr(span1, "class", "multi-select-checkbox-wrap");
@@ -40493,11 +40582,11 @@ function create_if_block_632(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*incompleteTasks*/
       2048 | dirty[1] & /*selectedTaskIds*/
-      1048576)
+      2097152)
         show_if = /*selectedTaskIds*/
-        ctx[51].has(
+        ctx[52].has(
           /*task*/
-          ctx[437].id
+          ctx[445].id
         );
       if (show_if) {
         if (if_block) {
@@ -40512,14 +40601,14 @@ function create_if_block_632(ctx) {
       }
       if (dirty[0] & /*incompleteTasks*/
       2048 | dirty[1] & /*selectedTaskIds*/
-      1048576) {
+      2097152) {
         toggle_class(
           span0,
           "is-checked",
           /*selectedTaskIds*/
-          ctx[51].has(
+          ctx[52].has(
             /*task*/
-            ctx[437].id
+            ctx[445].id
           )
         );
       }
@@ -40566,7 +40655,7 @@ function create_if_block_612(ctx) {
   function select_block_type_7(ctx2, dirty) {
     if (
       /*foldMeta*/
-      ctx2[439].foldable
+      ctx2[447].foldable
     )
       return create_if_block_623;
     return create_else_block_123;
@@ -40632,18 +40721,18 @@ function create_if_block_623(ctx) {
   function click_handler_11() {
     return (
       /*click_handler_11*/
-      ctx[251](
+      ctx[255](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function keydown_handler_11(...args) {
     return (
       /*keydown_handler_11*/
-      ctx[252](
+      ctx[256](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -40667,11 +40756,11 @@ function create_if_block_623(ctx) {
       attr(span, "role", "button");
       attr(span, "tabindex", "0");
       attr(span, "aria-expanded", span_aria_expanded_value = !/*foldMeta*/
-      ctx[439].isFolded);
+      ctx[447].isFolded);
       attr(span, "title", span_title_value = /*foldMeta*/
-      ctx[439].isFolded ? "Expand task" : "Collapse task");
+      ctx[447].isFolded ? "Expand task" : "Collapse task");
       toggle_class(span, "is-expanded", !/*foldMeta*/
-      ctx[439].isFolded);
+      ctx[447].isFolded);
     },
     m(target, anchor) {
       insert(target, span, anchor);
@@ -40681,7 +40770,7 @@ function create_if_block_623(ctx) {
         dispose = [
           listen(span, "pointerdown", stop_propagation(
             /*pointerdown_handler*/
-            ctx[200]
+            ctx[204]
           )),
           listen(span, "click", stop_propagation(click_handler_11)),
           listen(span, "keydown", stop_propagation(keydown_handler_11))
@@ -40693,21 +40782,21 @@ function create_if_block_623(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*incompleteTasks, currentListFoldState, taskFoldShowSteps*/
       265216 | dirty[2] & /*isFoldModeActiveForList*/
-      4096 && span_aria_expanded_value !== (span_aria_expanded_value = !/*foldMeta*/
-      ctx[439].isFolded)) {
+      8192 && span_aria_expanded_value !== (span_aria_expanded_value = !/*foldMeta*/
+      ctx[447].isFolded)) {
         attr(span, "aria-expanded", span_aria_expanded_value);
       }
       if (dirty[0] & /*incompleteTasks, currentListFoldState, taskFoldShowSteps*/
       265216 | dirty[2] & /*isFoldModeActiveForList*/
-      4096 && span_title_value !== (span_title_value = /*foldMeta*/
-      ctx[439].isFolded ? "Expand task" : "Collapse task")) {
+      8192 && span_title_value !== (span_title_value = /*foldMeta*/
+      ctx[447].isFolded ? "Expand task" : "Collapse task")) {
         attr(span, "title", span_title_value);
       }
       if (dirty[0] & /*incompleteTasks, currentListFoldState, taskFoldShowSteps*/
       265216 | dirty[2] & /*isFoldModeActiveForList*/
-      4096) {
+      8192) {
         toggle_class(span, "is-expanded", !/*foldMeta*/
-        ctx[439].isFolded);
+        ctx[447].isFolded);
       }
     },
     d(detaching) {
@@ -40726,9 +40815,9 @@ function create_if_block_602(ctx) {
   function mouseenter_handler_7(...args) {
     return (
       /*mouseenter_handler_7*/
-      ctx[263](
+      ctx[267](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -40783,7 +40872,7 @@ function create_if_block_582(ctx) {
     if (show_if == null)
       show_if = !!LinkedNoteService.isHardBoundNote(
         /*badge*/
-        ctx2[442].noteLink
+        ctx2[450].noteLink
       );
     if (show_if)
       return create_if_block_592;
@@ -40794,9 +40883,9 @@ function create_if_block_582(ctx) {
   function mouseenter_handler_6(...args) {
     return (
       /*mouseenter_handler_6*/
-      ctx[260](
+      ctx[264](
         /*badge*/
-        ctx[442],
+        ctx[450],
         ...args
       )
     );
@@ -40804,11 +40893,11 @@ function create_if_block_582(ctx) {
   function click_handler_14(...args) {
     return (
       /*click_handler_14*/
-      ctx[261](
+      ctx[265](
         /*badge*/
-        ctx[442],
+        ctx[450],
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -40816,11 +40905,11 @@ function create_if_block_582(ctx) {
   function keydown_handler_14(...args) {
     return (
       /*keydown_handler_14*/
-      ctx[262](
+      ctx[266](
         /*badge*/
-        ctx[442],
+        ctx[450],
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -40836,23 +40925,23 @@ function create_if_block_582(ctx) {
       attr(span, "title", span_title_value = t(
         "linked_note_preview_tooltip",
         /*badge*/
-        ctx[442].noteLink
+        ctx[450].noteLink
       ));
       toggle_class(
         span,
         "task-note",
         /*badge*/
-        ctx[442].id === "task-note"
+        ctx[450].id === "task-note"
       );
       toggle_class(
         span,
         "note-link",
         /*badge*/
-        ctx[442].id !== "task-note"
+        ctx[450].id !== "task-note"
       );
       toggle_class(span, "hard-bound", LinkedNoteService.isHardBoundNote(
         /*badge*/
-        ctx[442].noteLink
+        ctx[450].noteLink
       ));
     },
     m(target, anchor) {
@@ -40882,36 +40971,36 @@ function create_if_block_582(ctx) {
       2048 && span_title_value !== (span_title_value = t(
         "linked_note_preview_tooltip",
         /*badge*/
-        ctx[442].noteLink
+        ctx[450].noteLink
       ))) {
         attr(span, "title", span_title_value);
       }
       if (dirty[0] & /*incompleteTasks*/
       2048 | dirty[3] & /*getTaskBadges*/
-      33554432) {
+      268435456) {
         toggle_class(
           span,
           "task-note",
           /*badge*/
-          ctx[442].id === "task-note"
+          ctx[450].id === "task-note"
         );
       }
       if (dirty[0] & /*incompleteTasks*/
       2048 | dirty[3] & /*getTaskBadges*/
-      33554432) {
+      268435456) {
         toggle_class(
           span,
           "note-link",
           /*badge*/
-          ctx[442].id !== "task-note"
+          ctx[450].id !== "task-note"
         );
       }
       if (dirty[0] & /*incompleteTasks*/
       2048 | dirty[3] & /*getTaskBadges*/
-      33554432) {
+      268435456) {
         toggle_class(span, "hard-bound", LinkedNoteService.isHardBoundNote(
           /*badge*/
-          ctx[442].noteLink
+          ctx[450].noteLink
         ));
       }
     },
@@ -40932,11 +41021,11 @@ function create_if_block_572(ctx) {
   function mouseenter_handler_5(...args) {
     return (
       /*mouseenter_handler_5*/
-      ctx[257](
+      ctx[261](
         /*task*/
-        ctx[437],
+        ctx[445],
         /*badge*/
-        ctx[442],
+        ctx[450],
         ...args
       )
     );
@@ -40944,11 +41033,11 @@ function create_if_block_572(ctx) {
   function click_handler_13(...args) {
     return (
       /*click_handler_13*/
-      ctx[258](
+      ctx[262](
         /*badge*/
-        ctx[442],
+        ctx[450],
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -40956,11 +41045,11 @@ function create_if_block_572(ctx) {
   function keydown_handler_13(...args) {
     return (
       /*keydown_handler_13*/
-      ctx[259](
+      ctx[263](
         /*badge*/
-        ctx[442],
+        ctx[450],
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -41016,11 +41105,11 @@ function create_if_block_562(ctx) {
   function mouseenter_handler_4(...args) {
     return (
       /*mouseenter_handler_4*/
-      ctx[256](
+      ctx[260](
         /*task*/
-        ctx[437],
+        ctx[445],
         /*badge*/
-        ctx[442],
+        ctx[450],
         ...args
       )
     );
@@ -41053,9 +41142,9 @@ function create_if_block_562(ctx) {
       attr(span, "role", "button");
       attr(span, "tabindex", "0");
       attr(span, "title", span_title_value = /*task*/
-      ctx[437].whys && /*task*/
-      ctx[437].whys.length > 1 ? `Why #${/*badge*/
-      (ctx[442].index || 0) + 1}: view rationale` : "Why: view rationale");
+      ctx[445].whys && /*task*/
+      ctx[445].whys.length > 1 ? `Why #${/*badge*/
+      (ctx[450].index || 0) + 1}: view rationale` : "Why: view rationale");
     },
     m(target, anchor) {
       insert(target, span, anchor);
@@ -41081,9 +41170,9 @@ function create_if_block_562(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*incompleteTasks*/
       2048 && span_title_value !== (span_title_value = /*task*/
-      ctx[437].whys && /*task*/
-      ctx[437].whys.length > 1 ? `Why #${/*badge*/
-      (ctx[442].index || 0) + 1}: view rationale` : "Why: view rationale")) {
+      ctx[445].whys && /*task*/
+      ctx[445].whys.length > 1 ? `Why #${/*badge*/
+      (ctx[450].index || 0) + 1}: view rationale` : "Why: view rationale")) {
         attr(span, "title", span_title_value);
       }
     },
@@ -41184,23 +41273,23 @@ function create_each_block_62(key_1, ctx) {
   function select_block_type_8(ctx2, dirty) {
     if (
       /*badge*/
-      ctx2[442].type === "why"
+      ctx2[450].type === "why"
     )
       return create_if_block_562;
     if (
       /*badge*/
-      ctx2[442].type === "svg"
+      ctx2[450].type === "svg"
     )
       return create_if_block_572;
     if (
       /*badge*/
-      ctx2[442].type === "note" && /*badge*/
-      ctx2[442].noteLink
+      ctx2[450].type === "note" && /*badge*/
+      ctx2[450].noteLink
     )
       return create_if_block_582;
     if (
       /*badge*/
-      ctx2[442].type === "custom"
+      ctx2[450].type === "custom"
     )
       return create_if_block_602;
   }
@@ -41259,11 +41348,11 @@ function create_if_block_552(ctx) {
   function click_handler_15(...args) {
     return (
       /*click_handler_15*/
-      ctx[264](
+      ctx[268](
         /*task*/
-        ctx[437],
+        ctx[445],
         /*badgeData*/
-        ctx[438],
+        ctx[446],
         ...args
       )
     );
@@ -41271,11 +41360,11 @@ function create_if_block_552(ctx) {
   function keydown_handler_15(...args) {
     return (
       /*keydown_handler_15*/
-      ctx[265](
+      ctx[269](
         /*task*/
-        ctx[437],
+        ctx[445],
         /*badgeData*/
-        ctx[438],
+        ctx[446],
         ...args
       )
     );
@@ -41305,7 +41394,7 @@ function create_if_block_552(ctx) {
       attr(span, "role", "button");
       attr(span, "tabindex", "0");
       attr(span, "title", span_title_value = `More metadata (${/*badgeData*/
-      ctx[438].overflowBadges.length}): click to view`);
+      ctx[446].overflowBadges.length}): click to view`);
     },
     m(target, anchor) {
       insert(target, span, anchor);
@@ -41325,7 +41414,7 @@ function create_if_block_552(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*incompleteTasks*/
       2048 && span_title_value !== (span_title_value = `More metadata (${/*badgeData*/
-      ctx[438].overflowBadges.length}): click to view`)) {
+      ctx[446].overflowBadges.length}): click to view`)) {
         attr(span, "title", span_title_value);
       }
     },
@@ -41348,18 +41437,18 @@ function create_if_block_542(ctx) {
   function click_handler_16() {
     return (
       /*click_handler_16*/
-      ctx[266](
+      ctx[270](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function keydown_handler_16(...args) {
     return (
       /*keydown_handler_16*/
-      ctx[267](
+      ctx[271](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -41374,7 +41463,7 @@ function create_if_block_542(ctx) {
       attr(svg, "height", "14");
       attr(svg, "viewBox", "0 0 24 24");
       attr(svg, "fill", svg_fill_value = /*task*/
-      ctx[437].starred ? "currentColor" : "none");
+      ctx[445].starred ? "currentColor" : "none");
       attr(svg, "stroke", "currentColor");
       attr(svg, "stroke-width", "2");
       attr(span, "class", "star");
@@ -41384,7 +41473,7 @@ function create_if_block_542(ctx) {
         span,
         "active",
         /*task*/
-        ctx[437].starred
+        ctx[445].starred
       );
     },
     m(target, anchor) {
@@ -41403,7 +41492,7 @@ function create_if_block_542(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*incompleteTasks*/
       2048 && svg_fill_value !== (svg_fill_value = /*task*/
-      ctx[437].starred ? "currentColor" : "none")) {
+      ctx[445].starred ? "currentColor" : "none")) {
         attr(svg, "fill", svg_fill_value);
       }
       if (dirty[0] & /*incompleteTasks*/
@@ -41412,7 +41501,7 @@ function create_if_block_542(ctx) {
           span,
           "active",
           /*task*/
-          ctx[437].starred
+          ctx[445].starred
         );
       }
     },
@@ -41433,8 +41522,8 @@ function create_if_block_523(ctx) {
   function select_block_type_10(ctx2, dirty) {
     if (
       /*editingWeightTaskId*/
-      ctx2[52] === /*task*/
-      ctx2[437].id
+      ctx2[53] === /*task*/
+      ctx2[445].id
     )
       return create_if_block_532;
     return create_else_block_102;
@@ -41444,18 +41533,18 @@ function create_if_block_523(ctx) {
   function click_handler_17() {
     return (
       /*click_handler_17*/
-      ctx[272](
+      ctx[276](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function wheel_handler(...args) {
     return (
       /*wheel_handler*/
-      ctx[273](
+      ctx[277](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -41467,22 +41556,22 @@ function create_if_block_523(ctx) {
       attr(div, "class", "task-weight-control");
       attr(div, "title", div_title_value = "Priority: " + getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       ) + " (Scroll or click to edit 1-9)");
       toggle_class(
         div,
         "is-editing",
         /*editingWeightTaskId*/
-        ctx[52] === /*task*/
-        ctx[437].id
+        ctx[53] === /*task*/
+        ctx[445].id
       );
       toggle_class(div, "high-weight", getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       ) >= 8);
       toggle_class(div, "low-weight", getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       ) <= 3);
     },
     m(target, anchor) {
@@ -41493,14 +41582,14 @@ function create_if_block_523(ctx) {
           listen(div, "click", stop_propagation(click_handler_17)),
           listen(div, "pointerdown", stop_propagation(
             /*pointerdown_handler_1*/
-            ctx[197]
+            ctx[201]
           )),
           listen(div, "wheel", stop_propagation(prevent_default(wheel_handler))),
           listen(
             div,
             "mouseleave",
             /*handleWeightMouseLeave*/
-            ctx[121]
+            ctx[124]
           )
         ];
         mounted = true;
@@ -41521,33 +41610,33 @@ function create_if_block_523(ctx) {
       if (dirty[0] & /*incompleteTasks*/
       2048 && div_title_value !== (div_title_value = "Priority: " + getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       ) + " (Scroll or click to edit 1-9)")) {
         attr(div, "title", div_title_value);
       }
       if (dirty[0] & /*incompleteTasks*/
       2048 | dirty[1] & /*editingWeightTaskId*/
-      2097152) {
+      4194304) {
         toggle_class(
           div,
           "is-editing",
           /*editingWeightTaskId*/
-          ctx[52] === /*task*/
-          ctx[437].id
+          ctx[53] === /*task*/
+          ctx[445].id
         );
       }
       if (dirty[0] & /*incompleteTasks*/
       2048) {
         toggle_class(div, "high-weight", getTaskWeight(
           /*task*/
-          ctx[437]
+          ctx[445]
         ) >= 8);
       }
       if (dirty[0] & /*incompleteTasks*/
       2048) {
         toggle_class(div, "low-weight", getTaskWeight(
           /*task*/
-          ctx[437]
+          ctx[445]
         ) <= 3);
       }
     },
@@ -41565,7 +41654,7 @@ function create_else_block_102(ctx) {
   let span;
   let t_1_value = getTaskWeight(
     /*task*/
-    ctx[437]
+    ctx[445]
   ) + "";
   let t_1;
   return {
@@ -41575,11 +41664,11 @@ function create_else_block_102(ctx) {
       attr(span, "class", "weight-score-badge");
       toggle_class(span, "high-weight", getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       ) >= 8);
       toggle_class(span, "low-weight", getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       ) <= 3);
     },
     m(target, anchor) {
@@ -41590,21 +41679,21 @@ function create_else_block_102(ctx) {
       if (dirty[0] & /*incompleteTasks*/
       2048 && t_1_value !== (t_1_value = getTaskWeight(
         /*task*/
-        ctx2[437]
+        ctx2[445]
       ) + ""))
         set_data(t_1, t_1_value);
       if (dirty[0] & /*incompleteTasks*/
       2048) {
         toggle_class(span, "high-weight", getTaskWeight(
           /*task*/
-          ctx2[437]
+          ctx2[445]
         ) >= 8);
       }
       if (dirty[0] & /*incompleteTasks*/
       2048) {
         toggle_class(span, "low-weight", getTaskWeight(
           /*task*/
-          ctx2[437]
+          ctx2[445]
         ) <= 3);
       }
     },
@@ -41624,18 +41713,18 @@ function create_if_block_532(ctx) {
   function blur_handler_1() {
     return (
       /*blur_handler_1*/
-      ctx[269](
+      ctx[273](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function keydown_handler_17(...args) {
     return (
       /*keydown_handler_17*/
-      ctx[270](
+      ctx[274](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -41643,9 +41732,9 @@ function create_if_block_532(ctx) {
   function input_handler_1(...args) {
     return (
       /*input_handler_1*/
-      ctx[271](
+      ctx[275](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -41656,11 +41745,11 @@ function create_if_block_532(ctx) {
       attr(input, "type", "text");
       attr(input, "class", "task-weight-input");
       attr(input, "data-task-id", input_data_task_id_value = /*task*/
-      ctx[437].id);
+      ctx[445].id);
       attr(input, "maxlength", "1");
       attr(input, "placeholder", input_placeholder_value = String(getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       )));
     },
     m(target, anchor) {
@@ -41668,7 +41757,7 @@ function create_if_block_532(ctx) {
       set_input_value(
         input,
         /*editingWeightValue*/
-        ctx[53]
+        ctx[54]
       );
       if (!mounted) {
         dispose = [
@@ -41676,18 +41765,18 @@ function create_if_block_532(ctx) {
             input,
             "input",
             /*input_input_handler_2*/
-            ctx[268]
+            ctx[272]
           ),
           listen(input, "blur", blur_handler_1),
           listen(input, "keydown", keydown_handler_17),
           listen(input, "input", input_handler_1),
           listen(input, "click", stop_propagation(
             /*click_handler*/
-            ctx[198]
+            ctx[202]
           )),
           listen(input, "pointerdown", stop_propagation(
             /*pointerdown_handler_2*/
-            ctx[199]
+            ctx[203]
           ))
         ];
         mounted = true;
@@ -41697,23 +41786,23 @@ function create_if_block_532(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*incompleteTasks*/
       2048 && input_data_task_id_value !== (input_data_task_id_value = /*task*/
-      ctx[437].id)) {
+      ctx[445].id)) {
         attr(input, "data-task-id", input_data_task_id_value);
       }
       if (dirty[0] & /*incompleteTasks*/
       2048 && input_placeholder_value !== (input_placeholder_value = String(getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       )))) {
         attr(input, "placeholder", input_placeholder_value);
       }
       if (dirty[1] & /*editingWeightValue*/
-      4194304 && input.value !== /*editingWeightValue*/
-      ctx[53]) {
+      8388608 && input.value !== /*editingWeightValue*/
+      ctx[54]) {
         set_input_value(
           input,
           /*editingWeightValue*/
-          ctx[53]
+          ctx[54]
         );
       }
     },
@@ -41750,27 +41839,27 @@ function create_each_block_52(key_1, ctx) {
   let dispose;
   let if_block0 = (
     /*isMultiSelectMode*/
-    ctx[50] && create_if_block_632(ctx)
+    ctx[51] && create_if_block_632(ctx)
   );
   let if_block1 = (
     /*isFoldModeActiveForList*/
-    ctx[74] && create_if_block_612(ctx)
+    ctx[75] && create_if_block_612(ctx)
   );
   function click_handler_12() {
     return (
       /*click_handler_12*/
-      ctx[253](
+      ctx[257](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function keydown_handler_12(...args) {
     return (
       /*keydown_handler_12*/
-      ctx[254](
+      ctx[258](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -41779,11 +41868,11 @@ function create_each_block_52(key_1, ctx) {
     props: {
       task: (
         /*task*/
-        ctx[437]
+        ctx[445]
       ),
       foldMeta: (
         /*foldMeta*/
-        ctx[439]
+        ctx[447]
       ),
       currentCategory: (
         /*currentCategory*/
@@ -41791,7 +41880,7 @@ function create_each_block_52(key_1, ctx) {
       ),
       actualApp: (
         /*actualApp*/
-        ctx[77]
+        ctx[78]
       ),
       enableMarkdownRendering: (
         /*enableMarkdownRendering*/
@@ -41803,7 +41892,7 @@ function create_each_block_52(key_1, ctx) {
       ),
       centerAlignTasks: (
         /*centerAlignTasks*/
-        ctx[80]
+        ctx[81]
       ),
       hideDetailBadge: (
         /*hideDetailBadge*/
@@ -41811,27 +41900,27 @@ function create_each_block_52(key_1, ctx) {
       ),
       onToggleFold: (
         /*toggleTaskFold*/
-        ctx[126]
+        ctx[129]
       ),
       onToggleInlineStep: (
         /*toggleInlineStep*/
-        ctx[137]
+        ctx[140]
       ),
       onOpenStepsModal: (
         /*openStepsModal*/
-        ctx[111]
+        ctx[114]
       ),
       onSelectTask: (
         /*selectTask*/
-        ctx[146]
+        ctx[149]
       ),
       onJumpToSourceCategory: (
         /*jumpToSourceCategory*/
-        ctx[145]
+        ctx[148]
       ),
       onShowPopover: (
         /*showPopover*/
-        ctx[110]
+        ctx[113]
       ),
       onScheduleHidePopover: (
         /*scheduleHidePopover*/
@@ -41839,45 +41928,45 @@ function create_each_block_52(key_1, ctx) {
       ),
       onDismissPopover: (
         /*func_7*/
-        ctx[255]
+        ctx[259]
       ),
       onTitleHover: (
         /*handleTitleHover*/
-        ctx[112]
+        ctx[115]
       ),
       onTitleMouseMove: (
         /*handleTitleMouseMove*/
-        ctx[113]
+        ctx[116]
       ),
       onTitleMouseLeave: (
         /*handleTitleMouseLeave*/
-        ctx[114]
+        ctx[117]
       ),
       onRemoveTitleImage: (
         /*removeImageFromMainTaskTitle*/
-        ctx[142]
+        ctx[145]
       ),
       onCutTitleImage: (
         /*cutImageFromMainTaskTitle*/
-        ctx[143]
+        ctx[146]
       ),
       onHoverThumbnail: (
         /*handleThumbnailHover*/
-        ctx[141]
+        ctx[144]
       ),
       onReorderTitleImages: (
         /*reorderImagesInMainTaskTitle*/
-        ctx[144]
+        ctx[147]
       )
     }
   });
   let each_value_6 = ensure_array_like(
     /*badgeData*/
-    ctx[438].visibleBadges
+    ctx[446].visibleBadges
   );
   const get_key = (ctx2) => (
     /*badge*/
-    ctx2[442].id
+    ctx2[450].id
   );
   for (let i = 0; i < each_value_6.length; i += 1) {
     let child_ctx = get_each_context_62(ctx, each_value_6, i);
@@ -41886,7 +41975,7 @@ function create_each_block_52(key_1, ctx) {
   }
   let if_block2 = (
     /*badgeData*/
-    ctx[438].overflowBadges.length > 0 && create_if_block_552(ctx)
+    ctx[446].overflowBadges.length > 0 && create_if_block_552(ctx)
   );
   let if_block3 = !/*hiddenStarMode*/
   ctx[26] && create_if_block_542(ctx);
@@ -41897,27 +41986,27 @@ function create_each_block_52(key_1, ctx) {
   function pointerdown_handler_7() {
     return (
       /*pointerdown_handler_7*/
-      ctx[274](
+      ctx[278](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function click_handler_18() {
     return (
       /*click_handler_18*/
-      ctx[275](
+      ctx[279](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function contextmenu_handler_1(...args) {
     return (
       /*contextmenu_handler_1*/
-      ctx[276](
+      ctx[280](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -41925,9 +42014,9 @@ function create_each_block_52(key_1, ctx) {
   function keydown_handler_18(...args) {
     return (
       /*keydown_handler_18*/
-      ctx[277](
+      ctx[281](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -41935,18 +42024,18 @@ function create_each_block_52(key_1, ctx) {
   function mouseenter_handler_8() {
     return (
       /*mouseenter_handler_8*/
-      ctx[278](
+      ctx[282](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function mouseleave_handler_1() {
     return (
       /*mouseleave_handler_1*/
-      ctx[279](
+      ctx[283](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
@@ -41988,49 +42077,49 @@ function create_each_block_52(key_1, ctx) {
       attr(div0, "class", "task-left-controls");
       attr(div1, "class", "task-right-controls");
       attr(div2, "id", div2_id_value = "task-" + /*task*/
-      ctx[437].id);
+      ctx[445].id);
       attr(div2, "class", "task-item");
       attr(div2, "tabindex", "0");
       attr(div2, "role", "button");
       toggle_class(div2, "has-images", getTitleImages(
         /*task*/
-        ctx[437]
+        ctx[445]
       ).length > 0);
       toggle_class(
         div2,
         "is-center-aligned",
         /*centerAlignTasks*/
-        ctx[80]
+        ctx[81]
       );
       toggle_class(
         div2,
         "is-folded",
         /*foldMeta*/
-        ctx[439].isFolded
+        ctx[447].isFolded
       );
       toggle_class(
         div2,
         "is-fold-expanded",
         /*isFoldModeActiveForList*/
-        ctx[74] && /*foldMeta*/
-        ctx[439].foldable && !/*foldMeta*/
-        ctx[439].isFolded
+        ctx[75] && /*foldMeta*/
+        ctx[447].foldable && !/*foldMeta*/
+        ctx[447].isFolded
       );
       toggle_class(
         div2,
         "selected",
         /*selectedTaskId*/
         ctx[15] === /*task*/
-        ctx[437].id
+        ctx[445].id
       );
       toggle_class(
         div2,
         "is-multi-selected",
         /*isMultiSelectMode*/
-        ctx[50] && /*selectedTaskIds*/
-        ctx[51].has(
+        ctx[51] && /*selectedTaskIds*/
+        ctx[52].has(
           /*task*/
-          ctx[437].id
+          ctx[445].id
         )
       );
       toggle_class(
@@ -42038,7 +42127,7 @@ function create_each_block_52(key_1, ctx) {
         "just-created",
         /*justCreatedTaskId*/
         ctx[24] === /*task*/
-        ctx[437].id
+        ctx[445].id
       );
       this.first = div2;
     },
@@ -42090,7 +42179,7 @@ function create_each_block_52(key_1, ctx) {
       ctx = new_ctx;
       if (
         /*isMultiSelectMode*/
-        ctx[50]
+        ctx[51]
       ) {
         if (if_block0) {
           if_block0.p(ctx, dirty);
@@ -42105,7 +42194,7 @@ function create_each_block_52(key_1, ctx) {
       }
       if (
         /*isFoldModeActiveForList*/
-        ctx[74]
+        ctx[75]
       ) {
         if (if_block1) {
           if_block1.p(ctx, dirty);
@@ -42122,20 +42211,20 @@ function create_each_block_52(key_1, ctx) {
       if (dirty[0] & /*incompleteTasks*/
       2048)
         taskcardbody_changes.task = /*task*/
-        ctx[437];
+        ctx[445];
       if (dirty[0] & /*incompleteTasks, currentListFoldState, taskFoldShowSteps*/
       265216 | dirty[2] & /*isFoldModeActiveForList*/
-      4096)
+      8192)
         taskcardbody_changes.foldMeta = /*foldMeta*/
-        ctx[439];
+        ctx[447];
       if (dirty[0] & /*currentCategory*/
       32)
         taskcardbody_changes.currentCategory = /*currentCategory*/
         ctx[5];
       if (dirty[2] & /*actualApp*/
-      32768)
+      65536)
         taskcardbody_changes.actualApp = /*actualApp*/
-        ctx[77];
+        ctx[78];
       if (dirty[0] & /*enableMarkdownRendering*/
       524288)
         taskcardbody_changes.enableMarkdownRendering = /*enableMarkdownRendering*/
@@ -42145,9 +42234,9 @@ function create_each_block_52(key_1, ctx) {
         taskcardbody_changes.wrapTaskTitles = /*wrapTaskTitles*/
         ctx[17];
       if (dirty[2] & /*centerAlignTasks*/
-      262144)
+      524288)
         taskcardbody_changes.centerAlignTasks = /*centerAlignTasks*/
-        ctx[80];
+        ctx[81];
       if (dirty[0] & /*hideDetailBadge*/
       134217728)
         taskcardbody_changes.hideDetailBadge = /*hideDetailBadge*/
@@ -42155,16 +42244,16 @@ function create_each_block_52(key_1, ctx) {
       taskcardbody.$set(taskcardbody_changes);
       if (dirty[0] & /*incompleteTasks, scheduleHidePopover*/
       2049 | dirty[3] & /*getTaskBadges, showPopover, openSvgLightbox, handleNoteLinkHover, handleNoteLinkClick*/
-      58851329) {
+      470810632) {
         each_value_6 = ensure_array_like(
           /*badgeData*/
-          ctx[438].visibleBadges
+          ctx[446].visibleBadges
         );
         each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx, each_value_6, each_1_lookup, div1, destroy_block, create_each_block_62, t4, get_each_context_62);
       }
       if (
         /*badgeData*/
-        ctx[438].overflowBadges.length > 0
+        ctx[446].overflowBadges.length > 0
       ) {
         if (if_block2) {
           if_block2.p(ctx, dirty);
@@ -42207,45 +42296,45 @@ function create_each_block_52(key_1, ctx) {
       }
       if (!current || dirty[0] & /*incompleteTasks*/
       2048 && div2_id_value !== (div2_id_value = "task-" + /*task*/
-      ctx[437].id)) {
+      ctx[445].id)) {
         attr(div2, "id", div2_id_value);
       }
       if (!current || dirty[0] & /*incompleteTasks*/
       2048) {
         toggle_class(div2, "has-images", getTitleImages(
           /*task*/
-          ctx[437]
+          ctx[445]
         ).length > 0);
       }
       if (!current || dirty[2] & /*centerAlignTasks*/
-      262144) {
+      524288) {
         toggle_class(
           div2,
           "is-center-aligned",
           /*centerAlignTasks*/
-          ctx[80]
+          ctx[81]
         );
       }
       if (!current || dirty[0] & /*incompleteTasks, currentListFoldState, taskFoldShowSteps*/
       265216 | dirty[2] & /*isFoldModeActiveForList*/
-      4096) {
+      8192) {
         toggle_class(
           div2,
           "is-folded",
           /*foldMeta*/
-          ctx[439].isFolded
+          ctx[447].isFolded
         );
       }
       if (!current || dirty[0] & /*incompleteTasks, currentListFoldState, taskFoldShowSteps*/
       265216 | dirty[2] & /*isFoldModeActiveForList*/
-      4096) {
+      8192) {
         toggle_class(
           div2,
           "is-fold-expanded",
           /*isFoldModeActiveForList*/
-          ctx[74] && /*foldMeta*/
-          ctx[439].foldable && !/*foldMeta*/
-          ctx[439].isFolded
+          ctx[75] && /*foldMeta*/
+          ctx[447].foldable && !/*foldMeta*/
+          ctx[447].isFolded
         );
       }
       if (!current || dirty[0] & /*selectedTaskId, incompleteTasks*/
@@ -42255,20 +42344,20 @@ function create_each_block_52(key_1, ctx) {
           "selected",
           /*selectedTaskId*/
           ctx[15] === /*task*/
-          ctx[437].id
+          ctx[445].id
         );
       }
       if (!current || dirty[0] & /*incompleteTasks*/
       2048 | dirty[1] & /*isMultiSelectMode, selectedTaskIds*/
-      1572864) {
+      3145728) {
         toggle_class(
           div2,
           "is-multi-selected",
           /*isMultiSelectMode*/
-          ctx[50] && /*selectedTaskIds*/
-          ctx[51].has(
+          ctx[51] && /*selectedTaskIds*/
+          ctx[52].has(
             /*task*/
-            ctx[437].id
+            ctx[445].id
           )
         );
       }
@@ -42279,7 +42368,7 @@ function create_each_block_52(key_1, ctx) {
           "just-created",
           /*justCreatedTaskId*/
           ctx[24] === /*task*/
-          ctx[437].id
+          ctx[445].id
         );
       }
     },
@@ -42397,13 +42486,13 @@ function create_if_block_372(ctx) {
             div0,
             "click",
             /*toggleCompletedSection*/
-            ctx[147]
+            ctx[150]
           ),
           listen(
             div0,
             "keydown",
             /*keydown_handler_19*/
-            ctx[282]
+            ctx[286]
           )
         ];
         mounted = true;
@@ -42487,7 +42576,7 @@ function create_if_block_382(ctx) {
   );
   const get_key = (ctx2) => (
     /*task*/
-    ctx2[437].id
+    ctx2[445].id
   );
   for (let i = 0; i < each_value_3.length; i += 1) {
     let child_ctx = get_each_context_32(ctx, each_value_3, i);
@@ -42525,13 +42614,13 @@ function create_if_block_382(ctx) {
             div,
             "consider",
             /*consider_handler_1*/
-            ctx[313]
+            ctx[317]
           ),
           listen(
             div,
             "finalize",
             /*finalize_handler_1*/
-            ctx[314]
+            ctx[318]
           )
         ];
         mounted = true;
@@ -42540,11 +42629,11 @@ function create_if_block_382(ctx) {
     p(ctx2, dirty) {
       if (dirty[0] & /*completedTasks, currentListFoldState, taskFoldShowSteps, selectedTaskId, justCreatedTaskId, enableTaskWeightMode, hiddenStarMode, scheduleHidePopover, currentCategory, enableMarkdownRendering, wrapTaskTitles, hideDetailBadge*/
       252613665 | dirty[1] & /*isMultiSelectMode, selectedTaskIds, editingWeightTaskId, editingWeightValue*/
-      7864320 | dirty[2] & /*centerAlignTasks, isFoldModeActiveForList, actualApp*/
-      299008 | dirty[3] & /*startEditingWeight, handleWeightWheel, handleWeightMouseLeave, commitWeightEdit, getTaskBadges, openBadgesOverflowMenu, showPopover, openSvgLightbox, handleNoteLinkHover, handleNoteLinkClick, openStepsModal, dismissPopover, handleTitleHover, handleTitleMouseMove, handleTitleMouseLeave*/
-      2143223809 | dirty[4] & /*handleTaskPointerDown, selectTask, handleTaskMouseEnter, handleTaskMouseLeave, handleWeightInputKeydown, handleWeightInput, toggleStar, toggleTaskFold, toggleInlineStep, jumpToSourceCategory, removeImageFromMainTaskTitle, cutImageFromMainTaskTitle, handleThumbnailHover, reorderImagesInMainTaskTitle, toggleComplete*/
-      1082126343 | dirty[5] & /*handleContextMenu, toggleTaskSelection*/
-      3) {
+      15728640 | dirty[2] & /*centerAlignTasks, isFoldModeActiveForList, actualApp*/
+      598016 | dirty[3] & /*handleWeightWheel, getTaskBadges, openBadgesOverflowMenu, showPopover, openSvgLightbox, handleNoteLinkHover, handleNoteLinkClick, openStepsModal, dismissPopover, handleTitleHover, handleTitleMouseMove, handleTitleMouseLeave*/
+      2113404936 | dirty[4] & /*selectTask, handleTaskMouseEnter, handleTaskMouseLeave, startEditingWeight, handleWeightMouseLeave, commitWeightEdit, handleWeightInputKeydown, handleWeightInput, toggleStar, toggleTaskFold, toggleInlineStep, jumpToSourceCategory, removeImageFromMainTaskTitle, cutImageFromMainTaskTitle, handleThumbnailHover, reorderImagesInMainTaskTitle, toggleComplete*/
+      67076159 | dirty[5] & /*handleTaskPointerDown, handleContextMenu, toggleTaskSelection*/
+      28) {
         each_value_3 = ensure_array_like(
           /*completedTasks*/
           ctx2[12]
@@ -42600,9 +42689,9 @@ function create_if_block_502(ctx) {
   let span0;
   let show_if = (
     /*selectedTaskIds*/
-    ctx[51].has(
+    ctx[52].has(
       /*task*/
-      ctx[437].id
+      ctx[445].id
     )
   );
   let mounted;
@@ -42611,9 +42700,9 @@ function create_if_block_502(ctx) {
   function click_handler_19() {
     return (
       /*click_handler_19*/
-      ctx[283](
+      ctx[287](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
@@ -42628,9 +42717,9 @@ function create_if_block_502(ctx) {
         span0,
         "is-checked",
         /*selectedTaskIds*/
-        ctx[51].has(
+        ctx[52].has(
           /*task*/
-          ctx[437].id
+          ctx[445].id
         )
       );
       attr(span1, "class", "multi-select-checkbox-wrap");
@@ -42649,11 +42738,11 @@ function create_if_block_502(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*completedTasks*/
       4096 | dirty[1] & /*selectedTaskIds*/
-      1048576)
+      2097152)
         show_if = /*selectedTaskIds*/
-        ctx[51].has(
+        ctx[52].has(
           /*task*/
-          ctx[437].id
+          ctx[445].id
         );
       if (show_if) {
         if (if_block) {
@@ -42668,14 +42757,14 @@ function create_if_block_502(ctx) {
       }
       if (dirty[0] & /*completedTasks*/
       4096 | dirty[1] & /*selectedTaskIds*/
-      1048576) {
+      2097152) {
         toggle_class(
           span0,
           "is-checked",
           /*selectedTaskIds*/
-          ctx[51].has(
+          ctx[52].has(
             /*task*/
-            ctx[437].id
+            ctx[445].id
           )
         );
       }
@@ -42722,7 +42811,7 @@ function create_if_block_482(ctx) {
   function select_block_type_11(ctx2, dirty) {
     if (
       /*foldMeta*/
-      ctx2[439].foldable
+      ctx2[447].foldable
     )
       return create_if_block_492;
     return create_else_block_92;
@@ -42788,18 +42877,18 @@ function create_if_block_492(ctx) {
   function click_handler_20() {
     return (
       /*click_handler_20*/
-      ctx[284](
+      ctx[288](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function keydown_handler_20(...args) {
     return (
       /*keydown_handler_20*/
-      ctx[285](
+      ctx[289](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -42823,11 +42912,11 @@ function create_if_block_492(ctx) {
       attr(span, "role", "button");
       attr(span, "tabindex", "0");
       attr(span, "aria-expanded", span_aria_expanded_value = !/*foldMeta*/
-      ctx[439].isFolded);
+      ctx[447].isFolded);
       attr(span, "title", span_title_value = /*foldMeta*/
-      ctx[439].isFolded ? "Expand task" : "Collapse task");
+      ctx[447].isFolded ? "Expand task" : "Collapse task");
       toggle_class(span, "is-expanded", !/*foldMeta*/
-      ctx[439].isFolded);
+      ctx[447].isFolded);
     },
     m(target, anchor) {
       insert(target, span, anchor);
@@ -42837,7 +42926,7 @@ function create_if_block_492(ctx) {
         dispose = [
           listen(span, "pointerdown", stop_propagation(
             /*pointerdown_handler_3*/
-            ctx[196]
+            ctx[200]
           )),
           listen(span, "click", stop_propagation(click_handler_20)),
           listen(span, "keydown", stop_propagation(keydown_handler_20))
@@ -42849,21 +42938,21 @@ function create_if_block_492(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*completedTasks, currentListFoldState, taskFoldShowSteps*/
       267264 | dirty[2] & /*isFoldModeActiveForList*/
-      4096 && span_aria_expanded_value !== (span_aria_expanded_value = !/*foldMeta*/
-      ctx[439].isFolded)) {
+      8192 && span_aria_expanded_value !== (span_aria_expanded_value = !/*foldMeta*/
+      ctx[447].isFolded)) {
         attr(span, "aria-expanded", span_aria_expanded_value);
       }
       if (dirty[0] & /*completedTasks, currentListFoldState, taskFoldShowSteps*/
       267264 | dirty[2] & /*isFoldModeActiveForList*/
-      4096 && span_title_value !== (span_title_value = /*foldMeta*/
-      ctx[439].isFolded ? "Expand task" : "Collapse task")) {
+      8192 && span_title_value !== (span_title_value = /*foldMeta*/
+      ctx[447].isFolded ? "Expand task" : "Collapse task")) {
         attr(span, "title", span_title_value);
       }
       if (dirty[0] & /*completedTasks, currentListFoldState, taskFoldShowSteps*/
       267264 | dirty[2] & /*isFoldModeActiveForList*/
-      4096) {
+      8192) {
         toggle_class(span, "is-expanded", !/*foldMeta*/
-        ctx[439].isFolded);
+        ctx[447].isFolded);
       }
     },
     d(detaching) {
@@ -42882,9 +42971,9 @@ function create_if_block_472(ctx) {
   function mouseenter_handler_12(...args) {
     return (
       /*mouseenter_handler_12*/
-      ctx[296](
+      ctx[300](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -42939,7 +43028,7 @@ function create_if_block_452(ctx) {
     if (show_if == null)
       show_if = !!LinkedNoteService.isHardBoundNote(
         /*badge*/
-        ctx2[442].noteLink
+        ctx2[450].noteLink
       );
     if (show_if)
       return create_if_block_462;
@@ -42950,9 +43039,9 @@ function create_if_block_452(ctx) {
   function mouseenter_handler_11(...args) {
     return (
       /*mouseenter_handler_11*/
-      ctx[293](
+      ctx[297](
         /*badge*/
-        ctx[442],
+        ctx[450],
         ...args
       )
     );
@@ -42960,11 +43049,11 @@ function create_if_block_452(ctx) {
   function click_handler_23(...args) {
     return (
       /*click_handler_23*/
-      ctx[294](
+      ctx[298](
         /*badge*/
-        ctx[442],
+        ctx[450],
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -42972,11 +43061,11 @@ function create_if_block_452(ctx) {
   function keydown_handler_23(...args) {
     return (
       /*keydown_handler_23*/
-      ctx[295](
+      ctx[299](
         /*badge*/
-        ctx[442],
+        ctx[450],
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -42992,23 +43081,23 @@ function create_if_block_452(ctx) {
       attr(span, "title", span_title_value = t(
         "linked_note_preview_tooltip",
         /*badge*/
-        ctx[442].noteLink
+        ctx[450].noteLink
       ));
       toggle_class(
         span,
         "task-note",
         /*badge*/
-        ctx[442].id === "task-note"
+        ctx[450].id === "task-note"
       );
       toggle_class(
         span,
         "note-link",
         /*badge*/
-        ctx[442].id !== "task-note"
+        ctx[450].id !== "task-note"
       );
       toggle_class(span, "hard-bound", LinkedNoteService.isHardBoundNote(
         /*badge*/
-        ctx[442].noteLink
+        ctx[450].noteLink
       ));
     },
     m(target, anchor) {
@@ -43038,36 +43127,36 @@ function create_if_block_452(ctx) {
       4096 && span_title_value !== (span_title_value = t(
         "linked_note_preview_tooltip",
         /*badge*/
-        ctx[442].noteLink
+        ctx[450].noteLink
       ))) {
         attr(span, "title", span_title_value);
       }
       if (dirty[0] & /*completedTasks*/
       4096 | dirty[3] & /*getTaskBadges*/
-      33554432) {
+      268435456) {
         toggle_class(
           span,
           "task-note",
           /*badge*/
-          ctx[442].id === "task-note"
+          ctx[450].id === "task-note"
         );
       }
       if (dirty[0] & /*completedTasks*/
       4096 | dirty[3] & /*getTaskBadges*/
-      33554432) {
+      268435456) {
         toggle_class(
           span,
           "note-link",
           /*badge*/
-          ctx[442].id !== "task-note"
+          ctx[450].id !== "task-note"
         );
       }
       if (dirty[0] & /*completedTasks*/
       4096 | dirty[3] & /*getTaskBadges*/
-      33554432) {
+      268435456) {
         toggle_class(span, "hard-bound", LinkedNoteService.isHardBoundNote(
           /*badge*/
-          ctx[442].noteLink
+          ctx[450].noteLink
         ));
       }
     },
@@ -43088,11 +43177,11 @@ function create_if_block_442(ctx) {
   function mouseenter_handler_10(...args) {
     return (
       /*mouseenter_handler_10*/
-      ctx[290](
+      ctx[294](
         /*task*/
-        ctx[437],
+        ctx[445],
         /*badge*/
-        ctx[442],
+        ctx[450],
         ...args
       )
     );
@@ -43100,11 +43189,11 @@ function create_if_block_442(ctx) {
   function click_handler_22(...args) {
     return (
       /*click_handler_22*/
-      ctx[291](
+      ctx[295](
         /*badge*/
-        ctx[442],
+        ctx[450],
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -43112,11 +43201,11 @@ function create_if_block_442(ctx) {
   function keydown_handler_22(...args) {
     return (
       /*keydown_handler_22*/
-      ctx[292](
+      ctx[296](
         /*badge*/
-        ctx[442],
+        ctx[450],
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -43172,11 +43261,11 @@ function create_if_block_432(ctx) {
   function mouseenter_handler_9(...args) {
     return (
       /*mouseenter_handler_9*/
-      ctx[289](
+      ctx[293](
         /*task*/
-        ctx[437],
+        ctx[445],
         /*badge*/
-        ctx[442],
+        ctx[450],
         ...args
       )
     );
@@ -43209,9 +43298,9 @@ function create_if_block_432(ctx) {
       attr(span, "role", "button");
       attr(span, "tabindex", "0");
       attr(span, "title", span_title_value = /*task*/
-      ctx[437].whys && /*task*/
-      ctx[437].whys.length > 1 ? `Why #${/*badge*/
-      (ctx[442].index || 0) + 1}: view rationale` : "Why: view rationale");
+      ctx[445].whys && /*task*/
+      ctx[445].whys.length > 1 ? `Why #${/*badge*/
+      (ctx[450].index || 0) + 1}: view rationale` : "Why: view rationale");
     },
     m(target, anchor) {
       insert(target, span, anchor);
@@ -43237,9 +43326,9 @@ function create_if_block_432(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*completedTasks*/
       4096 && span_title_value !== (span_title_value = /*task*/
-      ctx[437].whys && /*task*/
-      ctx[437].whys.length > 1 ? `Why #${/*badge*/
-      (ctx[442].index || 0) + 1}: view rationale` : "Why: view rationale")) {
+      ctx[445].whys && /*task*/
+      ctx[445].whys.length > 1 ? `Why #${/*badge*/
+      (ctx[450].index || 0) + 1}: view rationale` : "Why: view rationale")) {
         attr(span, "title", span_title_value);
       }
     },
@@ -43340,23 +43429,23 @@ function create_each_block_42(key_1, ctx) {
   function select_block_type_12(ctx2, dirty) {
     if (
       /*badge*/
-      ctx2[442].type === "why"
+      ctx2[450].type === "why"
     )
       return create_if_block_432;
     if (
       /*badge*/
-      ctx2[442].type === "svg"
+      ctx2[450].type === "svg"
     )
       return create_if_block_442;
     if (
       /*badge*/
-      ctx2[442].type === "note" && /*badge*/
-      ctx2[442].noteLink
+      ctx2[450].type === "note" && /*badge*/
+      ctx2[450].noteLink
     )
       return create_if_block_452;
     if (
       /*badge*/
-      ctx2[442].type === "custom"
+      ctx2[450].type === "custom"
     )
       return create_if_block_472;
   }
@@ -43415,11 +43504,11 @@ function create_if_block_423(ctx) {
   function click_handler_24(...args) {
     return (
       /*click_handler_24*/
-      ctx[297](
+      ctx[301](
         /*task*/
-        ctx[437],
+        ctx[445],
         /*badgeData*/
-        ctx[438],
+        ctx[446],
         ...args
       )
     );
@@ -43427,11 +43516,11 @@ function create_if_block_423(ctx) {
   function keydown_handler_24(...args) {
     return (
       /*keydown_handler_24*/
-      ctx[298](
+      ctx[302](
         /*task*/
-        ctx[437],
+        ctx[445],
         /*badgeData*/
-        ctx[438],
+        ctx[446],
         ...args
       )
     );
@@ -43461,7 +43550,7 @@ function create_if_block_423(ctx) {
       attr(span, "role", "button");
       attr(span, "tabindex", "0");
       attr(span, "title", span_title_value = `More metadata (${/*badgeData*/
-      ctx[438].overflowBadges.length}): click to view`);
+      ctx[446].overflowBadges.length}): click to view`);
     },
     m(target, anchor) {
       insert(target, span, anchor);
@@ -43481,7 +43570,7 @@ function create_if_block_423(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*completedTasks*/
       4096 && span_title_value !== (span_title_value = `More metadata (${/*badgeData*/
-      ctx[438].overflowBadges.length}): click to view`)) {
+      ctx[446].overflowBadges.length}): click to view`)) {
         attr(span, "title", span_title_value);
       }
     },
@@ -43504,18 +43593,18 @@ function create_if_block_412(ctx) {
   function click_handler_25() {
     return (
       /*click_handler_25*/
-      ctx[299](
+      ctx[303](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function keydown_handler_25(...args) {
     return (
       /*keydown_handler_25*/
-      ctx[300](
+      ctx[304](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -43530,7 +43619,7 @@ function create_if_block_412(ctx) {
       attr(svg, "height", "14");
       attr(svg, "viewBox", "0 0 24 24");
       attr(svg, "fill", svg_fill_value = /*task*/
-      ctx[437].starred ? "currentColor" : "none");
+      ctx[445].starred ? "currentColor" : "none");
       attr(svg, "stroke", "currentColor");
       attr(svg, "stroke-width", "2");
       attr(span, "class", "star");
@@ -43540,7 +43629,7 @@ function create_if_block_412(ctx) {
         span,
         "active",
         /*task*/
-        ctx[437].starred
+        ctx[445].starred
       );
     },
     m(target, anchor) {
@@ -43559,7 +43648,7 @@ function create_if_block_412(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*completedTasks*/
       4096 && svg_fill_value !== (svg_fill_value = /*task*/
-      ctx[437].starred ? "currentColor" : "none")) {
+      ctx[445].starred ? "currentColor" : "none")) {
         attr(svg, "fill", svg_fill_value);
       }
       if (dirty[0] & /*completedTasks*/
@@ -43568,7 +43657,7 @@ function create_if_block_412(ctx) {
           span,
           "active",
           /*task*/
-          ctx[437].starred
+          ctx[445].starred
         );
       }
     },
@@ -43589,8 +43678,8 @@ function create_if_block_392(ctx) {
   function select_block_type_14(ctx2, dirty) {
     if (
       /*editingWeightTaskId*/
-      ctx2[52] === /*task*/
-      ctx2[437].id
+      ctx2[53] === /*task*/
+      ctx2[445].id
     )
       return create_if_block_402;
     return create_else_block_72;
@@ -43600,18 +43689,18 @@ function create_if_block_392(ctx) {
   function click_handler_26() {
     return (
       /*click_handler_26*/
-      ctx[305](
+      ctx[309](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function wheel_handler_1(...args) {
     return (
       /*wheel_handler_1*/
-      ctx[306](
+      ctx[310](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -43623,22 +43712,22 @@ function create_if_block_392(ctx) {
       attr(div, "class", "task-weight-control");
       attr(div, "title", div_title_value = "Priority: " + getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       ) + " (Scroll or click to edit 1-9)");
       toggle_class(
         div,
         "is-editing",
         /*editingWeightTaskId*/
-        ctx[52] === /*task*/
-        ctx[437].id
+        ctx[53] === /*task*/
+        ctx[445].id
       );
       toggle_class(div, "high-weight", getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       ) >= 8);
       toggle_class(div, "low-weight", getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       ) <= 3);
     },
     m(target, anchor) {
@@ -43649,14 +43738,14 @@ function create_if_block_392(ctx) {
           listen(div, "click", stop_propagation(click_handler_26)),
           listen(div, "pointerdown", stop_propagation(
             /*pointerdown_handler_4*/
-            ctx[193]
+            ctx[197]
           )),
           listen(div, "wheel", stop_propagation(prevent_default(wheel_handler_1))),
           listen(
             div,
             "mouseleave",
             /*handleWeightMouseLeave*/
-            ctx[121]
+            ctx[124]
           )
         ];
         mounted = true;
@@ -43677,33 +43766,33 @@ function create_if_block_392(ctx) {
       if (dirty[0] & /*completedTasks*/
       4096 && div_title_value !== (div_title_value = "Priority: " + getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       ) + " (Scroll or click to edit 1-9)")) {
         attr(div, "title", div_title_value);
       }
       if (dirty[0] & /*completedTasks*/
       4096 | dirty[1] & /*editingWeightTaskId*/
-      2097152) {
+      4194304) {
         toggle_class(
           div,
           "is-editing",
           /*editingWeightTaskId*/
-          ctx[52] === /*task*/
-          ctx[437].id
+          ctx[53] === /*task*/
+          ctx[445].id
         );
       }
       if (dirty[0] & /*completedTasks*/
       4096) {
         toggle_class(div, "high-weight", getTaskWeight(
           /*task*/
-          ctx[437]
+          ctx[445]
         ) >= 8);
       }
       if (dirty[0] & /*completedTasks*/
       4096) {
         toggle_class(div, "low-weight", getTaskWeight(
           /*task*/
-          ctx[437]
+          ctx[445]
         ) <= 3);
       }
     },
@@ -43721,7 +43810,7 @@ function create_else_block_72(ctx) {
   let span;
   let t_1_value = getTaskWeight(
     /*task*/
-    ctx[437]
+    ctx[445]
   ) + "";
   let t_1;
   return {
@@ -43731,11 +43820,11 @@ function create_else_block_72(ctx) {
       attr(span, "class", "weight-score-badge");
       toggle_class(span, "high-weight", getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       ) >= 8);
       toggle_class(span, "low-weight", getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       ) <= 3);
     },
     m(target, anchor) {
@@ -43746,21 +43835,21 @@ function create_else_block_72(ctx) {
       if (dirty[0] & /*completedTasks*/
       4096 && t_1_value !== (t_1_value = getTaskWeight(
         /*task*/
-        ctx2[437]
+        ctx2[445]
       ) + ""))
         set_data(t_1, t_1_value);
       if (dirty[0] & /*completedTasks*/
       4096) {
         toggle_class(span, "high-weight", getTaskWeight(
           /*task*/
-          ctx2[437]
+          ctx2[445]
         ) >= 8);
       }
       if (dirty[0] & /*completedTasks*/
       4096) {
         toggle_class(span, "low-weight", getTaskWeight(
           /*task*/
-          ctx2[437]
+          ctx2[445]
         ) <= 3);
       }
     },
@@ -43780,18 +43869,18 @@ function create_if_block_402(ctx) {
   function blur_handler_2() {
     return (
       /*blur_handler_2*/
-      ctx[302](
+      ctx[306](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function keydown_handler_26(...args) {
     return (
       /*keydown_handler_26*/
-      ctx[303](
+      ctx[307](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -43799,9 +43888,9 @@ function create_if_block_402(ctx) {
   function input_handler_2(...args) {
     return (
       /*input_handler_2*/
-      ctx[304](
+      ctx[308](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -43812,11 +43901,11 @@ function create_if_block_402(ctx) {
       attr(input, "type", "text");
       attr(input, "class", "task-weight-input");
       attr(input, "data-task-id", input_data_task_id_value = /*task*/
-      ctx[437].id);
+      ctx[445].id);
       attr(input, "maxlength", "1");
       attr(input, "placeholder", input_placeholder_value = String(getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       )));
     },
     m(target, anchor) {
@@ -43824,7 +43913,7 @@ function create_if_block_402(ctx) {
       set_input_value(
         input,
         /*editingWeightValue*/
-        ctx[53]
+        ctx[54]
       );
       if (!mounted) {
         dispose = [
@@ -43832,18 +43921,18 @@ function create_if_block_402(ctx) {
             input,
             "input",
             /*input_input_handler_3*/
-            ctx[301]
+            ctx[305]
           ),
           listen(input, "blur", blur_handler_2),
           listen(input, "keydown", keydown_handler_26),
           listen(input, "input", input_handler_2),
           listen(input, "click", stop_propagation(
             /*click_handler_1*/
-            ctx[194]
+            ctx[198]
           )),
           listen(input, "pointerdown", stop_propagation(
             /*pointerdown_handler_5*/
-            ctx[195]
+            ctx[199]
           ))
         ];
         mounted = true;
@@ -43853,23 +43942,23 @@ function create_if_block_402(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*completedTasks*/
       4096 && input_data_task_id_value !== (input_data_task_id_value = /*task*/
-      ctx[437].id)) {
+      ctx[445].id)) {
         attr(input, "data-task-id", input_data_task_id_value);
       }
       if (dirty[0] & /*completedTasks*/
       4096 && input_placeholder_value !== (input_placeholder_value = String(getTaskWeight(
         /*task*/
-        ctx[437]
+        ctx[445]
       )))) {
         attr(input, "placeholder", input_placeholder_value);
       }
       if (dirty[1] & /*editingWeightValue*/
-      4194304 && input.value !== /*editingWeightValue*/
-      ctx[53]) {
+      8388608 && input.value !== /*editingWeightValue*/
+      ctx[54]) {
         set_input_value(
           input,
           /*editingWeightValue*/
-          ctx[53]
+          ctx[54]
         );
       }
     },
@@ -43906,27 +43995,27 @@ function create_each_block_32(key_1, ctx) {
   let dispose;
   let if_block0 = (
     /*isMultiSelectMode*/
-    ctx[50] && create_if_block_502(ctx)
+    ctx[51] && create_if_block_502(ctx)
   );
   let if_block1 = (
     /*isFoldModeActiveForList*/
-    ctx[74] && create_if_block_482(ctx)
+    ctx[75] && create_if_block_482(ctx)
   );
   function click_handler_21() {
     return (
       /*click_handler_21*/
-      ctx[286](
+      ctx[290](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function keydown_handler_21(...args) {
     return (
       /*keydown_handler_21*/
-      ctx[287](
+      ctx[291](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -43935,11 +44024,11 @@ function create_each_block_32(key_1, ctx) {
     props: {
       task: (
         /*task*/
-        ctx[437]
+        ctx[445]
       ),
       foldMeta: (
         /*foldMeta*/
-        ctx[439]
+        ctx[447]
       ),
       currentCategory: (
         /*currentCategory*/
@@ -43947,7 +44036,7 @@ function create_each_block_32(key_1, ctx) {
       ),
       actualApp: (
         /*actualApp*/
-        ctx[77]
+        ctx[78]
       ),
       enableMarkdownRendering: (
         /*enableMarkdownRendering*/
@@ -43959,7 +44048,7 @@ function create_each_block_32(key_1, ctx) {
       ),
       centerAlignTasks: (
         /*centerAlignTasks*/
-        ctx[80]
+        ctx[81]
       ),
       hideDetailBadge: (
         /*hideDetailBadge*/
@@ -43967,27 +44056,27 @@ function create_each_block_32(key_1, ctx) {
       ),
       onToggleFold: (
         /*toggleTaskFold*/
-        ctx[126]
+        ctx[129]
       ),
       onToggleInlineStep: (
         /*toggleInlineStep*/
-        ctx[137]
+        ctx[140]
       ),
       onOpenStepsModal: (
         /*openStepsModal*/
-        ctx[111]
+        ctx[114]
       ),
       onSelectTask: (
         /*selectTask*/
-        ctx[146]
+        ctx[149]
       ),
       onJumpToSourceCategory: (
         /*jumpToSourceCategory*/
-        ctx[145]
+        ctx[148]
       ),
       onShowPopover: (
         /*showPopover*/
-        ctx[110]
+        ctx[113]
       ),
       onScheduleHidePopover: (
         /*scheduleHidePopover*/
@@ -43995,45 +44084,45 @@ function create_each_block_32(key_1, ctx) {
       ),
       onDismissPopover: (
         /*func_8*/
-        ctx[288]
+        ctx[292]
       ),
       onTitleHover: (
         /*handleTitleHover*/
-        ctx[112]
+        ctx[115]
       ),
       onTitleMouseMove: (
         /*handleTitleMouseMove*/
-        ctx[113]
+        ctx[116]
       ),
       onTitleMouseLeave: (
         /*handleTitleMouseLeave*/
-        ctx[114]
+        ctx[117]
       ),
       onRemoveTitleImage: (
         /*removeImageFromMainTaskTitle*/
-        ctx[142]
+        ctx[145]
       ),
       onCutTitleImage: (
         /*cutImageFromMainTaskTitle*/
-        ctx[143]
+        ctx[146]
       ),
       onHoverThumbnail: (
         /*handleThumbnailHover*/
-        ctx[141]
+        ctx[144]
       ),
       onReorderTitleImages: (
         /*reorderImagesInMainTaskTitle*/
-        ctx[144]
+        ctx[147]
       )
     }
   });
   let each_value_4 = ensure_array_like(
     /*badgeData*/
-    ctx[438].visibleBadges
+    ctx[446].visibleBadges
   );
   const get_key = (ctx2) => (
     /*badge*/
-    ctx2[442].id
+    ctx2[450].id
   );
   for (let i = 0; i < each_value_4.length; i += 1) {
     let child_ctx = get_each_context_42(ctx, each_value_4, i);
@@ -44042,7 +44131,7 @@ function create_each_block_32(key_1, ctx) {
   }
   let if_block2 = (
     /*badgeData*/
-    ctx[438].overflowBadges.length > 0 && create_if_block_423(ctx)
+    ctx[446].overflowBadges.length > 0 && create_if_block_423(ctx)
   );
   let if_block3 = !/*hiddenStarMode*/
   ctx[26] && create_if_block_412(ctx);
@@ -44053,27 +44142,27 @@ function create_each_block_32(key_1, ctx) {
   function pointerdown_handler_8() {
     return (
       /*pointerdown_handler_8*/
-      ctx[307](
+      ctx[311](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function click_handler_27() {
     return (
       /*click_handler_27*/
-      ctx[308](
+      ctx[312](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function contextmenu_handler_2(...args) {
     return (
       /*contextmenu_handler_2*/
-      ctx[309](
+      ctx[313](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -44081,9 +44170,9 @@ function create_each_block_32(key_1, ctx) {
   function keydown_handler_27(...args) {
     return (
       /*keydown_handler_27*/
-      ctx[310](
+      ctx[314](
         /*task*/
-        ctx[437],
+        ctx[445],
         ...args
       )
     );
@@ -44091,18 +44180,18 @@ function create_each_block_32(key_1, ctx) {
   function mouseenter_handler_13() {
     return (
       /*mouseenter_handler_13*/
-      ctx[311](
+      ctx[315](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
   function mouseleave_handler_2() {
     return (
       /*mouseleave_handler_2*/
-      ctx[312](
+      ctx[316](
         /*task*/
-        ctx[437]
+        ctx[445]
       )
     );
   }
@@ -44144,49 +44233,49 @@ function create_each_block_32(key_1, ctx) {
       attr(div0, "class", "task-left-controls");
       attr(div1, "class", "task-right-controls");
       attr(div2, "id", div2_id_value = "task-" + /*task*/
-      ctx[437].id);
+      ctx[445].id);
       attr(div2, "class", "task-item completed");
       attr(div2, "tabindex", "0");
       attr(div2, "role", "button");
       toggle_class(div2, "has-images", getTitleImages(
         /*task*/
-        ctx[437]
+        ctx[445]
       ).length > 0);
       toggle_class(
         div2,
         "is-center-aligned",
         /*centerAlignTasks*/
-        ctx[80]
+        ctx[81]
       );
       toggle_class(
         div2,
         "is-folded",
         /*foldMeta*/
-        ctx[439].isFolded
+        ctx[447].isFolded
       );
       toggle_class(
         div2,
         "is-fold-expanded",
         /*isFoldModeActiveForList*/
-        ctx[74] && /*foldMeta*/
-        ctx[439].foldable && !/*foldMeta*/
-        ctx[439].isFolded
+        ctx[75] && /*foldMeta*/
+        ctx[447].foldable && !/*foldMeta*/
+        ctx[447].isFolded
       );
       toggle_class(
         div2,
         "selected",
         /*selectedTaskId*/
         ctx[15] === /*task*/
-        ctx[437].id
+        ctx[445].id
       );
       toggle_class(
         div2,
         "is-multi-selected",
         /*isMultiSelectMode*/
-        ctx[50] && /*selectedTaskIds*/
-        ctx[51].has(
+        ctx[51] && /*selectedTaskIds*/
+        ctx[52].has(
           /*task*/
-          ctx[437].id
+          ctx[445].id
         )
       );
       toggle_class(
@@ -44194,7 +44283,7 @@ function create_each_block_32(key_1, ctx) {
         "just-created",
         /*justCreatedTaskId*/
         ctx[24] === /*task*/
-        ctx[437].id
+        ctx[445].id
       );
       this.first = div2;
     },
@@ -44246,7 +44335,7 @@ function create_each_block_32(key_1, ctx) {
       ctx = new_ctx;
       if (
         /*isMultiSelectMode*/
-        ctx[50]
+        ctx[51]
       ) {
         if (if_block0) {
           if_block0.p(ctx, dirty);
@@ -44261,7 +44350,7 @@ function create_each_block_32(key_1, ctx) {
       }
       if (
         /*isFoldModeActiveForList*/
-        ctx[74]
+        ctx[75]
       ) {
         if (if_block1) {
           if_block1.p(ctx, dirty);
@@ -44278,20 +44367,20 @@ function create_each_block_32(key_1, ctx) {
       if (dirty[0] & /*completedTasks*/
       4096)
         taskcardbody_changes.task = /*task*/
-        ctx[437];
+        ctx[445];
       if (dirty[0] & /*completedTasks, currentListFoldState, taskFoldShowSteps*/
       267264 | dirty[2] & /*isFoldModeActiveForList*/
-      4096)
+      8192)
         taskcardbody_changes.foldMeta = /*foldMeta*/
-        ctx[439];
+        ctx[447];
       if (dirty[0] & /*currentCategory*/
       32)
         taskcardbody_changes.currentCategory = /*currentCategory*/
         ctx[5];
       if (dirty[2] & /*actualApp*/
-      32768)
+      65536)
         taskcardbody_changes.actualApp = /*actualApp*/
-        ctx[77];
+        ctx[78];
       if (dirty[0] & /*enableMarkdownRendering*/
       524288)
         taskcardbody_changes.enableMarkdownRendering = /*enableMarkdownRendering*/
@@ -44301,9 +44390,9 @@ function create_each_block_32(key_1, ctx) {
         taskcardbody_changes.wrapTaskTitles = /*wrapTaskTitles*/
         ctx[17];
       if (dirty[2] & /*centerAlignTasks*/
-      262144)
+      524288)
         taskcardbody_changes.centerAlignTasks = /*centerAlignTasks*/
-        ctx[80];
+        ctx[81];
       if (dirty[0] & /*hideDetailBadge*/
       134217728)
         taskcardbody_changes.hideDetailBadge = /*hideDetailBadge*/
@@ -44311,16 +44400,16 @@ function create_each_block_32(key_1, ctx) {
       taskcardbody.$set(taskcardbody_changes);
       if (dirty[0] & /*completedTasks, scheduleHidePopover*/
       4097 | dirty[3] & /*getTaskBadges, showPopover, openSvgLightbox, handleNoteLinkHover, handleNoteLinkClick*/
-      58851329) {
+      470810632) {
         each_value_4 = ensure_array_like(
           /*badgeData*/
-          ctx[438].visibleBadges
+          ctx[446].visibleBadges
         );
         each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx, each_value_4, each_1_lookup, div1, destroy_block, create_each_block_42, t4, get_each_context_42);
       }
       if (
         /*badgeData*/
-        ctx[438].overflowBadges.length > 0
+        ctx[446].overflowBadges.length > 0
       ) {
         if (if_block2) {
           if_block2.p(ctx, dirty);
@@ -44363,45 +44452,45 @@ function create_each_block_32(key_1, ctx) {
       }
       if (!current || dirty[0] & /*completedTasks*/
       4096 && div2_id_value !== (div2_id_value = "task-" + /*task*/
-      ctx[437].id)) {
+      ctx[445].id)) {
         attr(div2, "id", div2_id_value);
       }
       if (!current || dirty[0] & /*completedTasks*/
       4096) {
         toggle_class(div2, "has-images", getTitleImages(
           /*task*/
-          ctx[437]
+          ctx[445]
         ).length > 0);
       }
       if (!current || dirty[2] & /*centerAlignTasks*/
-      262144) {
+      524288) {
         toggle_class(
           div2,
           "is-center-aligned",
           /*centerAlignTasks*/
-          ctx[80]
+          ctx[81]
         );
       }
       if (!current || dirty[0] & /*completedTasks, currentListFoldState, taskFoldShowSteps*/
       267264 | dirty[2] & /*isFoldModeActiveForList*/
-      4096) {
+      8192) {
         toggle_class(
           div2,
           "is-folded",
           /*foldMeta*/
-          ctx[439].isFolded
+          ctx[447].isFolded
         );
       }
       if (!current || dirty[0] & /*completedTasks, currentListFoldState, taskFoldShowSteps*/
       267264 | dirty[2] & /*isFoldModeActiveForList*/
-      4096) {
+      8192) {
         toggle_class(
           div2,
           "is-fold-expanded",
           /*isFoldModeActiveForList*/
-          ctx[74] && /*foldMeta*/
-          ctx[439].foldable && !/*foldMeta*/
-          ctx[439].isFolded
+          ctx[75] && /*foldMeta*/
+          ctx[447].foldable && !/*foldMeta*/
+          ctx[447].isFolded
         );
       }
       if (!current || dirty[0] & /*selectedTaskId, completedTasks*/
@@ -44411,20 +44500,20 @@ function create_each_block_32(key_1, ctx) {
           "selected",
           /*selectedTaskId*/
           ctx[15] === /*task*/
-          ctx[437].id
+          ctx[445].id
         );
       }
       if (!current || dirty[0] & /*completedTasks*/
       4096 | dirty[1] & /*isMultiSelectMode, selectedTaskIds*/
-      1572864) {
+      3145728) {
         toggle_class(
           div2,
           "is-multi-selected",
           /*isMultiSelectMode*/
-          ctx[50] && /*selectedTaskIds*/
-          ctx[51].has(
+          ctx[51] && /*selectedTaskIds*/
+          ctx[52].has(
             /*task*/
-            ctx[437].id
+            ctx[445].id
           )
         );
       }
@@ -44435,7 +44524,7 @@ function create_each_block_32(key_1, ctx) {
           "just-created",
           /*justCreatedTaskId*/
           ctx[24] === /*task*/
-          ctx[437].id
+          ctx[445].id
         );
       }
     },
@@ -44506,66 +44595,66 @@ function create_if_block_164(ctx) {
   const if_blocks = [];
   function select_block_type_15(ctx2, dirty) {
     if (dirty[1] & /*popoverType, popoverTask*/
-    25165824)
+    50331648)
       show_if = null;
     if (
       /*popoverType*/
-      ctx2[55] === "why" && /*popoverTask*/
-      ctx2[54] && /*popoverTask*/
-      (ctx2[54].why || /*popoverTask*/
-      ctx2[54].whys && /*popoverTask*/
-      ctx2[54].whys.length > 0)
+      ctx2[56] === "why" && /*popoverTask*/
+      ctx2[55] && /*popoverTask*/
+      (ctx2[55].why || /*popoverTask*/
+      ctx2[55].whys && /*popoverTask*/
+      ctx2[55].whys.length > 0)
     )
       return 0;
     if (
       /*popoverType*/
-      ctx2[55] === "svg" && /*popoverTask*/
-      ctx2[54] && /*popoverTask*/
-      ctx2[54].svgs && /*popoverTask*/
-      ctx2[54].svgs[
+      ctx2[56] === "svg" && /*popoverTask*/
+      ctx2[55] && /*popoverTask*/
+      ctx2[55].svgs && /*popoverTask*/
+      ctx2[55].svgs[
         /*popoverSvgIndex*/
-        ctx2[56]
+        ctx2[57]
       ]
     )
       return 1;
     if (
       /*popoverType*/
-      ctx2[55] === "custom" && /*popoverTask*/
-      ctx2[54] && /*popoverTask*/
-      ctx2[54].customMeta
+      ctx2[56] === "custom" && /*popoverTask*/
+      ctx2[55] && /*popoverTask*/
+      ctx2[55].customMeta
     )
       return 2;
     if (
       /*popoverType*/
-      ctx2[55] === "steps" && /*popoverTask*/
-      ctx2[54] && /*popoverTask*/
-      ctx2[54].steps && /*popoverTask*/
-      ctx2[54].steps.length > 0
+      ctx2[56] === "steps" && /*popoverTask*/
+      ctx2[55] && /*popoverTask*/
+      ctx2[55].steps && /*popoverTask*/
+      ctx2[55].steps.length > 0
     )
       return 3;
     if (show_if == null)
       show_if = !!/*popoverType*/
-      (ctx2[55] === "note" && /*popoverTask*/
-      ctx2[54] && /*popoverTask*/
-      ctx2[54].note && /*popoverTask*/
-      ctx2[54].note.trim().length > 0);
+      (ctx2[56] === "note" && /*popoverTask*/
+      ctx2[55] && /*popoverTask*/
+      ctx2[55].note && /*popoverTask*/
+      ctx2[55].note.trim().length > 0);
     if (show_if)
       return 4;
     if (
       /*popoverType*/
-      ctx2[55] === "list-desc" && /*currentListDescription*/
-      ctx2[75]
+      ctx2[56] === "list-desc" && /*currentListDescription*/
+      ctx2[76]
     )
       return 5;
     if (
       /*popoverType*/
-      ctx2[55] === "title" && /*popoverTask*/
-      ctx2[54]
+      ctx2[56] === "title" && /*popoverTask*/
+      ctx2[55]
     )
       return 6;
     if (
       /*popoverType*/
-      ctx2[55] === "guide"
+      ctx2[56] === "guide"
     )
       return 7;
     return -1;
@@ -44586,55 +44675,55 @@ function create_if_block_164(ctx) {
       if (if_block)
         if_block.c();
       attr(div, "class", div_class_value = "meta-popover placement-" + /*popoverPlacement*/
-      ctx[73]);
+      ctx[74]);
       set_style(
         div,
         "left",
         /*popoverX*/
-        ctx[57] + "px"
+        ctx[58] + "px"
       );
       set_style(
         div,
         "top",
         /*popoverY*/
-        ctx[58] + "px"
+        ctx[59] + "px"
       );
       set_style(
         div,
         "max-height",
         /*popoverMaxHeight*/
-        ctx[59] + "px"
+        ctx[60] + "px"
       );
       set_style(
         div,
         "max-width",
         /*popoverMaxWidth*/
-        ctx[60] + "px"
+        ctx[61] + "px"
       );
       attr(div, "role", "tooltip");
       toggle_class(
         div,
         "guide-popover",
         /*popoverType*/
-        ctx[55] === "guide"
+        ctx[56] === "guide"
       );
       toggle_class(
         div,
         "is-steps-popover",
         /*popoverType*/
-        ctx[55] === "steps"
+        ctx[56] === "steps"
       );
       toggle_class(
         div,
         "is-list-desc-popover",
         /*popoverType*/
-        ctx[55] === "list-desc"
+        ctx[56] === "list-desc"
       );
       toggle_class(
         div,
         "is-center-aligned",
         /*centerAlignTasks*/
-        ctx[80]
+        ctx[81]
       );
     },
     m(target, anchor) {
@@ -44650,7 +44739,7 @@ function create_if_block_164(ctx) {
             div,
             "mouseenter",
             /*cancelHidePopover*/
-            ctx[115]
+            ctx[118]
           ),
           listen(
             div,
@@ -44660,7 +44749,7 @@ function create_if_block_164(ctx) {
           ),
           listen(div, "contextmenu", prevent_default(
             /*dismissPopover*/
-            ctx[109]
+            ctx[112]
           ))
         ];
         mounted = true;
@@ -44696,83 +44785,83 @@ function create_if_block_164(ctx) {
         }
       }
       if (!current || dirty[2] & /*popoverPlacement*/
-      2048 && div_class_value !== (div_class_value = "meta-popover placement-" + /*popoverPlacement*/
-      ctx2[73])) {
+      4096 && div_class_value !== (div_class_value = "meta-popover placement-" + /*popoverPlacement*/
+      ctx2[74])) {
         attr(div, "class", div_class_value);
       }
       if (!current || dirty[1] & /*popoverX*/
-      67108864) {
+      134217728) {
         set_style(
           div,
           "left",
           /*popoverX*/
-          ctx2[57] + "px"
+          ctx2[58] + "px"
         );
       }
       if (!current || dirty[1] & /*popoverY*/
-      134217728) {
+      268435456) {
         set_style(
           div,
           "top",
           /*popoverY*/
-          ctx2[58] + "px"
+          ctx2[59] + "px"
         );
       }
       if (!current || dirty[1] & /*popoverMaxHeight*/
-      268435456) {
+      536870912) {
         set_style(
           div,
           "max-height",
           /*popoverMaxHeight*/
-          ctx2[59] + "px"
+          ctx2[60] + "px"
         );
       }
       if (!current || dirty[1] & /*popoverMaxWidth*/
-      536870912) {
+      1073741824) {
         set_style(
           div,
           "max-width",
           /*popoverMaxWidth*/
-          ctx2[60] + "px"
+          ctx2[61] + "px"
         );
       }
       if (!current || dirty[1] & /*popoverType*/
-      16777216 | dirty[2] & /*popoverPlacement*/
-      2048) {
+      33554432 | dirty[2] & /*popoverPlacement*/
+      4096) {
         toggle_class(
           div,
           "guide-popover",
           /*popoverType*/
-          ctx2[55] === "guide"
+          ctx2[56] === "guide"
         );
       }
       if (!current || dirty[1] & /*popoverType*/
-      16777216 | dirty[2] & /*popoverPlacement*/
-      2048) {
+      33554432 | dirty[2] & /*popoverPlacement*/
+      4096) {
         toggle_class(
           div,
           "is-steps-popover",
           /*popoverType*/
-          ctx2[55] === "steps"
+          ctx2[56] === "steps"
         );
       }
       if (!current || dirty[1] & /*popoverType*/
-      16777216 | dirty[2] & /*popoverPlacement*/
-      2048) {
+      33554432 | dirty[2] & /*popoverPlacement*/
+      4096) {
         toggle_class(
           div,
           "is-list-desc-popover",
           /*popoverType*/
-          ctx2[55] === "list-desc"
+          ctx2[56] === "list-desc"
         );
       }
       if (!current || dirty[2] & /*popoverPlacement, centerAlignTasks*/
-      264192) {
+      528384) {
         toggle_class(
           div,
           "is-center-aligned",
           /*centerAlignTasks*/
-          ctx2[80]
+          ctx2[81]
         );
       }
     },
@@ -44828,7 +44917,7 @@ function create_if_block_272(ctx) {
   let div2;
   let t4_value = (
     /*popoverTask*/
-    ctx[54].title + ""
+    ctx[55].title + ""
   );
   let t4;
   let t5;
@@ -44837,25 +44926,25 @@ function create_if_block_272(ctx) {
   let t8;
   let if_block0 = (
     /*popoverTask*/
-    ctx[54].createdAt && create_if_block_342(ctx)
+    ctx[55].createdAt && create_if_block_342(ctx)
   );
   let if_block1 = (
     /*popoverTask*/
-    ctx[54].steps && /*popoverTask*/
-    ctx[54].steps.length > 0 && create_if_block_333(ctx)
+    ctx[55].steps && /*popoverTask*/
+    ctx[55].steps.length > 0 && create_if_block_333(ctx)
   );
   let if_block2 = (
     /*popoverTask*/
-    ctx[54].note && create_if_block_323(ctx)
+    ctx[55].note && create_if_block_323(ctx)
   );
   let if_block3 = (
     /*popoverTask*/
-    ctx[54].why && create_if_block_312(ctx)
+    ctx[55].why && create_if_block_312(ctx)
   );
   let if_block4 = (
     /*popoverTask*/
-    (ctx[54].dueDate || /*popoverTask*/
-    ctx[54].recurrence) && create_if_block_282(ctx)
+    (ctx[55].dueDate || /*popoverTask*/
+    ctx[55].recurrence) && create_if_block_282(ctx)
   );
   return {
     c() {
@@ -44914,7 +45003,7 @@ function create_if_block_272(ctx) {
     p(ctx2, dirty) {
       if (
         /*popoverTask*/
-        ctx2[54].createdAt
+        ctx2[55].createdAt
       ) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
@@ -44928,13 +45017,13 @@ function create_if_block_272(ctx) {
         if_block0 = null;
       }
       if (dirty[1] & /*popoverTask*/
-      8388608 && t4_value !== (t4_value = /*popoverTask*/
-      ctx2[54].title + ""))
+      16777216 && t4_value !== (t4_value = /*popoverTask*/
+      ctx2[55].title + ""))
         set_data(t4, t4_value);
       if (
         /*popoverTask*/
-        ctx2[54].steps && /*popoverTask*/
-        ctx2[54].steps.length > 0
+        ctx2[55].steps && /*popoverTask*/
+        ctx2[55].steps.length > 0
       ) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
@@ -44949,7 +45038,7 @@ function create_if_block_272(ctx) {
       }
       if (
         /*popoverTask*/
-        ctx2[54].note
+        ctx2[55].note
       ) {
         if (if_block2) {
           if_block2.p(ctx2, dirty);
@@ -44964,7 +45053,7 @@ function create_if_block_272(ctx) {
       }
       if (
         /*popoverTask*/
-        ctx2[54].why
+        ctx2[55].why
       ) {
         if (if_block3) {
           if_block3.p(ctx2, dirty);
@@ -44979,8 +45068,8 @@ function create_if_block_272(ctx) {
       }
       if (
         /*popoverTask*/
-        ctx2[54].dueDate || /*popoverTask*/
-        ctx2[54].recurrence
+        ctx2[55].dueDate || /*popoverTask*/
+        ctx2[55].recurrence
       ) {
         if (if_block4) {
           if_block4.p(ctx2, dirty);
@@ -45052,11 +45141,11 @@ function create_if_block_252(ctx) {
         dispose = [
           listen(div1, "click", stop_propagation(
             /*click_handler_31*/
-            ctx[320]
+            ctx[324]
           )),
           listen(div1, "keydown", stop_propagation(
             /*keydown_handler_30*/
-            ctx[321]
+            ctx[325]
           ))
         ];
         mounted = true;
@@ -45092,13 +45181,13 @@ function create_if_block_234(ctx) {
   let t0;
   let show_if = getNoteImages(
     /*popoverTask*/
-    ctx[54]
+    ctx[55]
   ).length > 0;
   let t1;
   let div1;
   let t2_value = (
     /*popoverTask*/
-    ctx[54].note + ""
+    ctx[55].note + ""
   );
   let t2;
   let current;
@@ -45137,11 +45226,11 @@ function create_if_block_234(ctx) {
         dispose = [
           listen(div2, "click", stop_propagation(
             /*click_handler_30*/
-            ctx[318]
+            ctx[322]
           )),
           listen(div2, "keydown", stop_propagation(
             /*keydown_handler_29*/
-            ctx[319]
+            ctx[323]
           ))
         ];
         mounted = true;
@@ -45149,16 +45238,16 @@ function create_if_block_234(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*popoverTask*/
-      8388608)
+      16777216)
         show_if = getNoteImages(
           /*popoverTask*/
-          ctx2[54]
+          ctx2[55]
         ).length > 0;
       if (show_if) {
         if (if_block) {
           if_block.p(ctx2, dirty);
           if (dirty[1] & /*popoverTask*/
-          8388608) {
+          16777216) {
             transition_in(if_block, 1);
           }
         } else {
@@ -45175,8 +45264,8 @@ function create_if_block_234(ctx) {
         check_outros();
       }
       if ((!current || dirty[1] & /*popoverTask*/
-      8388608) && t2_value !== (t2_value = /*popoverTask*/
-      ctx2[54].note + ""))
+      16777216) && t2_value !== (t2_value = /*popoverTask*/
+      ctx2[55].note + ""))
         set_data(t2, t2_value);
     },
     i(local) {
@@ -45209,7 +45298,7 @@ function create_if_block_213(ctx) {
   let dispose;
   let each_value_1 = ensure_array_like(
     /*popoverTask*/
-    ctx[54].steps
+    ctx[55].steps
   );
   let each_blocks = [];
   for (let i = 0; i < each_value_1.length; i += 1) {
@@ -45247,11 +45336,11 @@ function create_if_block_213(ctx) {
         dispose = [
           listen(div2, "click", stop_propagation(
             /*click_handler_29*/
-            ctx[316]
+            ctx[320]
           )),
           listen(div2, "keydown", stop_propagation(
             /*keydown_handler_28*/
-            ctx[317]
+            ctx[321]
           ))
         ];
         mounted = true;
@@ -45259,11 +45348,11 @@ function create_if_block_213(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*popoverTask*/
-      8388608 | dirty[2] & /*centerAlignTasks*/
-      262144) {
+      16777216 | dirty[2] & /*centerAlignTasks*/
+      524288) {
         each_value_1 = ensure_array_like(
           /*popoverTask*/
-          ctx2[54].steps
+          ctx2[55].steps
         );
         let i;
         for (i = 0; i < each_value_1.length; i += 1) {
@@ -45302,7 +45391,7 @@ function create_if_block_203(ctx) {
   let div2;
   let each_value = ensure_array_like(Object.entries(
     /*popoverTask*/
-    ctx[54].customMeta
+    ctx[55].customMeta
   ));
   let each_blocks = [];
   for (let i = 0; i < each_value.length; i += 1) {
@@ -45332,10 +45421,10 @@ function create_if_block_203(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*popoverTask*/
-      8388608) {
+      16777216) {
         each_value = ensure_array_like(Object.entries(
           /*popoverTask*/
-          ctx2[54].customMeta
+          ctx2[55].customMeta
         ));
         let i;
         for (i = 0; i < each_value.length; i += 1) {
@@ -45378,7 +45467,7 @@ function create_if_block_183(ctx) {
   function select_block_type_16(ctx2, dirty) {
     if (
       /*resolved*/
-      ctx2[427].isInline
+      ctx2[435].isInline
     )
       return create_if_block_193;
     return create_else_block_53;
@@ -45419,7 +45508,7 @@ function create_if_block_183(ctx) {
           div2,
           "click",
           /*click_handler_28*/
-          ctx[315]
+          ctx[319]
         );
         mounted = true;
       }
@@ -45462,15 +45551,15 @@ function create_if_block_173(ctx) {
   let t1;
   let t2_value = (
     /*activeWhys*/
-    ctx[425].length > 1 ? `#${/*popoverSvgIndex*/
-    ctx[56] + 1}` : ""
+    ctx[433].length > 1 ? `#${/*popoverSvgIndex*/
+    ctx[57] + 1}` : ""
   );
   let t2;
   let t3;
   let div2;
   let t4_value = (
     /*activeWhy*/
-    ctx[426] + ""
+    ctx[434] + ""
   );
   let t4;
   return {
@@ -45527,13 +45616,13 @@ function create_if_block_173(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*popoverTask, popoverSvgIndex*/
-      41943040 && t2_value !== (t2_value = /*activeWhys*/
-      ctx2[425].length > 1 ? `#${/*popoverSvgIndex*/
-      ctx2[56] + 1}` : ""))
+      83886080 && t2_value !== (t2_value = /*activeWhys*/
+      ctx2[433].length > 1 ? `#${/*popoverSvgIndex*/
+      ctx2[57] + 1}` : ""))
         set_data(t2, t2_value);
       if (dirty[1] & /*popoverTask, popoverSvgIndex*/
-      41943040 && t4_value !== (t4_value = /*activeWhy*/
-      ctx2[426] + ""))
+      83886080 && t4_value !== (t4_value = /*activeWhy*/
+      ctx2[434] + ""))
         set_data(t4, t4_value);
     },
     i: noop,
@@ -45551,7 +45640,7 @@ function create_if_block_342(ctx) {
   let span;
   let t_1_value = getRelativeTime(
     /*popoverTask*/
-    ctx[54].createdAt
+    ctx[55].createdAt
   ) + "";
   let t_1;
   return {
@@ -45566,9 +45655,9 @@ function create_if_block_342(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*popoverTask*/
-      8388608 && t_1_value !== (t_1_value = getRelativeTime(
+      16777216 && t_1_value !== (t_1_value = getRelativeTime(
         /*popoverTask*/
-        ctx2[54].createdAt
+        ctx2[55].createdAt
       ) + ""))
         set_data(t_1, t_1_value);
     },
@@ -45586,13 +45675,13 @@ function create_if_block_333(ctx) {
   let t0;
   let t1_value = (
     /*popoverTask*/
-    ctx[54].steps.filter(func_9).length + ""
+    ctx[55].steps.filter(func_9).length + ""
   );
   let t1;
   let t2;
   let t3_value = (
     /*popoverTask*/
-    ctx[54].steps.length + ""
+    ctx[55].steps.length + ""
   );
   let t3;
   let t4;
@@ -45604,7 +45693,7 @@ function create_if_block_333(ctx) {
   let dispose;
   let each_value_2 = ensure_array_like(
     /*popoverTask*/
-    ctx[54].steps
+    ctx[55].steps
   );
   let each_blocks = [];
   for (let i = 0; i < each_value_2.length; i += 1) {
@@ -45664,25 +45753,25 @@ function create_if_block_333(ctx) {
       if (!mounted) {
         dispose = listen(div2, "click", stop_propagation(
           /*click_handler_32*/
-          ctx[322]
+          ctx[326]
         ));
         mounted = true;
       }
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*popoverTask*/
-      8388608 && t1_value !== (t1_value = /*popoverTask*/
-      ctx2[54].steps.filter(func_9).length + ""))
+      16777216 && t1_value !== (t1_value = /*popoverTask*/
+      ctx2[55].steps.filter(func_9).length + ""))
         set_data(t1, t1_value);
       if (dirty[1] & /*popoverTask*/
-      8388608 && t3_value !== (t3_value = /*popoverTask*/
-      ctx2[54].steps.length + ""))
+      16777216 && t3_value !== (t3_value = /*popoverTask*/
+      ctx2[55].steps.length + ""))
         set_data(t3, t3_value);
       if (dirty[1] & /*popoverTask*/
-      8388608) {
+      16777216) {
         each_value_2 = ensure_array_like(
           /*popoverTask*/
-          ctx2[54].steps
+          ctx2[55].steps
         );
         let i;
         for (i = 0; i < each_value_2.length; i += 1) {
@@ -45716,16 +45805,16 @@ function create_each_block_22(ctx) {
   let span0;
   let t0_value = (
     /*step*/
-    ctx[432].done ? "\u2713" : "\u25CB"
+    ctx[440].done ? "\u2713" : "\u25CB"
   );
   let t0;
   let t1;
   let span1;
   let t2_value = (cleanDisplayTitle(
     /*step*/
-    ctx[432].text
+    ctx[440].text
   ) || /*step*/
-  ctx[432].text) + "";
+  ctx[440].text) + "";
   let t2;
   let t3;
   return {
@@ -45744,7 +45833,7 @@ function create_each_block_22(ctx) {
         div,
         "done",
         /*step*/
-        ctx[432].done
+        ctx[440].done
       );
     },
     m(target, anchor) {
@@ -45758,23 +45847,23 @@ function create_each_block_22(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*popoverTask*/
-      8388608 && t0_value !== (t0_value = /*step*/
-      ctx2[432].done ? "\u2713" : "\u25CB"))
+      16777216 && t0_value !== (t0_value = /*step*/
+      ctx2[440].done ? "\u2713" : "\u25CB"))
         set_data(t0, t0_value);
       if (dirty[1] & /*popoverTask*/
-      8388608 && t2_value !== (t2_value = (cleanDisplayTitle(
+      16777216 && t2_value !== (t2_value = (cleanDisplayTitle(
         /*step*/
-        ctx2[432].text
+        ctx2[440].text
       ) || /*step*/
-      ctx2[432].text) + ""))
+      ctx2[440].text) + ""))
         set_data(t2, t2_value);
       if (dirty[1] & /*popoverTask*/
-      8388608) {
+      16777216) {
         toggle_class(
           div,
           "done",
           /*step*/
-          ctx2[432].done
+          ctx2[440].done
         );
       }
     },
@@ -45792,7 +45881,7 @@ function create_if_block_323(ctx) {
   let div1;
   let t2_value = (
     /*popoverTask*/
-    ctx[54].note + ""
+    ctx[55].note + ""
   );
   let t2;
   return {
@@ -45816,8 +45905,8 @@ function create_if_block_323(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*popoverTask*/
-      8388608 && t2_value !== (t2_value = /*popoverTask*/
-      ctx2[54].note + ""))
+      16777216 && t2_value !== (t2_value = /*popoverTask*/
+      ctx2[55].note + ""))
         set_data(t2, t2_value);
     },
     d(detaching) {
@@ -45834,7 +45923,7 @@ function create_if_block_312(ctx) {
   let div1;
   let t2_value = (
     /*popoverTask*/
-    ctx[54].why + ""
+    ctx[55].why + ""
   );
   let t2;
   return {
@@ -45858,8 +45947,8 @@ function create_if_block_312(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*popoverTask*/
-      8388608 && t2_value !== (t2_value = /*popoverTask*/
-      ctx2[54].why + ""))
+      16777216 && t2_value !== (t2_value = /*popoverTask*/
+      ctx2[55].why + ""))
         set_data(t2, t2_value);
     },
     d(detaching) {
@@ -45874,11 +45963,11 @@ function create_if_block_282(ctx) {
   let t_1;
   let if_block0 = (
     /*popoverTask*/
-    ctx[54].dueDate && create_if_block_302(ctx)
+    ctx[55].dueDate && create_if_block_302(ctx)
   );
   let if_block1 = (
     /*popoverTask*/
-    ctx[54].recurrence && create_if_block_292(ctx)
+    ctx[55].recurrence && create_if_block_292(ctx)
   );
   return {
     c() {
@@ -45901,7 +45990,7 @@ function create_if_block_282(ctx) {
     p(ctx2, dirty) {
       if (
         /*popoverTask*/
-        ctx2[54].dueDate
+        ctx2[55].dueDate
       ) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
@@ -45916,7 +46005,7 @@ function create_if_block_282(ctx) {
       }
       if (
         /*popoverTask*/
-        ctx2[54].recurrence
+        ctx2[55].recurrence
       ) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
@@ -45946,7 +46035,7 @@ function create_if_block_302(ctx) {
   let t0;
   let t1_value = (
     /*popoverTask*/
-    ctx[54].dueDate + ""
+    ctx[55].dueDate + ""
   );
   let t1;
   return {
@@ -45963,8 +46052,8 @@ function create_if_block_302(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*popoverTask*/
-      8388608 && t1_value !== (t1_value = /*popoverTask*/
-      ctx2[54].dueDate + ""))
+      16777216 && t1_value !== (t1_value = /*popoverTask*/
+      ctx2[55].dueDate + ""))
         set_data(t1, t1_value);
     },
     d(detaching) {
@@ -45979,7 +46068,7 @@ function create_if_block_292(ctx) {
   let t0;
   let t1_value = getRecurrenceLabel(
     /*popoverTask*/
-    ctx[54].recurrence
+    ctx[55].recurrence
   ) + "";
   let t1;
   return {
@@ -45996,9 +46085,9 @@ function create_if_block_292(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*popoverTask*/
-      8388608 && t1_value !== (t1_value = getRecurrenceLabel(
+      16777216 && t1_value !== (t1_value = getRecurrenceLabel(
         /*popoverTask*/
-        ctx2[54].recurrence
+        ctx2[55].recurrence
       ) + ""))
         set_data(t1, t1_value);
     },
@@ -46017,7 +46106,7 @@ function create_else_block_62(ctx) {
       div = element("div");
       t_1 = text(
         /*currentListDescription*/
-        ctx[75]
+        ctx[76]
       );
       attr(div, "class", "popover-note-content");
     },
@@ -46027,11 +46116,11 @@ function create_else_block_62(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[2] & /*currentListDescription*/
-      8192)
+      16384)
         set_data(
           t_1,
           /*currentListDescription*/
-          ctx2[75]
+          ctx2[76]
         );
     },
     d(detaching) {
@@ -46045,7 +46134,7 @@ function create_if_block_262(ctx) {
   let div;
   let raw_value = renderTaskMarkdown(
     /*currentListDescription*/
-    ctx[75]
+    ctx[76]
   ) + "";
   return {
     c() {
@@ -46058,9 +46147,9 @@ function create_if_block_262(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[2] & /*currentListDescription*/
-      8192 && raw_value !== (raw_value = renderTaskMarkdown(
+      16384 && raw_value !== (raw_value = renderTaskMarkdown(
         /*currentListDescription*/
-        ctx2[75]
+        ctx2[76]
       ) + ""))
         div.innerHTML = raw_value;
       ;
@@ -46080,11 +46169,11 @@ function create_if_block_242(ctx) {
     props: {
       images: getNoteImages(
         /*popoverTask*/
-        ctx[54]
+        ctx[55]
       ),
       app: (
         /*actualApp*/
-        ctx[77]
+        ctx[78]
       ),
       size: 32,
       showDivider: true,
@@ -46105,15 +46194,15 @@ function create_if_block_242(ctx) {
     p(ctx2, dirty) {
       const taskimagestrip_changes = {};
       if (dirty[1] & /*popoverTask*/
-      8388608)
+      16777216)
         taskimagestrip_changes.images = getNoteImages(
           /*popoverTask*/
-          ctx2[54]
+          ctx2[55]
         );
       if (dirty[2] & /*actualApp*/
-      32768)
+      65536)
         taskimagestrip_changes.app = /*actualApp*/
-        ctx2[77];
+        ctx2[78];
       taskimagestrip.$set(taskimagestrip_changes);
     },
     i(local) {
@@ -46157,22 +46246,22 @@ function create_each_block_13(ctx) {
   let span0;
   let t0_value = (
     /*step*/
-    ctx[432].done ? "\u2713" : "\u25CB"
+    ctx[440].done ? "\u2713" : "\u25CB"
   );
   let t0;
   let t1;
   let span1;
   let t2_value = (cleanDisplayTitle(
     /*step*/
-    ctx[432].text
+    ctx[440].text
   ) || /*step*/
-  ctx[432].text || "").trim() + "";
+  ctx[440].text || "").trim() + "";
   let t2;
   let t3;
   let t4;
   let if_block = (
     /*centerAlignTasks*/
-    ctx[80] && create_if_block_224(ctx)
+    ctx[81] && create_if_block_224(ctx)
   );
   return {
     c() {
@@ -46194,7 +46283,7 @@ function create_each_block_13(ctx) {
         div,
         "done",
         /*step*/
-        ctx[432].done
+        ctx[440].done
       );
     },
     m(target, anchor) {
@@ -46211,19 +46300,19 @@ function create_each_block_13(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*popoverTask*/
-      8388608 && t0_value !== (t0_value = /*step*/
-      ctx2[432].done ? "\u2713" : "\u25CB"))
+      16777216 && t0_value !== (t0_value = /*step*/
+      ctx2[440].done ? "\u2713" : "\u25CB"))
         set_data(t0, t0_value);
       if (dirty[1] & /*popoverTask*/
-      8388608 && t2_value !== (t2_value = (cleanDisplayTitle(
+      16777216 && t2_value !== (t2_value = (cleanDisplayTitle(
         /*step*/
-        ctx2[432].text
+        ctx2[440].text
       ) || /*step*/
-      ctx2[432].text || "").trim() + ""))
+      ctx2[440].text || "").trim() + ""))
         set_data(t2, t2_value);
       if (
         /*centerAlignTasks*/
-        ctx2[80]
+        ctx2[81]
       ) {
         if (if_block) {
         } else {
@@ -46236,12 +46325,12 @@ function create_each_block_13(ctx) {
         if_block = null;
       }
       if (dirty[1] & /*popoverTask*/
-      8388608) {
+      16777216) {
         toggle_class(
           div,
           "done",
           /*step*/
-          ctx2[432].done
+          ctx2[440].done
         );
       }
     },
@@ -46259,7 +46348,7 @@ function create_each_block7(ctx) {
   let span0;
   let t0_value = (
     /*k*/
-    ctx[428] + ""
+    ctx[436] + ""
   );
   let t0;
   let t1;
@@ -46267,7 +46356,7 @@ function create_each_block7(ctx) {
   let span1;
   let t3_value = (
     /*v*/
-    ctx[429] + ""
+    ctx[437] + ""
   );
   let t3;
   let t4;
@@ -46297,12 +46386,12 @@ function create_each_block7(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*popoverTask*/
-      8388608 && t0_value !== (t0_value = /*k*/
-      ctx2[428] + ""))
+      16777216 && t0_value !== (t0_value = /*k*/
+      ctx2[436] + ""))
         set_data(t0, t0_value);
       if (dirty[1] & /*popoverTask*/
-      8388608 && t3_value !== (t3_value = /*v*/
-      ctx2[429] + ""))
+      16777216 && t3_value !== (t3_value = /*v*/
+      ctx2[437] + ""))
         set_data(t3, t3_value);
     },
     d(detaching) {
@@ -46319,7 +46408,7 @@ function create_else_block_53(ctx) {
     c() {
       img = element("img");
       if (!src_url_equal(img.src, img_src_value = /*resolved*/
-      ctx[427].srcUrl))
+      ctx[435].srcUrl))
         attr(img, "src", img_src_value);
       attr(img, "alt", "Visual memory");
       attr(img, "class", "meta-popover-img");
@@ -46329,8 +46418,8 @@ function create_else_block_53(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*popoverTask, popoverSvgIndex*/
-      41943040 && !src_url_equal(img.src, img_src_value = /*resolved*/
-      ctx2[427].srcUrl)) {
+      83886080 && !src_url_equal(img.src, img_src_value = /*resolved*/
+      ctx2[435].srcUrl)) {
         attr(img, "src", img_src_value);
       }
     },
@@ -46345,7 +46434,7 @@ function create_if_block_193(ctx) {
   let html_tag;
   let raw_value = (
     /*resolved*/
-    ctx[427].content + ""
+    ctx[435].content + ""
   );
   let html_anchor;
   return {
@@ -46360,8 +46449,8 @@ function create_if_block_193(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[1] & /*popoverTask, popoverSvgIndex*/
-      41943040 && raw_value !== (raw_value = /*resolved*/
-      ctx2[427].content + ""))
+      83886080 && raw_value !== (raw_value = /*resolved*/
+      ctx2[435].content + ""))
         html_tag.p(raw_value);
     },
     d(detaching) {
@@ -46386,7 +46475,7 @@ function create_if_block_94(ctx) {
   let span0;
   let t2_value = (
     /*lightboxData*/
-    (ctx[63].title || "Visual Memory Aid") + ""
+    (ctx[64].title || "Visual Memory Aid") + ""
   );
   let t2;
   let t3;
@@ -46399,7 +46488,7 @@ function create_if_block_94(ctx) {
   let t6;
   let show_if = (
     /*isSvgQuickEditorInstalled*/
-    ctx[94]()
+    ctx[97]()
   );
   let t7;
   let t8;
@@ -46411,12 +46500,12 @@ function create_if_block_94(ctx) {
   let dispose;
   let if_block0 = (
     /*showSaveToast*/
-    ctx[71] && create_if_block_154(ctx)
+    ctx[72] && create_if_block_154(ctx)
   );
   function select_block_type_18(ctx2, dirty) {
     if (
       /*isSvgQuickEditorInstalled*/
-      ctx2[94]()
+      ctx2[97]()
     )
       return create_if_block_135;
     return create_else_block_44;
@@ -46426,12 +46515,12 @@ function create_if_block_94(ctx) {
   let if_block2 = show_if && create_if_block_125(ctx);
   let if_block3 = (
     /*lightboxData*/
-    ctx[63].cleanPath && create_if_block_115(ctx)
+    ctx[64].cleanPath && create_if_block_115(ctx)
   );
   function select_block_type_20(ctx2, dirty) {
     if (
       /*lightboxData*/
-      ctx2[63].isInline
+      ctx2[64].isInline
     )
       return create_if_block_104;
     return create_else_block_25;
@@ -46507,7 +46596,7 @@ function create_if_block_94(ctx) {
         button,
         "is-active",
         /*isAutoAlignActive*/
-        ctx[70]
+        ctx[71]
       );
       attr(span1, "class", "svg-lightbox-close");
       attr(span1, "role", "button");
@@ -46560,24 +46649,24 @@ function create_if_block_94(ctx) {
         dispose = [
           listen(button, "click", stop_propagation(
             /*toggleAutoAlign*/
-            ctx[91]
+            ctx[94]
           )),
           listen(
             span1,
             "click",
             /*requestCloseSvgLightbox*/
-            ctx[98]
+            ctx[101]
           ),
           action_destroyer(portal_action = portal.call(null, div6)),
           listen(
             div6,
             "click",
             /*handleLightboxClick*/
-            ctx[107]
+            ctx[110]
           ),
           listen(div6, "contextmenu", prevent_default(
             /*requestCloseSvgLightbox*/
-            ctx[98]
+            ctx[101]
           ))
         ];
         mounted = true;
@@ -46586,7 +46675,7 @@ function create_if_block_94(ctx) {
     p(ctx2, dirty) {
       if (
         /*showSaveToast*/
-        ctx2[71]
+        ctx2[72]
       ) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
@@ -46600,24 +46689,24 @@ function create_if_block_94(ctx) {
         if_block0 = null;
       }
       if (dirty[2] & /*lightboxData*/
-      2 && t2_value !== (t2_value = /*lightboxData*/
-      (ctx2[63].title || "Visual Memory Aid") + ""))
+      4 && t2_value !== (t2_value = /*lightboxData*/
+      (ctx2[64].title || "Visual Memory Aid") + ""))
         set_data(t2, t2_value);
       if_block1.p(ctx2, dirty);
       if (dirty[2] & /*isAutoAlignActive*/
-      256) {
+      512) {
         toggle_class(
           button,
           "is-active",
           /*isAutoAlignActive*/
-          ctx2[70]
+          ctx2[71]
         );
       }
       if (show_if)
         if_block2.p(ctx2, dirty);
       if (
         /*lightboxData*/
-        ctx2[63].cleanPath
+        ctx2[64].cleanPath
       ) {
         if (if_block3) {
           if_block3.p(ctx2, dirty);
@@ -46674,7 +46763,7 @@ function create_if_block_154(ctx) {
       span = element("span");
       t1 = text(
         /*saveToastText*/
-        ctx[72]
+        ctx[73]
       );
       attr(path, "d", "M20 6L9 17l-5-5");
       attr(svg, "class", "svg-lightbox-toast-icon");
@@ -46696,11 +46785,11 @@ function create_if_block_154(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[2] & /*saveToastText*/
-      1024)
+      2048)
         set_data(
           t1,
           /*saveToastText*/
-          ctx2[72]
+          ctx2[73]
         );
     },
     d(detaching) {
@@ -46761,7 +46850,7 @@ function create_else_block_44(ctx) {
           button,
           "click",
           /*click_handler_33*/
-          ctx[323]
+          ctx[327]
         );
         mounted = true;
       }
@@ -47074,11 +47163,11 @@ function create_if_block_115(ctx) {
         dispose = [
           listen(button0, "click", stop_propagation(
             /*click_handler_34*/
-            ctx[324]
+            ctx[328]
           )),
           listen(button1, "click", stop_propagation(
             /*promptDeleteSvgLightbox*/
-            ctx[102]
+            ctx[105]
           ))
         ];
         mounted = true;
@@ -47103,7 +47192,7 @@ function create_else_block_25(ctx) {
     c() {
       img = element("img");
       if (!src_url_equal(img.src, img_src_value = /*lightboxData*/
-      ctx[63].srcUrl))
+      ctx[64].srcUrl))
         attr(img, "src", img_src_value);
       attr(img, "alt", "Visual memory");
       attr(img, "class", "svg-lightbox-img");
@@ -47113,8 +47202,8 @@ function create_else_block_25(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[2] & /*lightboxData*/
-      2 && !src_url_equal(img.src, img_src_value = /*lightboxData*/
-      ctx2[63].srcUrl)) {
+      4 && !src_url_equal(img.src, img_src_value = /*lightboxData*/
+      ctx2[64].srcUrl)) {
         attr(img, "src", img_src_value);
       }
     },
@@ -47129,7 +47218,7 @@ function create_if_block_104(ctx) {
   let div;
   let raw_value = (
     /*lightboxData*/
-    ctx[63].content + ""
+    ctx[64].content + ""
   );
   let div_data_a__svg_path_value;
   let mounted;
@@ -47139,7 +47228,7 @@ function create_if_block_104(ctx) {
       div = element("div");
       attr(div, "class", "svg-lightbox-content");
       attr(div, "data-a1-svg-path", div_data_a__svg_path_value = /*lightboxData*/
-      ctx[63].cleanPath || void 0);
+      ctx[64].cleanPath || void 0);
     },
     m(target, anchor) {
       insert(target, div, anchor);
@@ -47147,20 +47236,20 @@ function create_if_block_104(ctx) {
       if (!mounted) {
         dispose = listen(div, "dblclick", stop_propagation(
           /*handleLightboxDblClick*/
-          ctx[106]
+          ctx[109]
         ));
         mounted = true;
       }
     },
     p(ctx2, dirty) {
       if (dirty[2] & /*lightboxData*/
-      2 && raw_value !== (raw_value = /*lightboxData*/
-      ctx2[63].content + ""))
+      4 && raw_value !== (raw_value = /*lightboxData*/
+      ctx2[64].content + ""))
         div.innerHTML = raw_value;
       ;
       if (dirty[2] & /*lightboxData*/
-      2 && div_data_a__svg_path_value !== (div_data_a__svg_path_value = /*lightboxData*/
-      ctx2[63].cleanPath || void 0)) {
+      4 && div_data_a__svg_path_value !== (div_data_a__svg_path_value = /*lightboxData*/
+      ctx2[64].cleanPath || void 0)) {
         attr(div, "data-a1-svg-path", div_data_a__svg_path_value);
       }
     },
@@ -47243,24 +47332,24 @@ function create_if_block_87(ctx) {
             button0,
             "click",
             /*saveAndCloseSvgLightbox*/
-            ctx[99]
+            ctx[102]
           ),
           listen(
             button1,
             "click",
             /*discardAndCloseSvgLightbox*/
-            ctx[100]
+            ctx[103]
           ),
           listen(
             button2,
             "click",
             /*cancelSvgSavePrompt*/
-            ctx[101]
+            ctx[104]
           ),
           action_destroyer(portal_action = portal.call(null, div4)),
           listen(div4, "click", self(
             /*cancelSvgSavePrompt*/
-            ctx[101]
+            ctx[104]
           ))
         ];
         mounted = true;
@@ -47296,12 +47385,12 @@ function create_if_block_413(ctx) {
   let dispose;
   let if_block0 = (
     /*lightboxData*/
-    ((_a = ctx[63]) == null ? void 0 : _a.cleanPath) && create_if_block_710(ctx)
+    ((_a = ctx[64]) == null ? void 0 : _a.cleanPath) && create_if_block_710(ctx)
   );
   function select_block_type_21(ctx2, dirty) {
     if (
       /*svgLinkedTaskCount*/
-      ctx2[66] > 0
+      ctx2[67] > 0
     )
       return create_if_block_513;
     return create_else_block_111;
@@ -47368,18 +47457,18 @@ function create_if_block_413(ctx) {
             button0,
             "click",
             /*confirmDeleteSvgFromLightbox*/
-            ctx[103]
+            ctx[106]
           ),
           listen(
             button1,
             "click",
             /*click_handler_35*/
-            ctx[325]
+            ctx[329]
           ),
           action_destroyer(portal_action = portal.call(null, div5)),
           listen(div5, "click", self(
             /*click_handler_36*/
-            ctx[326]
+            ctx[330]
           ))
         ];
         mounted = true;
@@ -47389,7 +47478,7 @@ function create_if_block_413(ctx) {
       var _a2;
       if (
         /*lightboxData*/
-        (_a2 = ctx2[63]) == null ? void 0 : _a2.cleanPath
+        (_a2 = ctx2[64]) == null ? void 0 : _a2.cleanPath
       ) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
@@ -47430,7 +47519,7 @@ function create_if_block_710(ctx) {
   let code;
   let t_1_value = (
     /*lightboxData*/
-    ctx[63].cleanPath + ""
+    ctx[64].cleanPath + ""
   );
   let t_1;
   return {
@@ -47449,8 +47538,8 @@ function create_if_block_710(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[2] & /*lightboxData*/
-      2 && t_1_value !== (t_1_value = /*lightboxData*/
-      ctx2[63].cleanPath + ""))
+      4 && t_1_value !== (t_1_value = /*lightboxData*/
+      ctx2[64].cleanPath + ""))
         set_data(t_1, t_1_value);
     },
     d(detaching) {
@@ -47485,20 +47574,20 @@ function create_if_block_513(ctx) {
   let t0;
   let t1_value = (
     /*svgLinkedTaskCount*/
-    ctx[66] === 1 ? "1 task" : `${/*svgLinkedTaskCount*/
-    ctx[66]} tasks`
+    ctx[67] === 1 ? "1 task" : `${/*svgLinkedTaskCount*/
+    ctx[67]} tasks`
   );
   let t1;
   let t2;
   let t3_value = (
     /*svgLinkedTaskCount*/
-    ctx[66] > 1 ? "s" : ""
+    ctx[67] > 1 ? "s" : ""
   );
   let t3;
   let t4;
   let if_block = (
     /*svgLinkedTaskTitles*/
-    ctx[67][0] && create_if_block_613(ctx)
+    ctx[68][0] && create_if_block_613(ctx)
   );
   return {
     c() {
@@ -47524,13 +47613,13 @@ function create_if_block_513(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[2] & /*svgLinkedTaskCount*/
-      16 && t1_value !== (t1_value = /*svgLinkedTaskCount*/
-      ctx2[66] === 1 ? "1 task" : `${/*svgLinkedTaskCount*/
-      ctx2[66]} tasks`))
+      32 && t1_value !== (t1_value = /*svgLinkedTaskCount*/
+      ctx2[67] === 1 ? "1 task" : `${/*svgLinkedTaskCount*/
+      ctx2[67]} tasks`))
         set_data(t1, t1_value);
       if (
         /*svgLinkedTaskTitles*/
-        ctx2[67][0]
+        ctx2[68][0]
       ) {
         if (if_block) {
           if_block.p(ctx2, dirty);
@@ -47544,8 +47633,8 @@ function create_if_block_513(ctx) {
         if_block = null;
       }
       if (dirty[2] & /*svgLinkedTaskCount*/
-      16 && t3_value !== (t3_value = /*svgLinkedTaskCount*/
-      ctx2[66] > 1 ? "s" : ""))
+      32 && t3_value !== (t3_value = /*svgLinkedTaskCount*/
+      ctx2[67] > 1 ? "s" : ""))
         set_data(t3, t3_value);
     },
     d(detaching) {
@@ -47561,12 +47650,12 @@ function create_if_block_613(ctx) {
   let t0;
   let t1_value = (
     /*svgLinkedTaskTitles*/
-    ctx[67][0].slice(0, 36) + ""
+    ctx[68][0].slice(0, 36) + ""
   );
   let t1;
   let t2_value = (
     /*svgLinkedTaskTitles*/
-    ctx[67][0].length > 36 ? "..." : ""
+    ctx[68][0].length > 36 ? "..." : ""
   );
   let t2;
   let t3;
@@ -47585,12 +47674,12 @@ function create_if_block_613(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[2] & /*svgLinkedTaskTitles*/
-      32 && t1_value !== (t1_value = /*svgLinkedTaskTitles*/
-      ctx2[67][0].slice(0, 36) + ""))
+      64 && t1_value !== (t1_value = /*svgLinkedTaskTitles*/
+      ctx2[68][0].slice(0, 36) + ""))
         set_data(t1, t1_value);
       if (dirty[2] & /*svgLinkedTaskTitles*/
-      32 && t2_value !== (t2_value = /*svgLinkedTaskTitles*/
-      ctx2[67][0].length > 36 ? "..." : ""))
+      64 && t2_value !== (t2_value = /*svgLinkedTaskTitles*/
+      ctx2[68][0].length > 36 ? "..." : ""))
         set_data(t2, t2_value);
     },
     d(detaching) {
@@ -47633,14 +47722,14 @@ function create_if_block_116(ctx) {
   let span5;
   let t12_value = (
     /*nameCopiedHint*/
-    ctx[69] ? "\u2705" : "\u{1F4CB}"
+    ctx[70] ? "\u2705" : "\u{1F4CB}"
   );
   let t12;
   let t13;
   let span6;
   let t14_value = (
     /*nameCopiedHint*/
-    ctx[69] ? isChinese() ? "\u5DF2\u590D\u5236\uFF01" : "Copied!" : isChinese() ? "\u590D\u5236\u63D2\u4EF6\u540D\u79F0" : "Copy Name"
+    ctx[70] ? isChinese() ? "\u5DF2\u590D\u5236\uFF01" : "Copied!" : isChinese() ? "\u590D\u5236\u63D2\u4EF6\u540D\u79F0" : "Copy Name"
   );
   let t14;
   let t15;
@@ -47659,7 +47748,7 @@ function create_if_block_116(ctx) {
   let if_block0 = current_block_type(ctx);
   let if_block1 = (
     /*nameCopiedHint*/
-    ctx[69] && create_if_block_214(ctx)
+    ctx[70] && create_if_block_214(ctx)
   );
   return {
     c() {
@@ -47820,30 +47909,30 @@ function create_if_block_116(ctx) {
             button0,
             "click",
             /*openObsidianPluginSettings*/
-            ctx[95]
+            ctx[98]
           ),
           listen(
             button1,
             "click",
             /*openPluginGithub*/
-            ctx[96]
+            ctx[99]
           ),
           listen(
             button2,
             "click",
             /*copyPluginName*/
-            ctx[97]
+            ctx[100]
           ),
           listen(
             button3,
             "click",
             /*click_handler_37*/
-            ctx[327]
+            ctx[331]
           ),
           action_destroyer(portal_action = portal.call(null, div6)),
           listen(div6, "click", self(
             /*click_handler_38*/
-            ctx[328]
+            ctx[332]
           ))
         ];
         mounted = true;
@@ -47851,16 +47940,16 @@ function create_if_block_116(ctx) {
     },
     p(ctx2, dirty) {
       if (dirty[2] & /*nameCopiedHint*/
-      128 && t12_value !== (t12_value = /*nameCopiedHint*/
-      ctx2[69] ? "\u2705" : "\u{1F4CB}"))
+      256 && t12_value !== (t12_value = /*nameCopiedHint*/
+      ctx2[70] ? "\u2705" : "\u{1F4CB}"))
         set_data(t12, t12_value);
       if (dirty[2] & /*nameCopiedHint*/
-      128 && t14_value !== (t14_value = /*nameCopiedHint*/
-      ctx2[69] ? isChinese() ? "\u5DF2\u590D\u5236\uFF01" : "Copied!" : isChinese() ? "\u590D\u5236\u63D2\u4EF6\u540D\u79F0" : "Copy Name"))
+      256 && t14_value !== (t14_value = /*nameCopiedHint*/
+      ctx2[70] ? isChinese() ? "\u5DF2\u590D\u5236\uFF01" : "Copied!" : isChinese() ? "\u590D\u5236\u63D2\u4EF6\u540D\u79F0" : "Copy Name"))
         set_data(t14, t14_value);
       if (
         /*nameCopiedHint*/
-        ctx2[69]
+        ctx2[70]
       ) {
         if (if_block1) {
         } else {
@@ -48142,20 +48231,20 @@ function create_if_block9(ctx) {
             span1,
             "click",
             /*click_handler_39*/
-            ctx[329]
+            ctx[333]
           ),
           listen(
             button,
             "click",
             /*click_handler_40*/
-            ctx[330]
+            ctx[334]
           ),
           action_destroyer(portal_action = portal.call(null, div80)),
           listen(
             div80,
             "click",
             /*click_handler_41*/
-            ctx[331]
+            ctx[335]
           )
         ];
         mounted = true;
@@ -48198,31 +48287,31 @@ function create_fragment10(ctx) {
   if_block0 = if_blocks[current_block_type_index] = if_block_creators[current_block_type_index](ctx);
   let if_block1 = (
     /*popoverVisible*/
-    ctx[61] && /*popoverTask*/
-    (ctx[54] || /*popoverType*/
-    ctx[55] === "guide" || /*popoverType*/
-    ctx[55] === "list-desc" && /*currentListDescription*/
-    ctx[75]) && create_if_block_164(ctx)
+    ctx[62] && /*popoverTask*/
+    (ctx[55] || /*popoverType*/
+    ctx[56] === "guide" || /*popoverType*/
+    ctx[56] === "list-desc" && /*currentListDescription*/
+    ctx[76]) && create_if_block_164(ctx)
   );
   let if_block2 = (
     /*lightboxData*/
-    ctx[63] && create_if_block_94(ctx)
+    ctx[64] && create_if_block_94(ctx)
   );
   let if_block3 = (
     /*showSvgSaveConfirmModal*/
-    ctx[64] && create_if_block_87(ctx)
+    ctx[65] && create_if_block_87(ctx)
   );
   let if_block4 = (
     /*showSvgDeleteConfirmModal*/
-    ctx[65] && create_if_block_413(ctx)
+    ctx[66] && create_if_block_413(ctx)
   );
   let if_block5 = (
     /*showPluginDownloadModal*/
-    ctx[68] && create_if_block_116(ctx)
+    ctx[69] && create_if_block_116(ctx)
   );
   let if_block6 = (
     /*showHintsModal*/
-    ctx[62] && create_if_block9(ctx)
+    ctx[63] && create_if_block9(ctx)
   );
   return {
     c() {
@@ -48276,7 +48365,7 @@ function create_fragment10(ctx) {
         div,
         "fold-mode-active",
         /*isFoldModeActiveForList*/
-        ctx[74]
+        ctx[75]
       );
       toggle_class(
         div,
@@ -48295,19 +48384,19 @@ function create_fragment10(ctx) {
         div,
         "reading-layout",
         /*isReadingLayout*/
-        ctx[79]
+        ctx[80]
       );
       toggle_class(
         div,
         "center-tasks",
         /*centerAlignTasks*/
-        ctx[80]
+        ctx[81]
       );
       toggle_class(
         div,
         "ft-no-smart-blocks",
         /*centerAlignTasks*/
-        ctx[80] && !/*activeLayoutConfig*/
+        ctx[81] && !/*activeLayoutConfig*/
         ctx[9].smartCenterBlocks
       );
       toggle_class(
@@ -48362,7 +48451,7 @@ function create_fragment10(ctx) {
       append(div, t5);
       if (if_block6)
         if_block6.m(div, null);
-      ctx[332](div);
+      ctx[336](div);
       current = true;
       if (!mounted) {
         dispose = [
@@ -48370,26 +48459,26 @@ function create_fragment10(ctx) {
             window_13,
             "contextmenu",
             /*contextmenu_handler*/
-            ctx[202]
+            ctx[206]
           ),
           listen(
             window_13,
             "pointerdown",
             /*pointerdown_handler_6*/
-            ctx[203]
+            ctx[207]
           ),
           listen(
             window_13,
             "wheel",
             /*handleLightboxWheel*/
-            ctx[105],
+            ctx[108],
             true
           ),
           listen(
             window_13,
             "keydown",
             /*keydown_handler*/
-            ctx[204],
+            ctx[208],
             true
           ),
           listen(div, "pointerdown", handleMainPointerDown, true),
@@ -48397,7 +48486,7 @@ function create_fragment10(ctx) {
             div,
             "pointerup",
             /*handleMainPointerUp*/
-            ctx[163],
+            ctx[166],
             true
           ),
           listen(div, "auxclick", handleMainAuxClick),
@@ -48429,17 +48518,17 @@ function create_fragment10(ctx) {
       }
       if (
         /*popoverVisible*/
-        ctx2[61] && /*popoverTask*/
-        (ctx2[54] || /*popoverType*/
-        ctx2[55] === "guide" || /*popoverType*/
-        ctx2[55] === "list-desc" && /*currentListDescription*/
-        ctx2[75])
+        ctx2[62] && /*popoverTask*/
+        (ctx2[55] || /*popoverType*/
+        ctx2[56] === "guide" || /*popoverType*/
+        ctx2[56] === "list-desc" && /*currentListDescription*/
+        ctx2[76])
       ) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
-          if (dirty[1] & /*popoverVisible, popoverTask, popoverType*/
-          1098907648 | dirty[2] & /*currentListDescription*/
-          8192) {
+          if (dirty[1] & /*popoverTask, popoverType*/
+          50331648 | dirty[2] & /*popoverVisible, currentListDescription*/
+          16385) {
             transition_in(if_block1, 1);
           }
         } else {
@@ -48457,7 +48546,7 @@ function create_fragment10(ctx) {
       }
       if (
         /*lightboxData*/
-        ctx2[63]
+        ctx2[64]
       ) {
         if (if_block2) {
           if_block2.p(ctx2, dirty);
@@ -48472,7 +48561,7 @@ function create_fragment10(ctx) {
       }
       if (
         /*showSvgSaveConfirmModal*/
-        ctx2[64]
+        ctx2[65]
       ) {
         if (if_block3) {
           if_block3.p(ctx2, dirty);
@@ -48487,7 +48576,7 @@ function create_fragment10(ctx) {
       }
       if (
         /*showSvgDeleteConfirmModal*/
-        ctx2[65]
+        ctx2[66]
       ) {
         if (if_block4) {
           if_block4.p(ctx2, dirty);
@@ -48502,7 +48591,7 @@ function create_fragment10(ctx) {
       }
       if (
         /*showPluginDownloadModal*/
-        ctx2[68]
+        ctx2[69]
       ) {
         if (if_block5) {
           if_block5.p(ctx2, dirty);
@@ -48517,7 +48606,7 @@ function create_fragment10(ctx) {
       }
       if (
         /*showHintsModal*/
-        ctx2[62]
+        ctx2[63]
       ) {
         if (if_block6) {
           if_block6.p(ctx2, dirty);
@@ -48567,12 +48656,12 @@ function create_fragment10(ctx) {
         );
       }
       if (!current || dirty[2] & /*isFoldModeActiveForList*/
-      4096) {
+      8192) {
         toggle_class(
           div,
           "fold-mode-active",
           /*isFoldModeActiveForList*/
-          ctx2[74]
+          ctx2[75]
         );
       }
       if (!current || dirty[0] & /*activeLayoutConfig*/
@@ -48595,31 +48684,31 @@ function create_fragment10(ctx) {
         );
       }
       if (!current || dirty[2] & /*isReadingLayout*/
-      131072) {
+      262144) {
         toggle_class(
           div,
           "reading-layout",
           /*isReadingLayout*/
-          ctx2[79]
+          ctx2[80]
         );
       }
       if (!current || dirty[2] & /*centerAlignTasks*/
-      262144) {
+      524288) {
         toggle_class(
           div,
           "center-tasks",
           /*centerAlignTasks*/
-          ctx2[80]
+          ctx2[81]
         );
       }
       if (!current || dirty[0] & /*activeLayoutConfig*/
       512 | dirty[2] & /*centerAlignTasks*/
-      262144) {
+      524288) {
         toggle_class(
           div,
           "ft-no-smart-blocks",
           /*centerAlignTasks*/
-          ctx2[80] && !/*activeLayoutConfig*/
+          ctx2[81] && !/*activeLayoutConfig*/
           ctx2[9].smartCenterBlocks
         );
       }
@@ -48698,7 +48787,7 @@ function create_fragment10(ctx) {
         if_block5.d();
       if (if_block6)
         if_block6.d();
-      ctx[332](null);
+      ctx[336](null);
       mounted = false;
       run_all(dispose);
     }
@@ -48762,9 +48851,14 @@ function handleMainAuxClick(e) {
     return;
   }
 }
+var dndzone_function = (draggedEl2) => {
+  if (draggedEl2) {
+    draggedEl2.style.zIndex = "99999";
+  }
+};
 var func_9 = (s) => s.done;
 function instance10($$self, $$props, $$invalidate) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S;
   let actualApp;
   let currentListFoldState;
   let isFoldModeActiveForList;
@@ -48822,9 +48916,10 @@ function instance10($$self, $$props, $$invalidate) {
   let disableStars = hiddenStarMode;
   let hideLeftSidebar = (_I = (_H = plugin == null ? void 0 : plugin.settings) == null ? void 0 : _H.hideLeftSidebar) != null ? _I : false;
   let hideDetailBadge = (_K = (_J = plugin == null ? void 0 : plugin.settings) == null ? void 0 : _J.hideDetailBadge) != null ? _K : false;
-  let minimalPlaceholders = (_M = (_L = plugin == null ? void 0 : plugin.settings) == null ? void 0 : _L.minimalPlaceholders) != null ? _M : false;
+  let enableCtrlHoverQuickPeek = (_M = (_L = plugin == null ? void 0 : plugin.settings) == null ? void 0 : _L.enableCtrlHoverQuickPeek) != null ? _M : false;
+  let minimalPlaceholders = (_O = (_N = plugin == null ? void 0 : plugin.settings) == null ? void 0 : _N.minimalPlaceholders) != null ? _O : false;
   let hasFloatingModalHotkey = true;
-  let enableFocusedLists = (_O = (_N = plugin == null ? void 0 : plugin.settings) == null ? void 0 : _N.enableFocusedLists) != null ? _O : false;
+  let enableFocusedLists = (_Q = (_P = plugin == null ? void 0 : plugin.settings) == null ? void 0 : _P.enableFocusedLists) != null ? _Q : false;
   let focusedPills = [];
   let dragOverFocusedPath = "";
   let lastFocusedDropTime = 0;
@@ -48838,8 +48933,11 @@ function instance10($$self, $$props, $$invalidate) {
   let focusedGroupDropdownEl = null;
   let focusedGroupHighlightIdx = -1;
   let focusedGroupTaskCounts = {};
+  let isDraggingFocusedGroupChild = false;
+  let lastFocusedGroupChildDragTime = 0;
+  let preDragFocusedGroupItems = [];
   function isShadowPill(item) {
-    return Boolean(item[SHADOW_ITEM_MARKER_PROPERTY_NAME]);
+    return Boolean(item == null ? void 0 : item[SHADOW_ITEM_MARKER_PROPERTY_NAME]);
   }
   async function updateFocusedCategories() {
     var _a2, _b2, _c2;
@@ -48944,7 +49042,7 @@ function instance10($$self, $$props, $$invalidate) {
       const newFocusedLists = [...reorderedKeys, ...missingKeys];
       const hasChanged = originalKeys.length !== newFocusedLists.length || originalKeys.some((k, i) => k !== newFocusedLists[i]);
       if (hasChanged) {
-        $$invalidate(164, plugin.settings.focusedLists = newFocusedLists, plugin);
+        $$invalidate(167, plugin.settings.focusedLists = newFocusedLists, plugin);
         await plugin.saveSettings();
       }
     }
@@ -49008,10 +49106,105 @@ function instance10($$self, $$props, $$invalidate) {
     $$invalidate(34, focusedGroupHighlightIdx = -1);
   }
   function handleSelectGroupChild(cat) {
+    if (isDraggingFocusedGroupChild)
+      return;
+    if (Date.now() - lastFocusedGroupChildDragTime < 300)
+      return;
     closeFocusedGroupDropdown();
     if (!cat || (currentCategory == null ? void 0 : currentCategory.filepath) === cat.filepath)
       return;
     EventBus.emit("category:selected" /* CATEGORY_SELECTED */, { category: cat });
+  }
+  function updateOpenFocusedGroupItems(groupId, nextItems) {
+    $$invalidate(7, focusedPills = focusedPills.map((pill) => {
+      if (pill.kind === "group" && pill.group.id === groupId) {
+        return {
+          ...pill,
+          group: { ...pill.group, items: nextItems }
+        };
+      }
+      return pill;
+    }));
+  }
+  function handleFocusedGroupChildConsider(e) {
+    if (!openFocusedGroupId || !openFocusedGroup)
+      return;
+    if (!isDraggingFocusedGroupChild) {
+      $$invalidate(36, isDraggingFocusedGroupChild = true);
+      preDragFocusedGroupItems = [...openFocusedGroup.items];
+    }
+    $$invalidate(34, focusedGroupHighlightIdx = -1);
+    updateOpenFocusedGroupItems(openFocusedGroupId, e.detail.items);
+  }
+  async function handleFocusedGroupChildFinalize(e) {
+    var _a2;
+    const targetGroupId = openFocusedGroupId;
+    $$invalidate(36, isDraggingFocusedGroupChild = false);
+    lastFocusedGroupChildDragTime = Date.now();
+    $$invalidate(34, focusedGroupHighlightIdx = -1);
+    if (!targetGroupId) {
+      preDragFocusedGroupItems = [];
+      return;
+    }
+    if (((_a2 = e.detail.info) == null ? void 0 : _a2.trigger) === TRIGGERS.DROPPED_OUTSIDE_OF_ANY) {
+      if (preDragFocusedGroupItems.length > 0) {
+        updateOpenFocusedGroupItems(targetGroupId, [...preDragFocusedGroupItems]);
+      }
+      preDragFocusedGroupItems = [];
+      return;
+    }
+    const cleanItems = (e.detail.items || []).filter((item) => !isShadowPill(item));
+    const originalItems = preDragFocusedGroupItems;
+    preDragFocusedGroupItems = [];
+    updateOpenFocusedGroupItems(targetGroupId, cleanItems);
+    const hasChanged = originalItems.length !== cleanItems.length || originalItems.some((c, i) => {
+      var _a3;
+      return c.filepath !== ((_a3 = cleanItems[i]) == null ? void 0 : _a3.filepath);
+    });
+    if (!hasChanged)
+      return;
+    try {
+      const sidebarItems = await dataService.getSidebarItems();
+      const targetGroup = sidebarItems.find((item) => item.type === "group" && item.id === targetGroupId);
+      if (!targetGroup)
+        return;
+      const byFilepath = new Map(targetGroup.items.map((item) => [item.filepath, item]));
+      const reordered = [];
+      for (const item of cleanItems) {
+        const matched = byFilepath.get(item.filepath);
+        if (matched) {
+          reordered.push(matched);
+          byFilepath.delete(item.filepath);
+        }
+      }
+      for (const remaining of byFilepath.values()) {
+        reordered.push(remaining);
+      }
+      targetGroup.items = reordered;
+      await dataService.saveSidebarState(sidebarItems);
+      EventBus.emit("category:list-changed" /* CATEGORY_LIST_CHANGED */, { sidebarItems });
+    } catch (err) {
+      console.error("[TaskMainView] Error reordering group dropdown items:", err);
+    }
+  }
+  function selectFocusedPillByIndex(index) {
+    if (!enableFocusedLists || focusedPills.length === 0)
+      return false;
+    if (index < 0 || index >= focusedPills.length)
+      return false;
+    if (ImagePreviewModal.isImagePreviewActive() || document.querySelector(".modal-container") || lightboxData || showHintsModal) {
+      return false;
+    }
+    const targetPill = focusedPills[index];
+    if (!targetPill)
+      return false;
+    if (targetPill.kind === "group") {
+      const pillEl = mainContainerEl == null ? void 0 : mainContainerEl.querySelector(`.focused-list-pill[data-group-id="${CSS.escape(targetPill.group.id)}"]`);
+      toggleFocusedGroupDropdown(targetPill.group, pillEl);
+    } else {
+      handleSelectFocusedCategory(targetPill.category);
+    }
+    return true;
   }
   function handleFocusedGroupOutsidePointerDown(e) {
     const target = e.target;
@@ -49067,7 +49260,7 @@ function instance10($$self, $$props, $$invalidate) {
     var _a2, _b2;
     $$invalidate(6, hideLeftSidebar = (_b2 = (_a2 = plugin == null ? void 0 : plugin.settings) == null ? void 0 : _a2.hideLeftSidebar) != null ? _b2 : false);
     if (plugin == null ? void 0 : plugin.app) {
-      $$invalidate(191, hasFloatingModalHotkey = isQuickListHotkeyAssigned(plugin.app));
+      $$invalidate(195, hasFloatingModalHotkey = isQuickListHotkeyAssigned(plugin.app));
     }
   }
   function handleOpenHotkeySettings() {
@@ -49080,7 +49273,7 @@ function instance10($$self, $$props, $$invalidate) {
   let taskSearchResults = [];
   let isSearchingTasks = false;
   let taskFocusedIndex = 0;
-  let hideCompleted = (_Q = (_P = plugin == null ? void 0 : plugin.settings) == null ? void 0 : _P.searchHideCompleted) != null ? _Q : false;
+  let hideCompleted = (_S = (_R = plugin == null ? void 0 : plugin.settings) == null ? void 0 : _R.searchHideCompleted) != null ? _S : false;
   let searchInputEl = null;
   let taskResultsContainerEl = null;
   let mainContainerEl = null;
@@ -49117,7 +49310,7 @@ function instance10($$self, $$props, $$invalidate) {
   let nameCopiedTimer = null;
   let isAutoAlignActive = true;
   function toggleAutoAlign() {
-    $$invalidate(70, isAutoAlignActive = !isAutoAlignActive);
+    $$invalidate(71, isAutoAlignActive = !isAutoAlignActive);
     const quickEditor = window.svgQuickEditor || window.a1SvgQuickEditor;
     if (quickEditor == null ? void 0 : quickEditor.setAutoAlign) {
       quickEditor.setAutoAlign(isAutoAlignActive);
@@ -49209,7 +49402,7 @@ function instance10($$self, $$props, $$invalidate) {
         }
         const processed = stampLightboxSvgMarkup(rawXml, file.path);
         if (lightboxData && lightboxData.content !== processed) {
-          $$invalidate(63, lightboxData = {
+          $$invalidate(64, lightboxData = {
             ...lightboxData,
             isInline: true,
             cleanPath: file.path,
@@ -49232,8 +49425,8 @@ function instance10($$self, $$props, $$invalidate) {
     e.stopPropagation();
     if (popoverTimeout)
       clearTimeout(popoverTimeout);
-    $$invalidate(61, popoverVisible = false);
-    $$invalidate(65, showSvgDeleteConfirmModal = false);
+    $$invalidate(62, popoverVisible = false);
+    $$invalidate(66, showSvgDeleteConfirmModal = false);
     svgResolveCache.delete(svgStr);
     const res = resolveSvgItem(svgStr);
     let content = res.content;
@@ -49242,13 +49435,13 @@ function instance10($$self, $$props, $$invalidate) {
     }
     const quickEditor = window.svgQuickEditor || window.a1SvgQuickEditor;
     if (quickEditor == null ? void 0 : quickEditor.getAutoAlign) {
-      $$invalidate(70, isAutoAlignActive = quickEditor.getAutoAlign());
+      $$invalidate(71, isAutoAlignActive = quickEditor.getAutoAlign());
     } else if ((quickEditor == null ? void 0 : quickEditor.autoAlign) !== void 0) {
-      $$invalidate(70, isAutoAlignActive = !!quickEditor.autoAlign);
+      $$invalidate(71, isAutoAlignActive = !!quickEditor.autoAlign);
     } else {
-      $$invalidate(70, isAutoAlignActive = true);
+      $$invalidate(71, isAutoAlignActive = true);
     }
-    $$invalidate(63, lightboxData = {
+    $$invalidate(64, lightboxData = {
       isInline: res.isInline,
       content,
       srcUrl: res.srcUrl,
@@ -49285,7 +49478,7 @@ function instance10($$self, $$props, $$invalidate) {
         readPromise.then((rawXml) => {
           const processed = stampLightboxSvgMarkup(rawXml, file.path);
           if (lightboxData && (lightboxData.cleanPath === res.cleanPath || lightboxData.cleanPath === file.path)) {
-            $$invalidate(63, lightboxData = {
+            $$invalidate(64, lightboxData = {
               ...lightboxData,
               isInline: true,
               cleanPath: file.path,
@@ -49324,12 +49517,12 @@ function instance10($$self, $$props, $$invalidate) {
     copyPluginName();
     const NoticeCtor = window.Notice || import_obsidian20.Notice;
     new NoticeCtor(isChinese() ? "\u5DF2\u6253\u5F00\u793E\u533A\u63D2\u4EF6\u8BBE\u7F6E\uFF0C\u5E76\u5DF2\u590D\u5236\u300CSVG Quick Editor\u300D\u5230\u526A\u8D34\u677F\uFF0C\u8BF7\u70B9\u51FB\u201C\u6D4F\u89C8\u201D\u76F4\u63A5\u7C98\u8D34\u641C\u7D22\uFF01" : "Opened Community Plugins settings and copied 'SVG Quick Editor' to clipboard. Click 'Browse' and paste to search!");
-    $$invalidate(68, showPluginDownloadModal = false);
+    $$invalidate(69, showPluginDownloadModal = false);
   }
   function openPluginGithub() {
     const url = "https://github.com/2607044640/svg-quick-editor";
     window.open(url, "_blank");
-    $$invalidate(68, showPluginDownloadModal = false);
+    $$invalidate(69, showPluginDownloadModal = false);
   }
   function copyPluginName() {
     const name = "SVG Quick Editor";
@@ -49343,25 +49536,25 @@ function instance10($$self, $$props, $$invalidate) {
       document.execCommand("copy");
       ta.remove();
     }
-    $$invalidate(69, nameCopiedHint = true);
+    $$invalidate(70, nameCopiedHint = true);
     if (nameCopiedTimer)
       clearTimeout(nameCopiedTimer);
     nameCopiedTimer = setTimeout(
       () => {
-        $$invalidate(69, nameCopiedHint = false);
+        $$invalidate(70, nameCopiedHint = false);
       },
       6e3
     );
   }
   function closeSvgLightbox() {
     var _a2;
-    $$invalidate(63, lightboxData = null);
-    $$invalidate(64, showSvgSaveConfirmModal = false);
-    $$invalidate(65, showSvgDeleteConfirmModal = false);
-    $$invalidate(66, svgLinkedTaskCount = 0);
-    $$invalidate(67, svgLinkedTaskTitles = []);
-    $$invalidate(68, showPluginDownloadModal = false);
-    $$invalidate(69, nameCopiedHint = false);
+    $$invalidate(64, lightboxData = null);
+    $$invalidate(65, showSvgSaveConfirmModal = false);
+    $$invalidate(66, showSvgDeleteConfirmModal = false);
+    $$invalidate(67, svgLinkedTaskCount = 0);
+    $$invalidate(68, svgLinkedTaskTitles = []);
+    $$invalidate(69, showPluginDownloadModal = false);
+    $$invalidate(70, nameCopiedHint = false);
     if (nameCopiedTimer)
       clearTimeout(nameCopiedTimer);
     const quickEditor = window.svgQuickEditor || window.a1SvgQuickEditor;
@@ -49371,13 +49564,13 @@ function instance10($$self, $$props, $$invalidate) {
   let saveToastText = "";
   let saveToastTimer = null;
   function triggerSaveToast(msg) {
-    $$invalidate(72, saveToastText = msg);
-    $$invalidate(71, showSaveToast = true);
+    $$invalidate(73, saveToastText = msg);
+    $$invalidate(72, showSaveToast = true);
     if (saveToastTimer)
       clearTimeout(saveToastTimer);
     saveToastTimer = setTimeout(
       () => {
-        $$invalidate(71, showSaveToast = false);
+        $$invalidate(72, showSaveToast = false);
       },
       3e3
     );
@@ -49385,7 +49578,7 @@ function instance10($$self, $$props, $$invalidate) {
   function requestCloseSvgLightbox() {
     var _a2, _b2;
     if (showPluginDownloadModal) {
-      $$invalidate(68, showPluginDownloadModal = false);
+      $$invalidate(69, showPluginDownloadModal = false);
       return;
     }
     const quickEditor = window.svgQuickEditor || window.a1SvgQuickEditor;
@@ -49394,10 +49587,10 @@ function instance10($$self, $$props, $$invalidate) {
     const svgEl = document.querySelector(".svg-lightbox-content svg");
     const isDirty = (quickEditor == null ? void 0 : quickEditor.isSvgDirty) ? quickEditor.isSvgDirty(svgEl) : false;
     if (isDirty) {
-      $$invalidate(64, showSvgSaveConfirmModal = true);
+      $$invalidate(65, showSvgSaveConfirmModal = true);
       return;
     }
-    $$invalidate(64, showSvgSaveConfirmModal = false);
+    $$invalidate(65, showSvgSaveConfirmModal = false);
     closeSvgLightbox();
   }
   async function saveAndCloseSvgLightbox() {
@@ -49428,7 +49621,7 @@ function instance10($$self, $$props, $$invalidate) {
         console.error("Failed to save SVG in lightbox:", e);
       }
     }
-    $$invalidate(64, showSvgSaveConfirmModal = false);
+    $$invalidate(65, showSvgSaveConfirmModal = false);
     closeSvgLightbox();
   }
   function discardAndCloseSvgLightbox() {
@@ -49439,11 +49632,11 @@ function instance10($$self, $$props, $$invalidate) {
     if (quickEditor == null ? void 0 : quickEditor.discardCurrentSvg) {
       quickEditor.discardCurrentSvg(svgEl);
     }
-    $$invalidate(64, showSvgSaveConfirmModal = false);
+    $$invalidate(65, showSvgSaveConfirmModal = false);
     closeSvgLightbox();
   }
   function cancelSvgSavePrompt() {
-    $$invalidate(64, showSvgSaveConfirmModal = false);
+    $$invalidate(65, showSvgSaveConfirmModal = false);
     const modalEl = document.querySelector(".svg-lightbox-modal");
     modalEl == null ? void 0 : modalEl.focus();
   }
@@ -49485,9 +49678,9 @@ function instance10($$self, $$props, $$invalidate) {
       return;
     const cleanPath = lightboxData.cleanPath || "";
     const res = await countLinkedTasksForSvg(cleanPath);
-    $$invalidate(66, svgLinkedTaskCount = res.count);
-    $$invalidate(67, svgLinkedTaskTitles = res.titles);
-    $$invalidate(65, showSvgDeleteConfirmModal = true);
+    $$invalidate(67, svgLinkedTaskCount = res.count);
+    $$invalidate(68, svgLinkedTaskTitles = res.titles);
+    $$invalidate(66, showSvgDeleteConfirmModal = true);
   }
   async function countLinkedTasksForSvg(cleanPath) {
     var _a2;
@@ -49573,7 +49766,7 @@ function instance10($$self, $$props, $$invalidate) {
     }
     await unlinkSvgFromTasks(cleanPath, filename);
     await cleanupSvgEmbedsInNotes(cleanPath);
-    $$invalidate(65, showSvgDeleteConfirmModal = false);
+    $$invalidate(66, showSvgDeleteConfirmModal = false);
     closeSvgLightbox();
     const NoticeCtor = window.Notice || import_obsidian20.Notice;
     if (svgLinkedTaskCount > 0) {
@@ -49733,7 +49926,7 @@ function instance10($$self, $$props, $$invalidate) {
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        $$invalidate(68, showPluginDownloadModal = false);
+        $$invalidate(69, showPluginDownloadModal = false);
         const modalEl = document.querySelector(".svg-lightbox-modal");
         modalEl == null ? void 0 : modalEl.focus();
         return;
@@ -49749,7 +49942,7 @@ function instance10($$self, $$props, $$invalidate) {
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        $$invalidate(65, showSvgDeleteConfirmModal = false);
+        $$invalidate(66, showSvgDeleteConfirmModal = false);
         const modalEl = document.querySelector(".svg-lightbox-modal");
         modalEl == null ? void 0 : modalEl.focus();
         return;
@@ -49835,7 +50028,7 @@ function instance10($$self, $$props, $$invalidate) {
           void quickEditor.executeEditSvgText();
         }
       } else {
-        $$invalidate(68, showPluginDownloadModal = true);
+        $$invalidate(69, showPluginDownloadModal = true);
       }
     }
   }
@@ -49857,7 +50050,7 @@ function instance10($$self, $$props, $$invalidate) {
         void quickEditor.executeEditSvgText();
       }
     } else {
-      $$invalidate(68, showPluginDownloadModal = true);
+      $$invalidate(69, showPluginDownloadModal = true);
     }
   }
   function handleLightboxClick(e) {
@@ -49882,9 +50075,9 @@ function instance10($$self, $$props, $$invalidate) {
       e.preventDefault();
     if (popoverTimeout)
       clearTimeout(popoverTimeout);
-    $$invalidate(61, popoverVisible = false);
-    $$invalidate(54, popoverTask = null);
-    $$invalidate(55, popoverType = null);
+    $$invalidate(62, popoverVisible = false);
+    $$invalidate(55, popoverTask = null);
+    $$invalidate(56, popoverType = null);
   }
   function showPopover(e, task, type, svgIndex = 0) {
     if (popoverTimeout)
@@ -49893,15 +50086,15 @@ function instance10($$self, $$props, $$invalidate) {
     if (!target)
       return;
     const pos = calculatePopoverPosition(target, type);
-    $$invalidate(73, popoverPlacement = pos.placement);
-    $$invalidate(57, popoverX = pos.x);
-    $$invalidate(58, popoverY = pos.y);
-    $$invalidate(59, popoverMaxHeight = pos.maxHeight);
-    $$invalidate(60, popoverMaxWidth = pos.maxWidth);
-    $$invalidate(54, popoverTask = task);
-    $$invalidate(55, popoverType = type);
-    $$invalidate(56, popoverSvgIndex = svgIndex);
-    $$invalidate(61, popoverVisible = true);
+    $$invalidate(74, popoverPlacement = pos.placement);
+    $$invalidate(58, popoverX = pos.x);
+    $$invalidate(59, popoverY = pos.y);
+    $$invalidate(60, popoverMaxHeight = pos.maxHeight);
+    $$invalidate(61, popoverMaxWidth = pos.maxWidth);
+    $$invalidate(55, popoverTask = task);
+    $$invalidate(56, popoverType = type);
+    $$invalidate(57, popoverSvgIndex = svgIndex);
+    $$invalidate(62, popoverVisible = true);
   }
   function openStepsModal(task) {
     if (!task)
@@ -49919,6 +50112,9 @@ function instance10($$self, $$props, $$invalidate) {
     return import_obsidian20.Platform.isMacOS ? e.key === "Meta" || e.key === "Control" : e.key === "Control";
   }
   function isQuickPeekModifierPressed(e) {
+    if (!enableCtrlHoverQuickPeek) {
+      return false;
+    }
     if (hasComboModifierOrKey || e.shiftKey || e.altKey) {
       return false;
     }
@@ -50036,7 +50232,7 @@ function instance10($$self, $$props, $$invalidate) {
     }
     if (isControlKey(e)) {
       isCtrlPressed = true;
-      if (!hasComboModifierOrKey && !e.shiftKey && !e.altKey && !e.repeat && hoveredTitleTarget) {
+      if (enableCtrlHoverQuickPeek && !hasComboModifierOrKey && !e.shiftKey && !e.altKey && !e.repeat && hoveredTitleTarget) {
         showPopover(
           {
             currentTarget: hoveredTitleTarget.element
@@ -50104,9 +50300,9 @@ function instance10($$self, $$props, $$invalidate) {
       clearTimeout(popoverTimeout);
     popoverTimeout = setTimeout(
       () => {
-        $$invalidate(61, popoverVisible = false);
-        $$invalidate(54, popoverTask = null);
-        $$invalidate(55, popoverType = null);
+        $$invalidate(62, popoverVisible = false);
+        $$invalidate(55, popoverTask = null);
+        $$invalidate(56, popoverType = null);
       },
       POPOVER_HIDE_DELAY_MS
     );
@@ -50166,34 +50362,38 @@ function instance10($$self, $$props, $$invalidate) {
     }
   }
   function applySettingsUpdate(settings) {
-    var _a2, _b2, _c2, _d2, _e2, _f2, _g2, _h2, _i2, _j2, _k2, _l2, _m2, _n2, _o2;
+    var _a2, _b2, _c2, _d2, _e2, _f2, _g2, _h2, _i2, _j2, _k2, _l2, _m2, _n2, _o2, _p2;
     const s = settings || (plugin == null ? void 0 : plugin.settings);
     if (!s)
       return;
     $$invalidate(17, wrapTaskTitles = (_a2 = s.wrapTaskTitles) != null ? _a2 : true);
-    $$invalidate(183, enableTaskFoldMode = (_b2 = s.enableTaskFoldMode) != null ? _b2 : true);
+    $$invalidate(187, enableTaskFoldMode = (_b2 = s.enableTaskFoldMode) != null ? _b2 : true);
     $$invalidate(18, taskFoldShowSteps = (_c2 = s.taskFoldShowSteps) != null ? _c2 : true);
     taskFoldCollapseAllShortcut = (_d2 = s.taskFoldCollapseAllShortcut) != null ? _d2 : DEFAULT_FOLD_ALL_SHORTCUT;
     taskFoldExpandAllShortcut = (_e2 = s.taskFoldExpandAllShortcut) != null ? _e2 : DEFAULT_EXPAND_ALL_SHORTCUT;
     taskFoldResetShortcut = (_f2 = s.taskFoldResetShortcut) != null ? _f2 : DEFAULT_RESET_FOLD_LAYOUT_SHORTCUT;
     if (s.listFoldStates && typeof s.listFoldStates === "object") {
-      $$invalidate(184, listFoldStates = { ...s.listFoldStates });
+      $$invalidate(188, listFoldStates = { ...s.listFoldStates });
     }
     if (s.listDescriptions && typeof s.listDescriptions === "object") {
-      $$invalidate(185, listDescriptions = { ...s.listDescriptions });
+      $$invalidate(189, listDescriptions = { ...s.listDescriptions });
     }
     $$invalidate(19, enableMarkdownRendering = (_g2 = s.enableMarkdownRendering) != null ? _g2 : true);
     $$invalidate(20, mainListTitleSize = (_h2 = s.mainListTitleSize) != null ? _h2 : "medium");
     $$invalidate(21, showListTitleInHeader = (_i2 = s.showListTitleInHeader) != null ? _i2 : false);
     $$invalidate(25, enableTaskWeightMode = (_j2 = s.enableTaskWeightMode) != null ? _j2 : false);
-    $$invalidate(186, defaultReadingLayout = (_k2 = s.taskReadingLayout) != null ? _k2 : "reading");
-    $$invalidate(187, listReadingLayouts = { ...s.listReadingLayouts || {} });
-    $$invalidate(188, layoutPresetOverrides = { ...s.layoutPresetOverrides || {} });
-    $$invalidate(189, customLayoutPresets = Array.isArray(s.customLayoutPresets) ? [...s.customLayoutPresets] : []);
-    $$invalidate(190, taskSeparatorWidth = (_l2 = s.taskSeparatorWidth) != null ? _l2 : 90);
+    $$invalidate(190, defaultReadingLayout = (_k2 = s.taskReadingLayout) != null ? _k2 : "reading");
+    $$invalidate(191, listReadingLayouts = { ...s.listReadingLayouts || {} });
+    $$invalidate(192, layoutPresetOverrides = { ...s.layoutPresetOverrides || {} });
+    $$invalidate(193, customLayoutPresets = Array.isArray(s.customLayoutPresets) ? [...s.customLayoutPresets] : []);
+    $$invalidate(194, taskSeparatorWidth = (_l2 = s.taskSeparatorWidth) != null ? _l2 : 90);
     $$invalidate(27, hideDetailBadge = (_m2 = s.hideDetailBadge) != null ? _m2 : false);
-    $$invalidate(28, minimalPlaceholders = (_n2 = s.minimalPlaceholders) != null ? _n2 : false);
-    $$invalidate(26, hiddenStarMode = s.hiddenStarMode !== void 0 ? s.hiddenStarMode : (_o2 = s.disableStars) != null ? _o2 : false);
+    enableCtrlHoverQuickPeek = (_n2 = s.enableCtrlHoverQuickPeek) != null ? _n2 : false;
+    if (!enableCtrlHoverQuickPeek && popoverType === "title") {
+      dismissPopover();
+    }
+    $$invalidate(28, minimalPlaceholders = (_o2 = s.minimalPlaceholders) != null ? _o2 : false);
+    $$invalidate(26, hiddenStarMode = s.hiddenStarMode !== void 0 ? s.hiddenStarMode : (_p2 = s.disableStars) != null ? _p2 : false);
     disableStars = hiddenStarMode;
     checkHotkeyStatus();
     void updateFocusedCategories();
@@ -50350,7 +50550,7 @@ function instance10($$self, $$props, $$invalidate) {
       if (content) {
         if (lightboxData && (lightboxData.cleanPath === path || lightboxData.cleanPath.endsWith(path))) {
           const stamped = stampLightboxSvgMarkup(content, lightboxData.cleanPath || path);
-          $$invalidate(63, lightboxData = { ...lightboxData, content: stamped });
+          $$invalidate(64, lightboxData = { ...lightboxData, content: stamped });
           void tick().then(() => {
             var _a2;
             const svgEl = document.querySelector(".svg-lightbox-content svg");
@@ -50486,7 +50686,7 @@ function instance10($$self, $$props, $$invalidate) {
     if (!currentCategory)
       return;
     if (editingWeightTaskId === task.id) {
-      $$invalidate(52, editingWeightTaskId = null);
+      $$invalidate(53, editingWeightTaskId = null);
     }
     const delta = e.deltaY < 0 ? 1 : -1;
     const currentWeight = getTaskWeight(task);
@@ -50524,8 +50724,8 @@ function instance10($$self, $$props, $$invalidate) {
     }
   }
   async function startEditingWeight(task) {
-    $$invalidate(52, editingWeightTaskId = task.id);
-    $$invalidate(53, editingWeightValue = "");
+    $$invalidate(53, editingWeightTaskId = task.id);
+    $$invalidate(54, editingWeightValue = "");
     await tick();
     const inputEl = document.querySelector(`.task-weight-input[data-task-id="${task.id}"]`);
     if (inputEl) {
@@ -50536,7 +50736,7 @@ function instance10($$self, $$props, $$invalidate) {
   async function commitWeightEdit(task, explicitWeight) {
     if (editingWeightTaskId !== task.id)
       return;
-    $$invalidate(52, editingWeightTaskId = null);
+    $$invalidate(53, editingWeightTaskId = null);
     let newWeight;
     if (explicitWeight !== void 0) {
       newWeight = clampTaskWeight(explicitWeight);
@@ -50583,7 +50783,7 @@ function instance10($$self, $$props, $$invalidate) {
     } else if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
-      $$invalidate(52, editingWeightTaskId = null);
+      $$invalidate(53, editingWeightTaskId = null);
       if (pendingWeightReSort) {
         pendingWeightReSort = false;
         $$invalidate(11, incompleteTasks = applyWeightSort(rawIncompleteTasks, enableTaskWeightMode));
@@ -50628,11 +50828,11 @@ function instance10($$self, $$props, $$invalidate) {
   }
   function persistFoldMap(nextMap) {
     var _a2;
-    $$invalidate(184, listFoldStates = nextMap);
+    $$invalidate(188, listFoldStates = nextMap);
     if (typeof (plugin == null ? void 0 : plugin.saveFoldStatesQuietly) === "function") {
       void plugin.saveFoldStatesQuietly(listFoldStates);
     } else if (plugin == null ? void 0 : plugin.settings) {
-      $$invalidate(164, plugin.settings.listFoldStates = listFoldStates, plugin);
+      $$invalidate(167, plugin.settings.listFoldStates = listFoldStates, plugin);
       void ((_a2 = plugin.saveSettings) == null ? void 0 : _a2.call(plugin));
     }
   }
@@ -50672,9 +50872,9 @@ function instance10($$self, $$props, $$invalidate) {
   function toggleFoldModeFromMenu() {
     var _a2;
     const nextVal = !enableTaskFoldMode;
-    $$invalidate(183, enableTaskFoldMode = nextVal);
+    $$invalidate(187, enableTaskFoldMode = nextVal);
     if (plugin == null ? void 0 : plugin.settings) {
-      $$invalidate(164, plugin.settings.enableTaskFoldMode = nextVal, plugin);
+      $$invalidate(167, plugin.settings.enableTaskFoldMode = nextVal, plugin);
       void ((_a2 = plugin.saveSettings) == null ? void 0 : _a2.call(plugin));
     }
   }
@@ -50701,7 +50901,7 @@ function instance10($$self, $$props, $$invalidate) {
     dismissPopover();
     if (typeof plugin.refreshListDescriptionsFromDisk === "function") {
       const fresh = await plugin.refreshListDescriptionsFromDisk();
-      $$invalidate(185, listDescriptions = { ...fresh });
+      $$invalidate(189, listDescriptions = { ...fresh });
     }
     new ListDescriptionModal(
       plugin.app,
@@ -50711,7 +50911,7 @@ function instance10($$self, $$props, $$invalidate) {
         var _a2;
         if (typeof plugin.saveListDescription === "function") {
           await plugin.saveListDescription(targetCategory.filepath, nextDesc);
-          $$invalidate(185, listDescriptions = {
+          $$invalidate(189, listDescriptions = {
             ...((_a2 = plugin.settings) == null ? void 0 : _a2.listDescriptions) || {}
           });
         }
@@ -50750,17 +50950,17 @@ function instance10($$self, $$props, $$invalidate) {
   function startRenameCategory() {
     if (!currentCategory || isEditingCategoryName)
       return;
-    $$invalidate(37, editingCategoryName = currentCategory.name);
-    $$invalidate(36, isEditingCategoryName = true);
+    $$invalidate(38, editingCategoryName = currentCategory.name);
+    $$invalidate(37, isEditingCategoryName = true);
     void tick().then(() => {
       categoryRenameInputEl == null ? void 0 : categoryRenameInputEl.focus();
       categoryRenameInputEl == null ? void 0 : categoryRenameInputEl.select();
     });
   }
   function cancelRenameCategory() {
-    $$invalidate(36, isEditingCategoryName = false);
-    $$invalidate(37, editingCategoryName = "");
-    $$invalidate(40, isComposingCategoryTitle = false);
+    $$invalidate(37, isEditingCategoryName = false);
+    $$invalidate(38, editingCategoryName = "");
+    $$invalidate(41, isComposingCategoryTitle = false);
   }
   async function commitRenameCategory() {
     if (!isEditingCategoryName || isCommittingCategoryRename || !currentCategory)
@@ -50783,9 +50983,9 @@ function instance10($$self, $$props, $$invalidate) {
       new import_obsidian20.Notice(`Failed to rename list: ${(err == null ? void 0 : err.message) || err}`);
     } finally {
       isCommittingCategoryRename = false;
-      $$invalidate(36, isEditingCategoryName = false);
-      $$invalidate(37, editingCategoryName = "");
-      $$invalidate(40, isComposingCategoryTitle = false);
+      $$invalidate(37, isEditingCategoryName = false);
+      $$invalidate(38, editingCategoryName = "");
+      $$invalidate(41, isComposingCategoryTitle = false);
     }
   }
   function handleCategoryTitleKeydown(e) {
@@ -50930,7 +51130,7 @@ function instance10($$self, $$props, $$invalidate) {
     }
     void updateFocusedCategories();
     if (taskSearchResults.length > 0) {
-      $$invalidate(43, taskSearchResults = taskSearchResults.map((res) => {
+      $$invalidate(44, taskSearchResults = taskSearchResults.map((res) => {
         if (res.category && (res.category.filepath === oldPath || res.category.id === oldPath)) {
           return { ...res, category: payload.category };
         }
@@ -51406,23 +51606,23 @@ function instance10($$self, $$props, $$invalidate) {
       clearTimeout(searchDebounceTimer);
     const q = query.trim();
     if (!q || !currentCategory) {
-      $$invalidate(43, taskSearchResults = []);
-      $$invalidate(45, taskFocusedIndex = 0);
-      $$invalidate(44, isSearchingTasks = false);
+      $$invalidate(44, taskSearchResults = []);
+      $$invalidate(46, taskFocusedIndex = 0);
+      $$invalidate(45, isSearchingTasks = false);
       return;
     }
     searchDebounceTimer = setTimeout(
       async () => {
-        $$invalidate(44, isSearchingTasks = true);
+        $$invalidate(45, isSearchingTasks = true);
         try {
           let results = await dataService.searchTasks(q, currentCategory ? currentCategory.filepath : null);
-          $$invalidate(43, taskSearchResults = results);
-          $$invalidate(45, taskFocusedIndex = 0);
+          $$invalidate(44, taskSearchResults = results);
+          $$invalidate(46, taskFocusedIndex = 0);
         } catch (err) {
           console.error("[TaskMainView] Task search failed:", err);
-          $$invalidate(43, taskSearchResults = []);
+          $$invalidate(44, taskSearchResults = []);
         } finally {
-          $$invalidate(44, isSearchingTasks = false);
+          $$invalidate(45, isSearchingTasks = false);
         }
       },
       50
@@ -51437,7 +51637,7 @@ function instance10($$self, $$props, $$invalidate) {
     searchInputEl == null ? void 0 : searchInputEl.focus();
   }
   async function openSearch() {
-    $$invalidate(41, isSearchOpen = true);
+    $$invalidate(42, isSearchOpen = true);
     await tick();
     searchInputEl == null ? void 0 : searchInputEl.focus();
     searchInputEl == null ? void 0 : searchInputEl.select();
@@ -51446,11 +51646,11 @@ function instance10($$self, $$props, $$invalidate) {
     }
   }
   function closeSearch() {
-    $$invalidate(41, isSearchOpen = false);
-    $$invalidate(42, searchQuery = "");
-    $$invalidate(43, taskSearchResults = []);
-    $$invalidate(45, taskFocusedIndex = 0);
-    $$invalidate(44, isSearchingTasks = false);
+    $$invalidate(42, isSearchOpen = false);
+    $$invalidate(43, searchQuery = "");
+    $$invalidate(44, taskSearchResults = []);
+    $$invalidate(46, taskFocusedIndex = 0);
+    $$invalidate(45, isSearchingTasks = false);
   }
   function toggleSearch() {
     if (isSearchOpen) {
@@ -51501,7 +51701,7 @@ function instance10($$self, $$props, $$invalidate) {
       e.preventDefault();
       e.stopPropagation();
       if (taskSearchResults.length > 0) {
-        $$invalidate(45, taskFocusedIndex = (taskFocusedIndex + 1) % taskSearchResults.length);
+        $$invalidate(46, taskFocusedIndex = (taskFocusedIndex + 1) % taskSearchResults.length);
         void scrollTaskFocusedIntoView();
       }
       return;
@@ -51510,7 +51710,7 @@ function instance10($$self, $$props, $$invalidate) {
       e.preventDefault();
       e.stopPropagation();
       if (taskSearchResults.length > 0) {
-        $$invalidate(45, taskFocusedIndex = (taskFocusedIndex - 1 + taskSearchResults.length) % taskSearchResults.length);
+        $$invalidate(46, taskFocusedIndex = (taskFocusedIndex - 1 + taskSearchResults.length) % taskSearchResults.length);
         void scrollTaskFocusedIntoView();
       }
       return;
@@ -52140,16 +52340,16 @@ function instance10($$self, $$props, $$invalidate) {
     menu.showAtMouseEvent(e);
   }
   function openHintsModal() {
-    $$invalidate(62, showHintsModal = true);
+    $$invalidate(63, showHintsModal = true);
   }
   function showGuidePopover(e) {
     showPopover(e, null, "guide");
   }
   function toggleMultiSelect() {
-    $$invalidate(50, isMultiSelectMode = !isMultiSelectMode);
+    $$invalidate(51, isMultiSelectMode = !isMultiSelectMode);
     if (!isMultiSelectMode) {
       selectedTaskIds.clear();
-      $$invalidate(51, selectedTaskIds);
+      $$invalidate(52, selectedTaskIds);
     } else {
       new import_obsidian20.Notice(t("multi_select_mode_enabled"));
     }
@@ -52163,7 +52363,7 @@ function instance10($$self, $$props, $$invalidate) {
     } else {
       selectedTaskIds.add(id);
     }
-    $$invalidate(51, selectedTaskIds);
+    $$invalidate(52, selectedTaskIds);
   }
   function selectAllTasks() {
     const all = [...incompleteTasks, ...completedTasks];
@@ -52174,7 +52374,7 @@ function instance10($$self, $$props, $$invalidate) {
         selectedTaskIds.add(t2.id);
       }
     }
-    $$invalidate(51, selectedTaskIds);
+    $$invalidate(52, selectedTaskIds);
   }
   function selectIncompleteTasks() {
     const incompleteIds = incompleteTasks.map((t2) => t2.id);
@@ -52189,7 +52389,7 @@ function instance10($$self, $$props, $$invalidate) {
         selectedTaskIds.add(id);
       }
     }
-    $$invalidate(51, selectedTaskIds);
+    $$invalidate(52, selectedTaskIds);
   }
   function selectCompletedTasks() {
     const completedIds = completedTasks.map((t2) => t2.id);
@@ -52204,7 +52404,7 @@ function instance10($$self, $$props, $$invalidate) {
         selectedTaskIds.add(id);
       }
     }
-    $$invalidate(51, selectedTaskIds);
+    $$invalidate(52, selectedTaskIds);
   }
   async function handleBatchStar() {
     if (!currentCategory || selectedTaskIds.size === 0)
@@ -52233,8 +52433,8 @@ function instance10($$self, $$props, $$invalidate) {
     $$invalidate(12, completedTasks = completedTasks.filter((t2) => !selectedTaskIds.has(t2.id)));
     const trashedImages = await dataService.saveTasks(currentCategory.filepath, [...incompleteTasks, ...completedTasks]);
     selectedTaskIds.clear();
-    $$invalidate(51, selectedTaskIds);
-    $$invalidate(50, isMultiSelectMode = false);
+    $$invalidate(52, selectedTaskIds);
+    $$invalidate(51, isMultiSelectMode = false);
     EventBus.emit("task:deleted" /* TASK_DELETED */, {
       categoryFilepath: currentCategory.filepath,
       tasks: toDelete,
@@ -52323,7 +52523,7 @@ function instance10($$self, $$props, $$invalidate) {
     });
     menu.addItem((item) => {
       item.setTitle("Features & shortcuts guide").setIcon("help-circle").onClick(() => {
-        $$invalidate(62, showHintsModal = true);
+        $$invalidate(63, showHintsModal = true);
       });
     });
     if (e instanceof MouseEvent) {
@@ -52408,9 +52608,9 @@ function instance10($$self, $$props, $$invalidate) {
       return;
     }
     if (isMultiSelectMode && e.key === "Escape") {
-      $$invalidate(50, isMultiSelectMode = false);
+      $$invalidate(51, isMultiSelectMode = false);
       selectedTaskIds.clear();
-      $$invalidate(51, selectedTaskIds);
+      $$invalidate(52, selectedTaskIds);
     } else if (isSearchOpen && e.key === "Escape") {
       closeSearch();
     }
@@ -52418,18 +52618,18 @@ function instance10($$self, $$props, $$invalidate) {
   function input_binding($$value) {
     binding_callbacks[$$value ? "unshift" : "push"](() => {
       categoryRenameInputEl = $$value;
-      $$invalidate(38, categoryRenameInputEl);
+      $$invalidate(39, categoryRenameInputEl);
     });
   }
   function input_input_handler() {
     editingCategoryName = this.value;
-    $$invalidate(37, editingCategoryName);
+    $$invalidate(38, editingCategoryName);
   }
   const compositionstart_handler = () => {
-    $$invalidate(40, isComposingCategoryTitle = true);
+    $$invalidate(41, isComposingCategoryTitle = true);
   };
   const compositionend_handler = () => {
-    $$invalidate(40, isComposingCategoryTitle = false);
+    $$invalidate(41, isComposingCategoryTitle = false);
   };
   const keydown_handler_1 = (e) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -52438,10 +52638,10 @@ function instance10($$self, $$props, $$invalidate) {
     }
   };
   const mouseenter_handler = () => {
-    $$invalidate(39, isCategoryTitleHovered = true);
+    $$invalidate(40, isCategoryTitleHovered = true);
   };
   const mouseleave_handler = () => {
-    $$invalidate(39, isCategoryTitleHovered = false);
+    $$invalidate(40, isCategoryTitleHovered = false);
   };
   const mouseenter_handler_1 = (e) => showListDescriptionPopover(e.currentTarget);
   const keydown_handler_2 = (e) => {
@@ -52461,7 +52661,8 @@ function instance10($$self, $$props, $$invalidate) {
   };
   const func3 = (c) => c.filepath === (currentCategory == null ? void 0 : currentCategory.filepath);
   const mouseenter_handler_2 = (idx) => {
-    $$invalidate(34, focusedGroupHighlightIdx = idx);
+    if (!isDraggingFocusedGroupChild)
+      $$invalidate(34, focusedGroupHighlightIdx = idx);
   };
   const click_handler_32 = (child) => handleSelectGroupChild(child);
   function div1_binding($$value) {
@@ -52480,43 +52681,43 @@ function instance10($$self, $$props, $$invalidate) {
   const click_handler_52 = () => selectedTaskIds.size > 0 && handleBatchDelete();
   const keydown_handler_8 = (e) => e.key === "Enter" && selectedTaskIds.size > 0 && handleBatchDelete();
   const click_handler_6 = () => {
-    $$invalidate(50, isMultiSelectMode = false);
+    $$invalidate(51, isMultiSelectMode = false);
     selectedTaskIds.clear();
-    $$invalidate(51, selectedTaskIds);
+    $$invalidate(52, selectedTaskIds);
   };
-  const keydown_handler_9 = (e) => e.key === "Enter" && ($$invalidate(50, isMultiSelectMode = false), selectedTaskIds.clear(), $$invalidate(51, selectedTaskIds));
+  const keydown_handler_9 = (e) => e.key === "Enter" && ($$invalidate(51, isMultiSelectMode = false), selectedTaskIds.clear(), $$invalidate(52, selectedTaskIds));
   const keydown_handler_10 = (e) => (e.key === "Enter" || e.key === " ") && openHeaderMoreMenu(e);
   function input_input_handler_1() {
     searchQuery = this.value;
-    $$invalidate(42, searchQuery);
+    $$invalidate(43, searchQuery);
   }
   function input_binding_1($$value) {
     binding_callbacks[$$value ? "unshift" : "push"](() => {
       searchInputEl = $$value;
-      $$invalidate(46, searchInputEl);
+      $$invalidate(47, searchInputEl);
     });
   }
   const input_handler = () => runTaskSearch(searchQuery);
   const compositionstart_handler_1 = () => {
-    $$invalidate(49, isSearchComposing = true);
+    $$invalidate(50, isSearchComposing = true);
   };
   const compositionend_handler_1 = () => {
-    $$invalidate(49, isSearchComposing = false);
+    $$invalidate(50, isSearchComposing = false);
     runTaskSearch(searchQuery);
   };
   const click_handler_7 = () => {
-    $$invalidate(42, searchQuery = "");
-    $$invalidate(43, taskSearchResults = []);
+    $$invalidate(43, searchQuery = "");
+    $$invalidate(44, taskSearchResults = []);
     searchInputEl == null ? void 0 : searchInputEl.focus();
   };
   const mouseenter_handler_3 = (idx) => {
-    $$invalidate(45, taskFocusedIndex = idx);
+    $$invalidate(46, taskFocusedIndex = idx);
   };
   const click_handler_8 = (item) => selectSearchResult(item);
   function div_binding($$value) {
     binding_callbacks[$$value ? "unshift" : "push"](() => {
       taskResultsContainerEl = $$value;
-      $$invalidate(47, taskResultsContainerEl);
+      $$invalidate(48, taskResultsContainerEl);
     });
   }
   const func_32 = (imgRef) => removeNewTaskImage(imgRef);
@@ -52568,7 +52769,7 @@ function instance10($$self, $$props, $$invalidate) {
   const keydown_handler_16 = (task, e) => e.key === "Enter" && toggleStar(task);
   function input_input_handler_2() {
     editingWeightValue = this.value;
-    $$invalidate(53, editingWeightValue);
+    $$invalidate(54, editingWeightValue);
   }
   const blur_handler_1 = (task) => commitWeightEdit(task);
   const keydown_handler_17 = (task, e) => handleWeightInputKeydown(e, task);
@@ -52609,7 +52810,7 @@ function instance10($$self, $$props, $$invalidate) {
   const keydown_handler_25 = (task, e) => e.key === "Enter" && toggleStar(task);
   function input_input_handler_3() {
     editingWeightValue = this.value;
-    $$invalidate(53, editingWeightValue);
+    $$invalidate(54, editingWeightValue);
   }
   const blur_handler_2 = (task) => commitWeightEdit(task);
   const keydown_handler_26 = (task, e) => handleWeightInputKeydown(e, task);
@@ -52649,60 +52850,60 @@ function instance10($$self, $$props, $$invalidate) {
       openListDescriptionModal();
   };
   const click_handler_322 = () => openStepsModal(popoverTask);
-  const click_handler_33 = () => $$invalidate(68, showPluginDownloadModal = true);
+  const click_handler_33 = () => $$invalidate(69, showPluginDownloadModal = true);
   const click_handler_34 = () => lightboxData && openSvgInVault(lightboxData.cleanPath);
-  const click_handler_35 = () => $$invalidate(65, showSvgDeleteConfirmModal = false);
-  const click_handler_36 = () => $$invalidate(65, showSvgDeleteConfirmModal = false);
+  const click_handler_35 = () => $$invalidate(66, showSvgDeleteConfirmModal = false);
+  const click_handler_36 = () => $$invalidate(66, showSvgDeleteConfirmModal = false);
   const click_handler_37 = () => {
-    $$invalidate(68, showPluginDownloadModal = false);
-    $$invalidate(69, nameCopiedHint = false);
+    $$invalidate(69, showPluginDownloadModal = false);
+    $$invalidate(70, nameCopiedHint = false);
   };
-  const click_handler_38 = () => $$invalidate(68, showPluginDownloadModal = false);
-  const click_handler_39 = () => $$invalidate(62, showHintsModal = false);
-  const click_handler_40 = () => $$invalidate(62, showHintsModal = false);
-  const click_handler_41 = (e) => e.target === e.currentTarget && $$invalidate(62, showHintsModal = false);
+  const click_handler_38 = () => $$invalidate(69, showPluginDownloadModal = false);
+  const click_handler_39 = () => $$invalidate(63, showHintsModal = false);
+  const click_handler_40 = () => $$invalidate(63, showHintsModal = false);
+  const click_handler_41 = (e) => e.target === e.currentTarget && $$invalidate(63, showHintsModal = false);
   function div_binding_1($$value) {
     binding_callbacks[$$value ? "unshift" : "push"](() => {
       mainContainerEl = $$value;
-      $$invalidate(48, mainContainerEl);
+      $$invalidate(49, mainContainerEl);
     });
   }
   $$self.$$set = ($$props2) => {
     if ("dataService" in $$props2)
-      $$invalidate(165, dataService = $$props2.dataService);
+      $$invalidate(168, dataService = $$props2.dataService);
     if ("plugin" in $$props2)
-      $$invalidate(164, plugin = $$props2.plugin);
+      $$invalidate(167, plugin = $$props2.plugin);
   };
   $$self.$$.update = () => {
     var _a2, _b2;
     if ($$self.$$.dirty[5] & /*dataService, plugin*/
-    1536) {
+    12288) {
       $:
-        $$invalidate(77, actualApp = (dataService == null ? void 0 : dataService.app) || (plugin == null ? void 0 : plugin.app) || window.app);
+        $$invalidate(78, actualApp = (dataService == null ? void 0 : dataService.app) || (plugin == null ? void 0 : plugin.app) || window.app);
     }
     if ($$self.$$.dirty[0] & /*currentCategory*/
-    32 | $$self.$$.dirty[5] & /*listFoldStates*/
-    536870912) {
+    32 | $$self.$$.dirty[6] & /*listFoldStates*/
+    4) {
       $:
         $$invalidate(10, currentListFoldState = (currentCategory == null ? void 0 : currentCategory.filepath) ? listFoldStates[currentCategory.filepath] : void 0);
     }
     if ($$self.$$.dirty[0] & /*currentListFoldState*/
-    1024 | $$self.$$.dirty[5] & /*enableTaskFoldMode*/
-    268435456) {
+    1024 | $$self.$$.dirty[6] & /*enableTaskFoldMode*/
+    2) {
       $:
-        $$invalidate(74, isFoldModeActiveForList = enableTaskFoldMode && Boolean(currentListFoldState));
+        $$invalidate(75, isFoldModeActiveForList = enableTaskFoldMode && Boolean(currentListFoldState));
     }
     if ($$self.$$.dirty[0] & /*currentCategory*/
-    32 | $$self.$$.dirty[5] & /*listDescriptions*/
-    1073741824) {
+    32 | $$self.$$.dirty[6] & /*listDescriptions*/
+    8) {
       $:
-        $$invalidate(75, currentListDescription = getListDescription(listDescriptions, currentCategory == null ? void 0 : currentCategory.filepath));
+        $$invalidate(76, currentListDescription = getListDescription(listDescriptions, currentCategory == null ? void 0 : currentCategory.filepath));
     }
     if ($$self.$$.dirty[0] & /*currentCategory*/
     32 | $$self.$$.dirty[6] & /*defaultReadingLayout, listReadingLayouts, layoutPresetOverrides, customLayoutPresets, taskSeparatorWidth*/
-    31) {
+    496) {
       $:
-        $$invalidate(192, resolvedLayout = resolveTaskLayoutConfig(
+        $$invalidate(196, resolvedLayout = resolveTaskLayoutConfig(
           {
             taskReadingLayout: defaultReadingLayout,
             listReadingLayouts,
@@ -52714,30 +52915,30 @@ function instance10($$self, $$props, $$invalidate) {
         ));
     }
     if ($$self.$$.dirty[6] & /*resolvedLayout*/
-    64) {
+    1024) {
       $:
         $$invalidate(9, activeLayoutConfig = resolvedLayout.config);
     }
     if ($$self.$$.dirty[0] & /*activeLayoutConfig*/
     512) {
       $:
-        $$invalidate(80, centerAlignTasks = activeLayoutConfig.textAlign === "center");
+        $$invalidate(81, centerAlignTasks = activeLayoutConfig.textAlign === "center");
     }
     if ($$self.$$.dirty[0] & /*activeLayoutConfig*/
     512) {
       $:
-        $$invalidate(79, isReadingLayout = activeLayoutConfig.constrainColumnWidth && activeLayoutConfig.textAlign === "left");
+        $$invalidate(80, isReadingLayout = activeLayoutConfig.constrainColumnWidth && activeLayoutConfig.textAlign === "left");
     }
     if ($$self.$$.dirty[0] & /*hideLeftSidebar*/
     64 | $$self.$$.dirty[6] & /*hasFloatingModalHotkey*/
-    32) {
+    512) {
       $:
-        $$invalidate(78, showNoHotkeyWarning = hideLeftSidebar && !hasFloatingModalHotkey);
+        $$invalidate(79, showNoHotkeyWarning = hideLeftSidebar && !hasFloatingModalHotkey);
     }
     if ($$self.$$.dirty[0] & /*openFocusedGroupId, focusedPills*/
     384) {
       $:
-        $$invalidate(76, openFocusedGroup = openFocusedGroupId ? (_b2 = (_a2 = focusedPills.find((p) => p.kind === "group" && p.group.id === openFocusedGroupId)) == null ? void 0 : _a2.group) != null ? _b2 : null : null);
+        $$invalidate(77, openFocusedGroup = openFocusedGroupId ? (_b2 = (_a2 = focusedPills.find((p) => p.kind === "group" && p.group.id === openFocusedGroupId)) == null ? void 0 : _a2.group) != null ? _b2 : null : null);
     }
   };
   return [
@@ -52777,6 +52978,7 @@ function instance10($$self, $$props, $$invalidate) {
     focusedGroupDropdownEl,
     focusedGroupHighlightIdx,
     focusedGroupTaskCounts,
+    isDraggingFocusedGroupChild,
     isEditingCategoryName,
     editingCategoryName,
     categoryRenameInputEl,
@@ -52829,6 +53031,8 @@ function instance10($$self, $$props, $$invalidate) {
     handleSelectFocusedCategory,
     toggleFocusedGroupDropdown,
     handleSelectGroupChild,
+    handleFocusedGroupChildConsider,
+    handleFocusedGroupChildFinalize,
     handleFocusedGroupOutsidePointerDown,
     handleFocusedGroupDropdownKeydown,
     handleOpenHotkeySettings,
@@ -52907,6 +53111,7 @@ function instance10($$self, $$props, $$invalidate) {
     handleMainPointerUp,
     plugin,
     dataService,
+    selectFocusedPillByIndex,
     applySettingsUpdate,
     foldAllTasks,
     expandAllTasks,
@@ -53086,49 +53291,53 @@ var TaskMainView = class extends SvelteComponent {
       create_fragment10,
       safe_not_equal,
       {
-        dataService: 165,
-        plugin: 164,
+        dataService: 168,
+        plugin: 167,
+        selectFocusedPillByIndex: 169,
         scheduleHidePopover: 0,
-        applySettingsUpdate: 166,
-        foldAllTasks: 167,
-        expandAllTasks: 168,
-        restoreNormalLayout: 169,
+        applySettingsUpdate: 170,
+        foldAllTasks: 171,
+        expandAllTasks: 172,
+        restoreNormalLayout: 173,
         showListDescriptionPopover: 1,
         openListDescriptionModal: 2,
-        loadCategory: 170,
-        getCurrentCategory: 171,
-        isHoveringOrFocusedCategoryTitle: 172,
+        loadCategory: 174,
+        getCurrentCategory: 175,
+        isHoveringOrFocusedCategoryTitle: 176,
         startRenameCategory: 3,
-        cancelRenameCategory: 173,
-        navigateBack: 174,
-        navigateForward: 175,
-        toggleStarByTaskId: 176,
-        openSearch: 177,
+        cancelRenameCategory: 177,
+        navigateBack: 178,
+        navigateForward: 179,
+        toggleStarByTaskId: 180,
+        openSearch: 181,
         closeSearch: 4,
-        toggleSearch: 178,
-        openHintsModal: 179,
-        showGuidePopover: 180,
-        toggleMultiSelect: 181,
-        openBackupModal: 182
+        toggleSearch: 182,
+        openHintsModal: 183,
+        showGuidePopover: 184,
+        toggleMultiSelect: 185,
+        openBackupModal: 186
       },
       null,
       [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
     );
   }
+  get selectFocusedPillByIndex() {
+    return this.$$.ctx[169];
+  }
   get scheduleHidePopover() {
     return this.$$.ctx[0];
   }
   get applySettingsUpdate() {
-    return this.$$.ctx[166];
+    return this.$$.ctx[170];
   }
   get foldAllTasks() {
-    return this.$$.ctx[167];
+    return this.$$.ctx[171];
   }
   get expandAllTasks() {
-    return this.$$.ctx[168];
+    return this.$$.ctx[172];
   }
   get restoreNormalLayout() {
-    return this.$$.ctx[169];
+    return this.$$.ctx[173];
   }
   get showListDescriptionPopover() {
     return this.$$.ctx[1];
@@ -53137,49 +53346,49 @@ var TaskMainView = class extends SvelteComponent {
     return this.$$.ctx[2];
   }
   get loadCategory() {
-    return this.$$.ctx[170];
+    return this.$$.ctx[174];
   }
   get getCurrentCategory() {
-    return this.$$.ctx[171];
+    return this.$$.ctx[175];
   }
   get isHoveringOrFocusedCategoryTitle() {
-    return this.$$.ctx[172];
+    return this.$$.ctx[176];
   }
   get startRenameCategory() {
     return this.$$.ctx[3];
   }
   get cancelRenameCategory() {
-    return this.$$.ctx[173];
+    return this.$$.ctx[177];
   }
   get navigateBack() {
-    return this.$$.ctx[174];
+    return this.$$.ctx[178];
   }
   get navigateForward() {
-    return this.$$.ctx[175];
+    return this.$$.ctx[179];
   }
   get toggleStarByTaskId() {
-    return this.$$.ctx[176];
+    return this.$$.ctx[180];
   }
   get openSearch() {
-    return this.$$.ctx[177];
+    return this.$$.ctx[181];
   }
   get closeSearch() {
     return this.$$.ctx[4];
   }
   get toggleSearch() {
-    return this.$$.ctx[178];
+    return this.$$.ctx[182];
   }
   get openHintsModal() {
-    return this.$$.ctx[179];
+    return this.$$.ctx[183];
   }
   get showGuidePopover() {
-    return this.$$.ctx[180];
+    return this.$$.ctx[184];
   }
   get toggleMultiSelect() {
-    return this.$$.ctx[181];
+    return this.$$.ctx[185];
   }
   get openBackupModal() {
-    return this.$$.ctx[182];
+    return this.$$.ctx[186];
   }
 };
 var TaskMainView_default = TaskMainView;
@@ -67181,6 +67390,7 @@ var DEFAULT_SETTINGS = {
   fullscreenDetailModal: true,
   collapseCompletedSteps: true,
   hideDetailBadge: false,
+  enableCtrlHoverQuickPeek: false,
   minimalPlaceholders: false,
   injectAiArchiveDirective: true,
   openListFilesInPluginView: false,
@@ -67575,6 +67785,13 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
         this.plugin.settings.hideDetailBadge = value;
         await this.plugin.saveSettings();
         this.plugin.applySettings();
+      });
+    });
+    new import_obsidian24.Setting(detailEl).setName("Task Details: Ctrl+Hover Quick Peek").setDesc("Hold Ctrl (Cmd on macOS) while hovering a task title to pop up a sticky quick-peek card with full title, steps, and notes. Disabled by default to prevent accidental popups.").addToggle((toggle) => {
+      var _a2;
+      return toggle.setValue((_a2 = this.plugin.settings.enableCtrlHoverQuickPeek) != null ? _a2 : false).onChange(async (value) => {
+        this.plugin.settings.enableCtrlHoverQuickPeek = value;
+        await this.plugin.saveSettings();
       });
     });
     const quickListEl = this.createSettingsGroup(
@@ -81061,6 +81278,17 @@ var TaskMainViewWrapper = class extends import_obsidian32.ItemView {
         return false;
       }
     });
+    for (let digit = 1; digit <= 9; digit++) {
+      this.scope.register(["Mod"], String(digit), (evt) => {
+        var _a, _b;
+        if (evt.repeat)
+          return false;
+        if ((_b = (_a = this.component) == null ? void 0 : _a.selectFocusedPillByIndex) == null ? void 0 : _b.call(_a, digit - 1)) {
+          evt.preventDefault();
+          return false;
+        }
+      });
+    }
   }
   getViewType() {
     return VIEW_TYPE_MAIN;
