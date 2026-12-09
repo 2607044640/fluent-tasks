@@ -141,6 +141,7 @@ interface TaskMainViewComponent extends TaskMainView {
     showListDescriptionPopover: (anchorEl: HTMLElement) => void;
     openListDescriptionModal: () => Promise<void>;
     selectFocusedPillByIndex: (index: number) => boolean;
+    focusAddTaskInput: () => boolean;
 }
 
 class TaskMainViewWrapper extends ItemView {
@@ -196,6 +197,13 @@ class TaskMainViewWrapper extends ItemView {
                 }
             });
         }
+        this.scope.register([], "Tab", (evt) => {
+            if (evt.repeat || evt.isComposing || evt.keyCode === 229) return;
+            if (this.component?.focusAddTaskInput?.()) {
+                evt.preventDefault();
+                return false;
+            }
+        });
     }
 
     getViewType(): string { return VIEW_TYPE_MAIN; }

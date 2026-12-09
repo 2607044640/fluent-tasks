@@ -453,6 +453,34 @@
         return true;
     }
 
+    export function focusAddTaskInput(): boolean {
+        if (!addTaskInputEl || !addTaskInputEl.isConnected) return false;
+        if (
+            ImagePreviewModal.isImagePreviewActive() ||
+            document.querySelector(".modal-container") ||
+            lightboxData ||
+            showHintsModal ||
+            openFocusedGroupId ||
+            isSearchOpen ||
+            isEditingCategoryName ||
+            editingWeightTaskId
+        ) {
+            return false;
+        }
+        const activeEl = document.activeElement as HTMLElement | null;
+        const isEditableTarget = Boolean(
+            activeEl && (
+                activeEl instanceof HTMLInputElement ||
+                activeEl instanceof HTMLTextAreaElement ||
+                activeEl.isContentEditable ||
+                activeEl.closest(".cm-editor, .fluent-md-live-editor")
+            )
+        );
+        if (isEditableTarget) return false;
+        addTaskInputEl.focus();
+        return true;
+    }
+
     function handleFocusedGroupOutsidePointerDown(e: PointerEvent) {
         const target = e.target as HTMLElement | null;
         if (!target) {
