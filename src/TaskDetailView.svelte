@@ -1,7 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from "svelte";
-    import { dndzone } from "svelte-dnd-action";
-    import { translateFlip } from "./utils/dndUtils";
+    import { StepPointerDndController } from "./utils/stepPointerDnd";
     import { EventBus } from "./EventBus";
     import { DataService } from "./DataService";
     import { EventName, STARRED_CATEGORY_PATH, type TaskItem, type TaskStep, type RecurrenceRule, type TrashedImageBackup } from "./types";
@@ -12,7 +11,7 @@
         focusTextareaAtCaretContext,
         type PreviewClickCaretContext,
     } from "./utils/markdownCaretUtils";
-    import { ensureStepIds, persistableSteps, reconcileDndSteps } from "./utils/stepIds";
+    import { ensureStepIds, persistableSteps } from "./utils/stepIds";
     import { isTaskEmpty, isStepEmpty, isStepCollapsed, getCollapsedStepPreview } from "./utils/taskUtils";
     import { formatTaskAsAiXml } from "./utils/aiExportUtils";
     import { copyTextToClipboard } from "./utils/clipboardUtils";
@@ -50,8 +49,6 @@
     import { renderTaskMarkdown } from "./utils/markdownRenderUtils";
     import { buildDetailSearch, type DetailSearchResult } from "./utils/detailSearchUtils";
     import { resolveTaskLayoutConfig } from "./utils/layoutPresetUtils";
-
-    const DND_FLIP_DURATION = 150;
 
     // =============================================
     // Props
@@ -100,8 +97,37 @@
     let showScheduleSection: boolean = false;
     let showRepeatPicker: boolean = false;
     let detailBodyEl: HTMLElement | null = null;
+    let stepsZoneEl: HTMLElement | null = null;
     let isDraggingSteps: boolean = false;
-    let preDndSteps: TaskStep[] = [];
+    let draggedStepId: string | null = null;
+    let stepDropIndicatorY: number | null = null;
+
+    const stepDnd = new StepPointerDndController({
+        getSteps: () => task?.steps || [],
+        getListEl: () => stepsZoneEl,
+        getScrollEl: () => detailBodyEl,
+        itemSelector: ".step-item[data-step-id]",
+        onDragStart: () => {
+            if (saveTimeout) {
+                clearTimeout(saveTimeout);
+                saveTimeout = null;
+            }
+            if (editingField?.type === "step") {
+                editingField = null;
+            }
+        },
+        onStateChange: (snapshot) => {
+            isDraggingSteps = snapshot.isDragging;
+            draggedStepId = snapshot.draggedStepId;
+            stepDropIndicatorY = snapshot.indicatorY;
+        },
+        onReorder: (nextSteps) => {
+            if (!task) return;
+            task.steps = nextSteps;
+            task = task;
+            scheduleSave();
+        },
+    });
     let expandedStepIds = new Set<string>();
     let editingField: { type: "title" | "note" | "step"; stepId?: string } | null = null;
     let detailContainerEl: HTMLElement | null = null;
@@ -641,6 +667,7 @@
     });
 
     onDestroy(() => {
+        stepDnd.destroy();
         commitDraftStep();
         void flushSaveSync();
         clearLinkedNoteSyncTimer();
@@ -1687,46 +1714,7 @@
         });
     }
 
-    function handleDndConsider(e: CustomEvent<{ items: TaskStep[]; info: any }>) {
-        if (!task) return;
-        const trigger = e.detail.info?.trigger || "unknown";
-        const incoming = e.detail.items || [];
-
-        if (!isDraggingSteps) {
-            isDraggingSteps = true;
-            preDndSteps = task.steps ? task.steps.map(s => ({ ...s })) : [];
-            if (saveTimeout) {
-                clearTimeout(saveTimeout);
-                saveTimeout = null;
-            }
-            void Logger.log(`[DND Detail] Drag started: taskId="${task.id}", preCount=${preDndSteps.length}, trigger=${trigger}`, {
-                stepIds: preDndSteps.map(s => s.id)
-            });
-            console.log(`[FluentTasks DND] Drag started: taskId=${task.id}, count=${preDndSteps.length}, trigger=${trigger}`);
-        }
-
-        void Logger.log(`[DND Detail] Consider: trigger=${trigger}, incomingCount=${incoming.length}`);
-        task.steps = incoming;
-        task = task;
-    }
-
-    function handleDndFinalize(e: CustomEvent<{ items: TaskStep[]; info: any }>) {
-        if (!task) return;
-        const trigger = e.detail.info?.trigger || "unknown";
-        const incoming = e.detail.items || [];
-
-        void Logger.log(`[DND Detail] Finalize initiated: trigger=${trigger}, incomingCount=${incoming.length}, preCount=${preDndSteps.length}`);
-        console.log(`[FluentTasks DND] Finalize: trigger=${trigger}, incoming=${incoming.length}, preCount=${preDndSteps.length}`);
-
-        const safeSteps = reconcileDndSteps(preDndSteps, incoming, trigger);
-        task.steps = safeSteps;
-        task = task;
-        isDraggingSteps = false;
-        preDndSteps = [];
-
-        void Logger.log(`[DND Detail] Finalize completed: finalCount=${safeSteps.length}, stepIds=${safeSteps.map(s => s.id).join(",")}`);
-        scheduleSave();
-    }
+    // Step Drag & Drop is handled by stepDnd (StepPointerDndController).
 
     // =============================================
     // Note
@@ -2563,27 +2551,30 @@
                 {#if task.steps && task.steps.length > 0}
                     <div
                         class="steps-dnd-zone"
-                        use:dndzone={{
-                            items: task.steps,
-                            flipDurationMs: DND_FLIP_DURATION,
-                            dropAnimationDisabled: true,
-                            dropTargetStyle: {},
-                            type: 'task-step-' + task.id
-                        }}
-                        on:consider={handleDndConsider}
-                        on:finalize={handleDndFinalize}
+                        bind:this={stepsZoneEl}
                     >
+                        {#if stepDropIndicatorY !== null}
+                            <div
+                                class="step-drop-indicator"
+                                style="transform: translate3d(0, {stepDropIndicatorY}px, 0);"
+                                aria-hidden="true"
+                            ></div>
+                        {/if}
                         {#each task.steps as step (step.id)}
                             <!-- svelte-ignore a11y-click-events-have-key-events -->
                             <!-- svelte-ignore a11y-no-static-element-interactions -->
                             <div class="step-item"
                                  data-step-id={step.id}
                                  class:is-center-aligned={centerAlignTasks}
+                                 class:is-step-drag-source={draggedStepId === step.id}
                                  class:is-step-collapsed={isStepCollapsed(step, expandedStepIds, collapseCompletedSteps, isModal)}
-                                 animate:translateFlip={{ duration: DND_FLIP_DURATION, enabled: isDraggingSteps }}
                                  on:click={(e) => handleStepItemClick(e, step.id)}>
                                 <div class="step-left-controls">
-                                    <span class="step-drag-handle" title="Drag to reorder">
+                                    <span
+                                        class="step-drag-handle"
+                                        title="Drag to reorder"
+                                        on:pointerdown={(e) => stepDnd.startPointerDown(e, step)}
+                                    >
                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
                                             <circle cx="9" cy="5" r="1.8"/>
                                             <circle cx="15" cy="5" r="1.8"/>

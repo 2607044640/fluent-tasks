@@ -1542,6 +1542,7 @@ body .task-detail-floating-modal.is-fullscreen .detail-title-input:focus {
 }
 
 .steps-dnd-zone {
+    position: relative;
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -1563,6 +1564,7 @@ body .task-detail-floating-modal.is-fullscreen .detail-title-input:focus {
     flex-shrink: 0;
     user-select: none;
     -webkit-user-select: none;
+    touch-action: none;
 }
 
 .step-item:hover .step-drag-handle {
@@ -6396,6 +6398,7 @@ body .task-steps-floating-modal .modal-content.task-steps-modal-content {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
+    scroll-behavior: auto !important;
     scrollbar-width: thin;
     padding: 24px 32px 32px 32px;
     box-sizing: border-box;
@@ -6420,6 +6423,7 @@ body .task-steps-floating-modal .modal-content.task-steps-modal-content {
 }
 
 .task-steps-list {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -6441,6 +6445,7 @@ body .task-steps-floating-modal .modal-content.task-steps-modal-content {
     flex-shrink: 0;
     user-select: none;
     -webkit-user-select: none;
+    touch-action: none;
 }
 
 .steps-modal-item:hover .steps-modal-drag-handle {
@@ -11193,6 +11198,89 @@ body .task-detail-floating-modal .meta-chip mark.task-steps-search-mark.is-activ
     align-items: center;
     gap: 8px;
 }
+
+/* =============================================
+   Pointer-based Step Drag & Drop (Physics Engine)
+   ============================================= */
+body.fluent-step-dragging,
+body.fluent-step-dragging * {
+    cursor: grabbing !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+}
+
+.step-item.is-step-drag-source,
+.steps-modal-item.is-step-drag-source {
+    opacity: 0.32;
+}
+
+.step-drop-indicator {
+    position: absolute;
+    top: -1px;
+    left: 0;
+    right: 0;
+    height: 2.5px;
+    border-radius: 2px;
+    background: var(--todo-accent, var(--interactive-accent, #8b5cf6));
+    box-shadow: 0 0 8px 1px var(--todo-accent-glow, rgba(139, 92, 246, 0.55));
+    pointer-events: none;
+    z-index: 100;
+    will-change: transform;
+}
+
+.step-drop-indicator::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--todo-accent, var(--interactive-accent, #8b5cf6));
+    box-shadow: 0 0 6px 1px var(--todo-accent-glow, rgba(139, 92, 246, 0.75));
+}
+
+.fluent-step-drag-ghost {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 99999;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 340px;
+    padding: 6px 12px 6px 9px;
+    border-radius: 8px;
+    background: var(--background-primary, #1e1e1e);
+    border: 1px solid var(--todo-accent, var(--interactive-accent, #8b5cf6));
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    color: var(--todo-text-main, var(--text-normal, #eee));
+    font-size: 13px;
+    line-height: 1.35;
+    will-change: transform;
+}
+
+.fluent-step-drag-ghost.is-done .fluent-step-drag-ghost-text {
+    text-decoration: line-through;
+    opacity: 0.6;
+}
+
+.fluent-step-drag-ghost-grip {
+    color: var(--todo-accent, var(--interactive-accent, #8b5cf6));
+    font-size: 12px;
+    letter-spacing: -1px;
+    flex-shrink: 0;
+    opacity: 0.9;
+}
+
+.fluent-step-drag-ghost-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 
 
 

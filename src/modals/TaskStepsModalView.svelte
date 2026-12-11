@@ -1,7 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from "svelte";
-    import { dndzone } from "svelte-dnd-action";
-    import { translateFlip } from "../utils/dndUtils";
+    import { StepPointerDndController } from "../utils/stepPointerDnd";
     import type { TaskItem, TaskStep } from "../types";
     import { EventName } from "../types";
     import { SAVE_DEBOUNCE_MS } from "../constants";
@@ -13,7 +12,7 @@
         type PreviewClickCaretContext,
     } from "../utils/markdownCaretUtils";
     import type { DataService } from "../DataService";
-    import { ensureStepIds, persistableSteps, reconcileDndSteps } from "../utils/stepIds";
+    import { ensureStepIds, persistableSteps } from "../utils/stepIds";
     import { Logger } from "../Logger";
     import TaskImageThumbnail from "../components/TaskImageThumbnail.svelte";
     import TaskImageStrip from "../components/TaskImageStrip.svelte";
@@ -78,10 +77,36 @@
     let hoveredImageRef: { imageRef: string; stepId?: string; isNewDraft?: boolean } | null = null;
     let addInputEl: HTMLTextAreaElement;
     let modalBodyEl: HTMLElement;
+    let stepsListEl: HTMLElement | null = null;
     let saveTimeout: any = null;
     let isDraggingSteps: boolean = false;
-    let preDndSteps: TaskStep[] = [];
-    const DND_FLIP_DURATION = 150;
+    let draggedStepId: string | null = null;
+    let stepDropIndicatorY: number | null = null;
+
+    const stepDnd = new StepPointerDndController({
+        getSteps: () => steps,
+        getListEl: () => stepsListEl,
+        getScrollEl: () => modalBodyEl ?? null,
+        itemSelector: ".steps-modal-item[data-step-id]",
+        onDragStart: () => {
+            if (saveTimeout) {
+                window.clearTimeout(saveTimeout);
+                saveTimeout = null;
+            }
+            if (editingStepId) {
+                editingStepId = null;
+            }
+        },
+        onStateChange: (snapshot) => {
+            isDraggingSteps = snapshot.isDragging;
+            draggedStepId = snapshot.draggedStepId;
+            stepDropIndicatorY = snapshot.indicatorY;
+        },
+        onReorder: (nextSteps) => {
+            steps = nextSteps;
+            void persistTask();
+        },
+    });
 
     // In-Modal Search (Ctrl+F) State
     interface SearchMatch {
@@ -409,44 +434,7 @@
         });
     }
 
-    function handleDndConsider(e: CustomEvent<{ items: TaskStep[]; info: any }>) {
-        if (!task) return;
-        const trigger = e.detail.info?.trigger || "unknown";
-        const incoming = e.detail.items || [];
-
-        if (!isDraggingSteps) {
-            isDraggingSteps = true;
-            preDndSteps = steps ? steps.map(s => ({ ...s })) : [];
-            if (saveTimeout) {
-                window.clearTimeout(saveTimeout);
-                saveTimeout = null;
-            }
-            void Logger.log(`[DND Modal] Drag started: taskId="${task.id}", preCount=${preDndSteps.length}, trigger=${trigger}`, {
-                stepIds: preDndSteps.map(s => s.id)
-            });
-            console.log(`[FluentTasks DND Modal] Drag started: taskId=${task.id}, count=${preDndSteps.length}, trigger=${trigger}`);
-        }
-
-        void Logger.log(`[DND Modal] Consider: trigger=${trigger}, incomingCount=${incoming.length}`);
-        steps = incoming;
-    }
-
-    async function handleDndFinalize(e: CustomEvent<{ items: TaskStep[]; info: any }>) {
-        if (!task) return;
-        const trigger = e.detail.info?.trigger || "unknown";
-        const incoming = e.detail.items || [];
-
-        void Logger.log(`[DND Modal] Finalize initiated: trigger=${trigger}, incomingCount=${incoming.length}, preCount=${preDndSteps.length}`);
-        console.log(`[FluentTasks DND Modal] Finalize: trigger=${trigger}, incoming=${incoming.length}, preCount=${preDndSteps.length}`);
-
-        const safeSteps = reconcileDndSteps(preDndSteps, incoming, trigger);
-        steps = safeSteps;
-        isDraggingSteps = false;
-        preDndSteps = [];
-
-        void Logger.log(`[DND Modal] Finalize completed: finalCount=${safeSteps.length}, stepIds=${safeSteps.map(s => s.id).join(",")}`);
-        await persistTask();
-    }
+    // Step Drag & Drop is handled by stepDnd (StepPointerDndController).
 
     function hasActiveTextSelection(): boolean {
         const active = document.activeElement;
@@ -980,6 +968,7 @@
     }
 
     onDestroy(() => {
+        stepDnd.destroy();
         commitDraftStep();
         flushSaveSync();
         if (copiedInfoTimer) {
@@ -1147,16 +1136,15 @@
         {:else}
             <div
                 class="task-steps-list"
-                use:dndzone={{
-                    items: steps,
-                    flipDurationMs: DND_FLIP_DURATION,
-                    dropAnimationDisabled: true,
-                    dropTargetStyle: {},
-                    type: 'task-step-' + task.id
-                }}
-                on:consider={handleDndConsider}
-                on:finalize={handleDndFinalize}
+                bind:this={stepsListEl}
             >
+                {#if stepDropIndicatorY !== null}
+                    <div
+                        class="step-drop-indicator"
+                        style="transform: translate3d(0, {stepDropIndicatorY}px, 0);"
+                        aria-hidden="true"
+                    ></div>
+                {/if}
                 {#each steps as step (step.id)}
                     <!-- svelte-ignore a11y-click-events-have-key-events -->
                     <!-- svelte-ignore a11y-no-static-element-interactions -->
@@ -1165,13 +1153,17 @@
                         data-step-id={step.id}
                         class:is-done={step.done}
                         class:is-center-aligned={centerAlignTasks}
+                        class:is-step-drag-source={draggedStepId === step.id}
                         class:is-step-collapsed={isStepCollapsed(step, expandedStepIds, collapseCompletedSteps, true)}
-                        animate:translateFlip={{ duration: DND_FLIP_DURATION, enabled: isDraggingSteps }}
                         on:click={(e) => handleStepItemClick(e, step.id)}
                     >
                         <div class="steps-modal-left-controls">
                             <!-- Drag handle -->
-                            <span class="steps-modal-drag-handle" title="Drag to reorder">
+                            <span
+                                class="steps-modal-drag-handle"
+                                title="Drag to reorder"
+                                on:pointerdown={(e) => stepDnd.startPointerDown(e, step)}
+                            >
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                                     <circle cx="9" cy="5" r="1.8" />
                                     <circle cx="15" cy="5" r="1.8" />
