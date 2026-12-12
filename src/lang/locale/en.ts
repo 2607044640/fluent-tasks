@@ -266,6 +266,7 @@ const en = {
     setting_undo_duration_desc: "Duration in seconds that the floating undo toast remains visible after deleting a task, step, or list (default: 2.5s).",
     setting_hide_ribbon_title: "System: Hide Ribbon Icon",
     setting_hide_ribbon_desc: "Hide the Fluent Tasks icon in the left ribbon.",
+    restore_history_menu: "Restore history",
 };
 
 export default en;

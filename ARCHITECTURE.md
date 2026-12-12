@@ -23,7 +23,7 @@ Fluent Tasks (`manifest.json` id `fluent-tasks`, v1.0.60) is an Obsidian plugin.
 | Recurrence | [recurrence-engine](./docs/modules/recurrence-engine.md) | `RecurrenceService`, `timeUtils` | File writes, Svelte widgets |
 | Linked notes | [linked-notes](./docs/modules/linked-notes.md) | `LinkedNoteService`, delete-confirm modal | List parse, recurrence |
 | Search & filter | [query-search](./docs/modules/query-search.md) | `searchTasks`, `TaskSearchModal`, `filterSidebarTree` | Ranking / query language |
-| Svelte UI | [svelte-ui](./docs/modules/svelte-ui.md) | ItemViews, Quick/Detail/Steps/Color modals, UI utils | Settings tab widgets |
+| Svelte UI | [svelte-ui](./docs/modules/svelte-ui.md) | ItemViews, Quick/Detail/Steps/History/Color modals, UI utils | Settings tab widgets |
 | Settings | [settings](./docs/modules/settings.md) | `FluentTasksSettings`, `saveData` | Task file schema |
 
 ## Runtime Surface

@@ -267,6 +267,7 @@ const zhCn: typeof en = {
     setting_undo_duration_desc: "删除任务、步骤或列表后，右下角悬浮撤销提示气泡保留显示的秒数（默认：2.5秒）。",
     setting_hide_ribbon_title: "系统：隐藏左侧活动栏图标",
     setting_hide_ribbon_desc: "隐藏 Obsidian 左侧活动栏（Ribbon）中的 Fluent Tasks 列表图标。",
+    restore_history_menu: "恢复历史版本",
 };
 
 export default zhCn;

@@ -15,7 +15,7 @@ export interface TaskUpdateAction {
     categoryFilepath: string;
     beforeTask: TaskItem;
     afterTask: TaskItem;
-    field: "weight" | "why" | "title" | "note" | "steps" | "images" | "completed" | "starred" | "schedule" | "general";
+    field: "weight" | "why" | "title" | "note" | "steps" | "images" | "completed" | "starred" | "schedule" | "restore" | "general";
     trashedImages?: TrashedImageBackup[];
     descriptionUndo: string;
     descriptionRedo: string;
@@ -223,6 +223,12 @@ export class HistoryService {
                     redo: `Restored schedule on "${titleSnippet}"`,
                 };
             }
+            case "restore": {
+                return {
+                    undo: `Reverted history restore on "${titleSnippet}"`,
+                    redo: `Reapplied history restore on "${titleSnippet}"`,
+                };
+            }
             default: {
                 return {
                     undo: `Reverted changes on "${titleSnippet}"`,
@@ -252,11 +258,12 @@ export class HistoryService {
         categoryFilepath: string,
         beforeTask: TaskItem,
         afterTask: TaskItem,
-        trashedImages?: TrashedImageBackup[]
+        trashedImages?: TrashedImageBackup[],
+        fieldOverride?: TaskUpdateAction["field"]
     ): void {
         if (this.isUndoingOrRedoing) return;
 
-        const field = this.detectField(beforeTask, afterTask);
+        const field = fieldOverride ?? this.detectField(beforeTask, afterTask);
         // If nothing meaningful changed, skip
         if (field === "general" && JSON.stringify(beforeTask) === JSON.stringify(afterTask)) {
             return;
@@ -267,6 +274,7 @@ export class HistoryService {
 
         // Merge rapid consecutive edits on same task & field (e.g. continuous weight wheel, text input)
         if (
+            field !== "restore" &&
             lastAction &&
             lastAction.type === "task_update" &&
             lastAction.taskId === afterTask.id &&

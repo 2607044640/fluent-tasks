@@ -18,6 +18,7 @@
     import { TaskStepsModal } from "./modals/TaskStepsModal";
     import { FocusedListsModal } from "./modals/FocusedListsModal";
     import { BackupModal } from "./modals/BackupModal";
+    import { TaskHistoryModal } from "./modals/TaskHistoryModal";
     import { MoveToSuggestModal } from "./modals/MoveToSuggestModal";
     import { t, isChinese } from "./lang/helpers";
     import { Logger } from "./Logger";
@@ -3925,6 +3926,31 @@
             });
         }
 
+        const executeRestoreHistory = () => {
+            if (!plugin?.app || !currentCategory) return;
+            new TaskHistoryModal(
+                plugin.app,
+                plugin,
+                dataService,
+                task,
+                actualSource || currentCategory.filepath,
+                () => {
+                    if (currentCategory?.filepath === STARRED_CATEGORY_PATH) {
+                        void loadTasks();
+                    }
+                }
+            ).open();
+        };
+
+        const restoreHistoryLabel = t("restore_history_menu") || "Restore history";
+        menu.addItem((item: any) => {
+            item.setTitle(`${restoreHistoryLabel} (H)`)
+                .setIcon("history")
+                .onClick(() => {
+                    executeRestoreHistory();
+                });
+        });
+
         const executeDelete = async () => {
             const catPath = (currentCategory!.filepath === STARRED_CATEGORY_PATH && task.sourceFilepath)
                 ? task.sourceFilepath
@@ -3986,6 +4012,12 @@
                     menu.hide();
                     executeMoveTo();
                 }
+            } else if (key === "h") {
+                ke.preventDefault();
+                ke.stopPropagation();
+                cleanupMenuKeydown();
+                menu.hide();
+                executeRestoreHistory();
             } else if (key === "d") {
                 ke.preventDefault();
                 ke.stopPropagation();

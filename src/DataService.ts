@@ -6,7 +6,7 @@ import { TaskService } from "./services/TaskService";
 import { LinkedNoteService } from "./services/LinkedNoteService";
 import { getFlatCategories } from "./utils/sidebarTreeUtils";
 import { getAllImagesInTask, cleanupOrphanImages, isSameImageRef } from "./utils/imageAttachmentUtils";
-import type { HistoryService } from "./services/HistoryService";
+import type { HistoryService, TaskUpdateAction } from "./services/HistoryService";
 
 /**
  * DataService.ts
@@ -236,7 +236,11 @@ export class DataService {
         return createdTask;
     }
 
-    async updateTask(categoryFilepath: string, updatedTask: TaskItem): Promise<TrashedImageBackup[]> {
+    async updateTask(
+        categoryFilepath: string,
+        updatedTask: TaskItem,
+        options?: { historyFieldOverride?: TaskUpdateAction["field"] }
+    ): Promise<TrashedImageBackup[]> {
         const effectiveFilepath = categoryFilepath === STARRED_CATEGORY_PATH
             ? (updatedTask.sourceFilepath || await this.findCategoryForTaskId(updatedTask.id) || categoryFilepath)
             : categoryFilepath;
@@ -272,7 +276,13 @@ export class DataService {
         }
 
         if (oldTask && this.historySvc && !this.historySvc.isUndoingOrRedoing) {
-            this.historySvc.recordTaskUpdate(effectiveFilepath, oldTask, updatedTask, trashedImages);
+            this.historySvc.recordTaskUpdate(
+                effectiveFilepath,
+                oldTask,
+                updatedTask,
+                trashedImages,
+                options?.historyFieldOverride
+            );
         }
 
         return trashedImages;

@@ -32,7 +32,7 @@ __export(main_exports, {
   default: () => FluentTasksPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian32 = require("obsidian");
+var import_obsidian35 = require("obsidian");
 
 // src/types.ts
 var VIEW_TYPE_SIDEBAR = "fluent-tasks-sidebar";
@@ -954,7 +954,8 @@ var en = {
   setting_undo_duration_title: "System: Deletion Undo Duration",
   setting_undo_duration_desc: "Duration in seconds that the floating undo toast remains visible after deleting a task, step, or list (default: 2.5s).",
   setting_hide_ribbon_title: "System: Hide Ribbon Icon",
-  setting_hide_ribbon_desc: "Hide the Fluent Tasks icon in the left ribbon."
+  setting_hide_ribbon_desc: "Hide the Fluent Tasks icon in the left ribbon.",
+  restore_history_menu: "Restore history"
 };
 var en_default = en;
 
@@ -1209,7 +1210,8 @@ var zhCn = {
   setting_undo_duration_title: "\u7CFB\u7EDF\uFF1A\u5220\u9664\u64A4\u9500\u6C14\u6CE1\u4FDD\u7559\u65F6\u957F",
   setting_undo_duration_desc: "\u5220\u9664\u4EFB\u52A1\u3001\u6B65\u9AA4\u6216\u5217\u8868\u540E\uFF0C\u53F3\u4E0B\u89D2\u60AC\u6D6E\u64A4\u9500\u63D0\u793A\u6C14\u6CE1\u4FDD\u7559\u663E\u793A\u7684\u79D2\u6570\uFF08\u9ED8\u8BA4\uFF1A2.5\u79D2\uFF09\u3002",
   setting_hide_ribbon_title: "\u7CFB\u7EDF\uFF1A\u9690\u85CF\u5DE6\u4FA7\u6D3B\u52A8\u680F\u56FE\u6807",
-  setting_hide_ribbon_desc: "\u9690\u85CF Obsidian \u5DE6\u4FA7\u6D3B\u52A8\u680F\uFF08Ribbon\uFF09\u4E2D\u7684 Fluent Tasks \u5217\u8868\u56FE\u6807\u3002"
+  setting_hide_ribbon_desc: "\u9690\u85CF Obsidian \u5DE6\u4FA7\u6D3B\u52A8\u680F\uFF08Ribbon\uFF09\u4E2D\u7684 Fluent Tasks \u5217\u8868\u56FE\u6807\u3002",
+  restore_history_menu: "\u6062\u590D\u5386\u53F2\u7248\u672C"
 };
 var zh_cn_default = zhCn;
 
@@ -4351,7 +4353,7 @@ var DataService = class {
     }
     return createdTask;
   }
-  async updateTask(categoryFilepath, updatedTask) {
+  async updateTask(categoryFilepath, updatedTask, options) {
     const effectiveFilepath = categoryFilepath === STARRED_CATEGORY_PATH ? updatedTask.sourceFilepath || await this.findCategoryForTaskId(updatedTask.id) || categoryFilepath : categoryFilepath;
     if (categoryFilepath === STARRED_CATEGORY_PATH && !effectiveFilepath) {
       throw new Error(`Failed to locate source category for task ${updatedTask.id}`);
@@ -4379,7 +4381,13 @@ var DataService = class {
       }
     }
     if (oldTask && this.historySvc && !this.historySvc.isUndoingOrRedoing) {
-      this.historySvc.recordTaskUpdate(effectiveFilepath, oldTask, updatedTask, trashedImages);
+      this.historySvc.recordTaskUpdate(
+        effectiveFilepath,
+        oldTask,
+        updatedTask,
+        trashedImages,
+        options == null ? void 0 : options.historyFieldOverride
+      );
     }
     return trashedImages;
   }
@@ -5126,7 +5134,7 @@ function fix_and_outro_and_destroy_block(block, lookup) {
   block.f();
   outro_and_destroy_block(block, lookup);
 }
-function update_keyed_each(old_blocks, dirty, get_key, dynamic, ctx, list, lookup, node, destroy, create_each_block14, next2, get_context) {
+function update_keyed_each(old_blocks, dirty, get_key, dynamic, ctx, list, lookup, node, destroy, create_each_block16, next2, get_context) {
   let o = old_blocks.length;
   let n = list.length;
   let i = o;
@@ -5143,7 +5151,7 @@ function update_keyed_each(old_blocks, dirty, get_key, dynamic, ctx, list, looku
     const key = get_key(child_ctx);
     let block = lookup.get(key);
     if (!block) {
-      block = create_each_block14(key, child_ctx);
+      block = create_each_block16(key, child_ctx);
       block.c();
     } else if (dynamic) {
       updates.push(() => block.p(child_ctx, dirty));
@@ -5265,7 +5273,7 @@ function make_dirty(component, i) {
   }
   component.$$.dirty[i / 31 | 0] |= 1 << i % 31;
 }
-function init(component, options, instance17, create_fragment17, not_equal, props, append_styles2 = null, dirty = [-1]) {
+function init(component, options, instance19, create_fragment19, not_equal, props, append_styles2 = null, dirty = [-1]) {
   const parent_component = current_component;
   set_current_component(component);
   const $$ = component.$$ = {
@@ -5291,7 +5299,7 @@ function init(component, options, instance17, create_fragment17, not_equal, prop
   };
   append_styles2 && append_styles2($$.root);
   let ready = false;
-  $$.ctx = instance17 ? instance17(component, options.props || {}, (i, ret, ...rest) => {
+  $$.ctx = instance19 ? instance19(component, options.props || {}, (i, ret, ...rest) => {
     const value = rest.length ? rest[0] : ret;
     if ($$.ctx && not_equal($$.ctx[i], $$.ctx[i] = value)) {
       if (!$$.skip_bound && $$.bound[i])
@@ -5304,7 +5312,7 @@ function init(component, options, instance17, create_fragment17, not_equal, prop
   $$.update();
   ready = true;
   run_all($$.before_update);
-  $$.fragment = create_fragment17 ? create_fragment17($$.ctx) : false;
+  $$.fragment = create_fragment19 ? create_fragment19($$.ctx) : false;
   if (options.target) {
     if (options.hydrate) {
       start_hydrating();
@@ -11950,7 +11958,7 @@ function isStepCollapsed(step, expandedStepIds, collapseSetting = true, isModal 
 }
 
 // src/TaskMainView.svelte
-var import_obsidian20 = require("obsidian");
+var import_obsidian23 = require("obsidian");
 
 // src/modals/ConfirmDeleteLinkedNoteModal.ts
 var import_obsidian9 = require("obsidian");
@@ -14340,7 +14348,7 @@ function create_each_block2(key_1, ctx) {
   let current;
   let mounted;
   let dispose;
-  function func3() {
+  function func4() {
     return (
       /*func*/
       ctx[22](
@@ -14349,7 +14357,7 @@ function create_each_block2(key_1, ctx) {
       )
     );
   }
-  function func_13() {
+  function func_14() {
     return (
       /*func_1*/
       ctx[23](
@@ -14358,7 +14366,7 @@ function create_each_block2(key_1, ctx) {
       )
     );
   }
-  function func_22(...args) {
+  function func_23(...args) {
     return (
       /*func_2*/
       ctx[24](
@@ -14368,7 +14376,7 @@ function create_each_block2(key_1, ctx) {
       )
     );
   }
-  function func_32() {
+  function func_33() {
     return (
       /*func_3*/
       ctx[25](
@@ -14397,19 +14405,19 @@ function create_each_block2(key_1, ctx) {
       ),
       onDelete: (
         /*onDelete*/
-        ctx[6] ? func3 : void 0
+        ctx[6] ? func4 : void 0
       ),
       onCut: (
         /*onCut*/
-        ctx[7] ? func_13 : void 0
+        ctx[7] ? func_14 : void 0
       ),
       onHover: (
         /*onHover*/
-        ctx[8] ? func_22 : void 0
+        ctx[8] ? func_23 : void 0
       ),
       onClick: (
         /*onClick*/
-        ctx[9] ? func_32 : void 0
+        ctx[9] ? func_33 : void 0
       )
     }
   });
@@ -14521,19 +14529,19 @@ function create_each_block2(key_1, ctx) {
       if (dirty[0] & /*onDelete, images*/
       66)
         taskimagethumbnail_changes.onDelete = /*onDelete*/
-        ctx[6] ? func3 : void 0;
+        ctx[6] ? func4 : void 0;
       if (dirty[0] & /*onCut, images*/
       130)
         taskimagethumbnail_changes.onCut = /*onCut*/
-        ctx[7] ? func_13 : void 0;
+        ctx[7] ? func_14 : void 0;
       if (dirty[0] & /*onHover, isDragging, images*/
       2306)
         taskimagethumbnail_changes.onHover = /*onHover*/
-        ctx[8] ? func_22 : void 0;
+        ctx[8] ? func_23 : void 0;
       if (dirty[0] & /*onClick, images*/
       514)
         taskimagethumbnail_changes.onClick = /*onClick*/
-        ctx[9] ? func_32 : void 0;
+        ctx[9] ? func_33 : void 0;
       taskimagethumbnail.$set(taskimagethumbnail_changes);
       if (!current || dirty[0] & /*images*/
       2 && div_data_image_index_value !== (div_data_image_index_value = /*idx*/
@@ -15014,13 +15022,13 @@ function instance4($$self, $$props, $$invalidate) {
     resetDragState();
     removeClickShield();
   });
-  const func3 = (imgRef) => onDelete(imgRef);
-  const func_13 = (imgRef) => onCut(imgRef);
-  const func_22 = (imgRef, isHovered) => {
+  const func4 = (imgRef) => onDelete(imgRef);
+  const func_14 = (imgRef) => onCut(imgRef);
+  const func_23 = (imgRef, isHovered) => {
     if (!isDragging2)
       onHover(imgRef, isHovered);
   };
-  const func_32 = (imgRef) => onClick(imgRef);
+  const func_33 = (imgRef) => onClick(imgRef);
   const pointerdown_handler = (idx, imgRef, e) => handleSlotPointerDown(e, idx, imgRef);
   const mousedown_handler = (e) => {
     if (canReorder && e.button === 0 && !isDeleteBtnTarget(e)) {
@@ -15096,10 +15104,10 @@ function instance4($$self, $$props, $$invalidate) {
     canReorder,
     handleSlotPointerDown,
     onReorder,
-    func3,
-    func_13,
-    func_22,
-    func_32,
+    func4,
+    func_14,
+    func_23,
+    func_33,
     pointerdown_handler,
     mousedown_handler,
     touchstart_handler,
@@ -17581,7 +17589,7 @@ function create_if_block_42(ctx) {
 function create_if_block_10(ctx) {
   let taskimagestrip;
   let current;
-  function func3(...args) {
+  function func4(...args) {
     return (
       /*func*/
       ctx[76](
@@ -17591,7 +17599,7 @@ function create_if_block_10(ctx) {
       )
     );
   }
-  function func_13(...args) {
+  function func_14(...args) {
     return (
       /*func_1*/
       ctx[77](
@@ -17601,7 +17609,7 @@ function create_if_block_10(ctx) {
       )
     );
   }
-  function func_22(...args) {
+  function func_23(...args) {
     return (
       /*func_2*/
       ctx[78](
@@ -17611,7 +17619,7 @@ function create_if_block_10(ctx) {
       )
     );
   }
-  function func_32(...args) {
+  function func_33(...args) {
     return (
       /*func_3*/
       ctx[79](
@@ -17639,10 +17647,10 @@ function create_if_block_10(ctx) {
         /*centerAlignTasks*/
         ctx[1]
       ),
-      onDelete: func3,
-      onCut: func_13,
-      onReorder: func_22,
-      onHover: func_32
+      onDelete: func4,
+      onCut: func_14,
+      onReorder: func_23,
+      onHover: func_33
     }
   });
   return {
@@ -17673,16 +17681,16 @@ function create_if_block_10(ctx) {
         ctx[1];
       if (dirty[0] & /*steps*/
       64)
-        taskimagestrip_changes.onDelete = func3;
+        taskimagestrip_changes.onDelete = func4;
       if (dirty[0] & /*steps*/
       64)
-        taskimagestrip_changes.onCut = func_13;
+        taskimagestrip_changes.onCut = func_14;
       if (dirty[0] & /*steps*/
       64)
-        taskimagestrip_changes.onReorder = func_22;
+        taskimagestrip_changes.onReorder = func_23;
       if (dirty[0] & /*steps, hoveredImageRef*/
       131136)
-        taskimagestrip_changes.onHover = func_32;
+        taskimagestrip_changes.onHover = func_33;
       taskimagestrip.$set(taskimagestrip_changes);
     },
     i(local) {
@@ -17804,7 +17812,7 @@ function create_if_block_82(ctx) {
     ctx[129]
   );
   let current;
-  function func_4() {
+  function func_42() {
     return (
       /*func_4*/
       ctx[84](
@@ -17813,7 +17821,7 @@ function create_if_block_82(ctx) {
       )
     );
   }
-  function func_5(...args) {
+  function func_52(...args) {
     return (
       /*func_5*/
       ctx[85](
@@ -17823,7 +17831,7 @@ function create_if_block_82(ctx) {
       )
     );
   }
-  function func_62() {
+  function func_63() {
     return (
       /*func_6*/
       ctx[86](
@@ -17832,7 +17840,7 @@ function create_if_block_82(ctx) {
       )
     );
   }
-  function func_72() {
+  function func_73() {
     return (
       /*func_7*/
       ctx[87](
@@ -17865,10 +17873,10 @@ function create_if_block_82(ctx) {
     ),
     submitOnEnter: true,
     extraClass: "steps-modal-live-editor",
-    onFocus: func_4,
-    onInput: func_5,
-    onBlur: func_62,
-    onSubmit: func_72,
+    onFocus: func_42,
+    onInput: func_52,
+    onBlur: func_63,
+    onSubmit: func_73,
     onEscape: (
       /*func_8*/
       ctx[88]
@@ -17908,16 +17916,16 @@ function create_if_block_82(ctx) {
         ctx[129].done;
       if (dirty[0] & /*focusedStepId, steps*/
       16448)
-        livemarkdowneditor_changes.onFocus = func_4;
+        livemarkdowneditor_changes.onFocus = func_42;
       if (dirty[0] & /*steps*/
       64)
-        livemarkdowneditor_changes.onInput = func_5;
+        livemarkdowneditor_changes.onInput = func_52;
       if (dirty[0] & /*steps*/
       64)
-        livemarkdowneditor_changes.onBlur = func_62;
+        livemarkdowneditor_changes.onBlur = func_63;
       if (dirty[0] & /*steps*/
       64)
-        livemarkdowneditor_changes.onSubmit = func_72;
+        livemarkdowneditor_changes.onSubmit = func_73;
       livemarkdowneditor.$set(livemarkdowneditor_changes);
     },
     i(local) {
@@ -20395,10 +20403,10 @@ function instance6($$self, $$props, $$invalidate) {
   const keydown_handler = (step, e) => (e.key === "Enter" || e.key === " ") && toggleStep(step.id);
   const click_handler_2 = (step) => toggleStepCollapse(step.id);
   const keydown_handler_1 = (step, e) => e.key === "Enter" && toggleStepCollapse(step.id);
-  const func3 = (step, imgRef) => removeImageFromStep(step.id, imgRef);
-  const func_13 = (step, imgRef) => removeImageFromStep(step.id, imgRef);
-  const func_22 = (step, newImages) => reorderImagesInStep(step.id, newImages);
-  const func_32 = (step, imgRef, isHovered) => {
+  const func4 = (step, imgRef) => removeImageFromStep(step.id, imgRef);
+  const func_14 = (step, imgRef) => removeImageFromStep(step.id, imgRef);
+  const func_23 = (step, newImages) => reorderImagesInStep(step.id, newImages);
+  const func_33 = (step, imgRef, isHovered) => {
     if (isHovered && step.id) {
       $$invalidate(17, hoveredImageRef = { imageRef: imgRef, stepId: step.id });
     } else if ((hoveredImageRef == null ? void 0 : hoveredImageRef.imageRef) === imgRef) {
@@ -20411,12 +20419,12 @@ function instance6($$self, $$props, $$invalidate) {
   const input_handler = (step, e) => handleStepInput(step.id, e.currentTarget.value);
   const blur_handler = (step) => handleStepBlur(step.id);
   const keydown_handler_2 = (step, e) => handleStepKeydown(e, step.id);
-  const func_4 = (step) => {
+  const func_42 = (step) => {
     $$invalidate(14, focusedStepId = step.id || null);
   };
-  const func_5 = (step, val) => handleStepInput(step.id, val);
-  const func_62 = (step) => handleStepBlur(step.id);
-  const func_72 = (step) => handleLiveStepEnter(step.id);
+  const func_52 = (step, val) => handleStepInput(step.id, val);
+  const func_63 = (step) => handleStepBlur(step.id);
+  const func_73 = (step) => handleLiveStepEnter(step.id);
   const func_8 = () => {
     flushSaveSync();
   };
@@ -20629,18 +20637,18 @@ function instance6($$self, $$props, $$invalidate) {
     keydown_handler,
     click_handler_2,
     keydown_handler_1,
-    func3,
-    func_13,
-    func_22,
-    func_32,
+    func4,
+    func_14,
+    func_23,
+    func_33,
     focus_handler,
     input_handler,
     blur_handler,
     keydown_handler_2,
-    func_4,
-    func_5,
-    func_62,
-    func_72,
+    func_42,
+    func_52,
+    func_63,
+    func_73,
     func_8,
     livemarkdowneditor_binding,
     click_handler_32,
@@ -34428,9 +34436,5261 @@ var BackupModal = class extends import_obsidian17.Modal {
   }
 };
 
-// src/modals/MoveToSuggestModal.ts
+// src/modals/TaskHistoryModal.ts
+var import_obsidian20 = require("obsidian");
+
+// src/modals/TaskHistoryModalView.svelte
+var import_obsidian19 = require("obsidian");
+
+// src/utils/taskHistoryUtils.ts
 var import_obsidian18 = require("obsidian");
-var MoveToSuggestModal = class extends import_obsidian18.FuzzySuggestModal {
+function getNormalizedWhys(task) {
+  if (task.whys && task.whys.length > 0)
+    return task.whys;
+  return task.why ? [task.why] : [];
+}
+function getNormalizedNoteLinks(task) {
+  if (task.note_links && task.note_links.length > 0)
+    return task.note_links;
+  return task.note_link ? [task.note_link] : [];
+}
+function getTaskContentFingerprint(task) {
+  var _a;
+  return JSON.stringify({
+    title: task.title || "",
+    completed: Boolean(task.completed),
+    starred: Boolean(task.starred),
+    weight: (_a = task.weight) != null ? _a : 5,
+    dueDate: task.dueDate || "",
+    recurrence: task.recurrence || null,
+    whys: getNormalizedWhys(task),
+    svgs: task.svgs || [],
+    steps: (task.steps || []).map((s) => ({
+      text: s.text || "",
+      done: Boolean(s.done),
+      images: s.images || []
+    })),
+    note: task.note || "",
+    note_links: getNormalizedNoteLinks(task),
+    task_note: task.task_note || "",
+    titleImages: task.titleImages || [],
+    images: task.images || [],
+    customMeta: task.customMeta || {}
+  });
+}
+function getChangedTaskFields(current, historical) {
+  var _a, _b;
+  const changed = [];
+  if ((current.title || "") !== (historical.title || ""))
+    changed.push("title");
+  if (JSON.stringify((current.steps || []).map((s) => ({ text: s.text || "", done: Boolean(s.done), images: s.images || [] }))) !== JSON.stringify((historical.steps || []).map((s) => ({ text: s.text || "", done: Boolean(s.done), images: s.images || [] })))) {
+    changed.push("steps");
+  }
+  if ((current.note || "") !== (historical.note || ""))
+    changed.push("note");
+  if (JSON.stringify(getNormalizedWhys(current)) !== JSON.stringify(getNormalizedWhys(historical)))
+    changed.push("why");
+  if (((_a = current.weight) != null ? _a : 5) !== ((_b = historical.weight) != null ? _b : 5))
+    changed.push("weight");
+  if (Boolean(current.completed) !== Boolean(historical.completed))
+    changed.push("completed");
+  if (Boolean(current.starred) !== Boolean(historical.starred))
+    changed.push("starred");
+  if ((current.dueDate || "") !== (historical.dueDate || "") || JSON.stringify(current.recurrence || null) !== JSON.stringify(historical.recurrence || null)) {
+    changed.push("schedule");
+  }
+  if (JSON.stringify(current.titleImages || []) !== JSON.stringify(historical.titleImages || []) || JSON.stringify(current.images || []) !== JSON.stringify(historical.images || [])) {
+    changed.push("images");
+  }
+  if ((current.task_note || "") !== (historical.task_note || "") || JSON.stringify(getNormalizedNoteLinks(current)) !== JSON.stringify(getNormalizedNoteLinks(historical))) {
+    changed.push("links");
+  }
+  if (JSON.stringify(current.customMeta || {}) !== JSON.stringify(historical.customMeta || {})) {
+    changed.push("custom");
+  }
+  return changed;
+}
+function formatConciseRelativeTime(createdAtMs, nowMs = Date.now(), zh = isChinese()) {
+  const diffMs = Math.max(0, nowMs - createdAtMs);
+  const mins = Math.floor(diffMs / 6e4);
+  if (mins < 1)
+    return zh ? "\u521A\u521A" : "now";
+  if (mins < 60)
+    return zh ? `${mins}\u5206\u949F\u524D` : `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24)
+    return zh ? `${hours}\u5C0F\u65F6\u524D` : `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30)
+    return zh ? `${days}\u5929\u524D` : `${days}d ago`;
+  const months = Math.floor(days / 30);
+  if (months < 12)
+    return zh ? `${months}\u4E2A\u6708\u524D` : `${months}mo ago`;
+  const years = Math.floor(days / 365);
+  return zh ? `${years}\u5E74\u524D` : `${years}y ago`;
+}
+function formatExactTime2(d) {
+  const pad = (n) => n.toString().padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function extractFilenameTimestampHint(filename) {
+  const full = filename.match(/(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})(\d{2})/);
+  if (full) {
+    return new Date(
+      Number(full[1]),
+      Number(full[2]) - 1,
+      Number(full[3]),
+      Number(full[4]),
+      Number(full[5]),
+      Number(full[6])
+    ).getTime();
+  }
+  const dateOnly = filename.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (dateOnly) {
+    return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]), 23, 59, 59).getTime();
+  }
+  return 0;
+}
+function findMatchingTaskInBackup(files, targetTask, preferredCategoryPath) {
+  var _a;
+  const candidatePaths = [];
+  if (preferredCategoryPath && preferredCategoryPath !== STARRED_CATEGORY_PATH && typeof files[preferredCategoryPath] === "string") {
+    candidatePaths.push(preferredCategoryPath);
+  }
+  for (const path of Object.keys(files)) {
+    if (path === preferredCategoryPath)
+      continue;
+    if (!path.endsWith(".md"))
+      continue;
+    const slashCount = (path.match(/\//g) || []).length;
+    if (slashCount <= 1) {
+      candidatePaths.push(path);
+    }
+  }
+  for (const path of candidatePaths) {
+    const content = files[path];
+    if (typeof content !== "string" || !content.includes(targetTask.id))
+      continue;
+    const parsed = MarkdownParser.parseTasksFromMarkdown(content);
+    const found = parsed.find((t2) => t2.id === targetTask.id);
+    if (found) {
+      return { task: found, sourceCategoryPath: path };
+    }
+  }
+  const targetFirstLine = (_a = cleanDisplayTitle(targetTask.title || "").split(/\r?\n/)[0]) == null ? void 0 : _a.trim();
+  if (targetFirstLine && preferredCategoryPath && typeof files[preferredCategoryPath] === "string") {
+    const parsed = MarkdownParser.parseTasksFromMarkdown(files[preferredCategoryPath]);
+    const found = parsed.find((t2) => {
+      var _a2;
+      return ((_a2 = cleanDisplayTitle(t2.title || "").split(/\r?\n/)[0]) == null ? void 0 : _a2.trim()) === targetFirstLine;
+    });
+    if (found) {
+      return { task: found, sourceCategoryPath: preferredCategoryPath };
+    }
+  }
+  return null;
+}
+async function scanTaskHistoryFromBackups(app, currentTask, categoryFilepath, options) {
+  var _a, _b;
+  const folders = [BackupService.BACKUP_FOLDER, BackupService.LEGACY_BACKUP_FOLDER];
+  const backupPaths = [];
+  for (const folder of folders) {
+    try {
+      if (await app.vault.adapter.exists(folder)) {
+        const listing = await app.vault.adapter.list(folder);
+        for (const rawPath of listing.files) {
+          if (!rawPath.endsWith(".json"))
+            continue;
+          const normPath = (0, import_obsidian18.normalizePath)(rawPath);
+          const filename = normPath.split("/").pop() || normPath;
+          backupPaths.push({
+            filepath: normPath,
+            filename,
+            sortHint: extractFilenameTimestampHint(filename)
+          });
+        }
+      }
+    } catch (err) {
+      console.warn(`[TaskHistory] Failed listing ${folder}:`, err);
+    }
+  }
+  backupPaths.sort((a, b) => b.sortHint - a.sortHint);
+  const effectiveCategory = categoryFilepath === STARRED_CATEGORY_PATH && currentTask.sourceFilepath ? currentTask.sourceFilepath : categoryFilepath;
+  const currentFingerprint = getTaskContentFingerprint(currentTask);
+  const nowMs = Date.now();
+  const zh = isChinese();
+  const results = [];
+  const BATCH_SIZE = 6;
+  for (let i = 0; i < backupPaths.length; i += BATCH_SIZE) {
+    if ((_a = options == null ? void 0 : options.isCancelled) == null ? void 0 : _a.call(options))
+      break;
+    const batch = backupPaths.slice(i, i + BATCH_SIZE);
+    const batchSnapshots = await Promise.all(
+      batch.map(async (entry) => {
+        var _a2;
+        try {
+          const raw = await app.vault.adapter.read(entry.filepath);
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object" || !parsed.files)
+            return null;
+          const match = findMatchingTaskInBackup(parsed.files, currentTask, effectiveCategory);
+          if (!match)
+            return null;
+          let createdAtMs = parsed.createdAt ? new Date(parsed.createdAt).getTime() : NaN;
+          if (!Number.isFinite(createdAtMs) || createdAtMs <= 0) {
+            const stat = await app.vault.adapter.stat(entry.filepath);
+            createdAtMs = (stat == null ? void 0 : stat.mtime) || entry.sortHint || nowMs;
+          }
+          const d = new Date(createdAtMs);
+          const fingerprint = getTaskContentFingerprint(match.task);
+          const changedFields = getChangedTaskFields(currentTask, match.task);
+          return {
+            id: `${entry.filepath}::${match.task.id}`,
+            backupFilepath: entry.filepath,
+            backupFilename: entry.filename,
+            createdAt: d.toISOString(),
+            createdAtMs,
+            relativeTimeLabel: formatConciseRelativeTime(createdAtMs, nowMs, zh),
+            exactTimeLabel: formatExactTime2(d),
+            isDaily: Boolean((_a2 = parsed.isDaily) != null ? _a2 : entry.filename.startsWith("daily-")),
+            sourceCategoryPath: match.sourceCategoryPath,
+            task: match.task,
+            differsFromCurrent: fingerprint !== currentFingerprint,
+            changedFields,
+            fingerprint,
+            collapsedCount: 1
+          };
+        } catch (e) {
+          return null;
+        }
+      })
+    );
+    for (const snap of batchSnapshots) {
+      if (snap)
+        results.push(snap);
+    }
+    results.sort((a, b) => b.createdAtMs - a.createdAtMs);
+    (_b = options == null ? void 0 : options.onPartialUpdate) == null ? void 0 : _b.call(options, [...results], Math.min(i + batch.length, backupPaths.length), backupPaths.length);
+  }
+  return results;
+}
+function buildVisibleHistorySnapshots(allSnapshots, onlyChanged) {
+  if (!onlyChanged) {
+    return allSnapshots.map((s) => ({ ...s, collapsedCount: 1 }));
+  }
+  const visible = [];
+  for (const snap of allSnapshots) {
+    if (!snap.differsFromCurrent)
+      continue;
+    const prev = visible[visible.length - 1];
+    if (prev && prev.fingerprint === snap.fingerprint) {
+      prev.collapsedCount += 1;
+      continue;
+    }
+    visible.push({ ...snap, collapsedCount: 1 });
+  }
+  return visible;
+}
+function buildRestoredTaskSnapshot(currentTask, historicalTask) {
+  const clonedSteps = historicalTask.steps ? historicalTask.steps.map((s) => ({
+    ...s,
+    ...s.images ? { images: [...s.images] } : {}
+  })) : [];
+  const restored = {
+    ...historicalTask,
+    id: currentTask.id,
+    createdAt: currentTask.createdAt || historicalTask.createdAt,
+    steps: clonedSteps,
+    ...historicalTask.whys ? { whys: [...historicalTask.whys] } : {},
+    ...historicalTask.svgs ? { svgs: [...historicalTask.svgs] } : {},
+    ...historicalTask.note_links ? { note_links: [...historicalTask.note_links] } : {},
+    ...historicalTask.titleImages ? { titleImages: [...historicalTask.titleImages] } : {},
+    ...historicalTask.images ? { images: [...historicalTask.images] } : {},
+    ...historicalTask.customMeta ? { customMeta: { ...historicalTask.customMeta } } : {},
+    ...historicalTask.recurrence ? { recurrence: { ...historicalTask.recurrence } } : {}
+  };
+  if (currentTask.sourceFilepath) {
+    restored.sourceFilepath = currentTask.sourceFilepath;
+  }
+  if (currentTask.sourceCategoryName) {
+    restored.sourceCategoryName = currentTask.sourceCategoryName;
+  }
+  return restored;
+}
+
+// src/utils/textDiffUtils.ts
+function tokenizeInline(text2) {
+  if (!text2)
+    return [];
+  const tokens = text2.match(/[A-Za-z0-9_]+|[ \t]+|./gu);
+  return tokens != null ? tokens : [];
+}
+function mergeSegments(segments) {
+  const merged = [];
+  for (const seg of segments) {
+    if (!seg.text)
+      continue;
+    const last = merged[merged.length - 1];
+    if (last && last.op === seg.op) {
+      last.text += seg.text;
+    } else {
+      merged.push({ ...seg });
+    }
+  }
+  return merged;
+}
+function computeInlineDiff(leftText, rightText) {
+  if (leftText === rightText) {
+    return {
+      leftSegments: [{ op: "equal", text: leftText }],
+      rightSegments: [{ op: "equal", text: rightText }]
+    };
+  }
+  const a = tokenizeInline(leftText);
+  const b = tokenizeInline(rightText);
+  let prefix = 0;
+  while (prefix < a.length && prefix < b.length && a[prefix] === b[prefix]) {
+    prefix++;
+  }
+  let suffix = 0;
+  while (suffix < a.length - prefix && suffix < b.length - prefix && a[a.length - 1 - suffix] === b[b.length - 1 - suffix]) {
+    suffix++;
+  }
+  const midA = a.slice(prefix, a.length - suffix);
+  const midB = b.slice(prefix, b.length - suffix);
+  const leftSegs = [];
+  const rightSegs = [];
+  if (prefix > 0) {
+    const prefixStr = a.slice(0, prefix).join("");
+    leftSegs.push({ op: "equal", text: prefixStr });
+    rightSegs.push({ op: "equal", text: prefixStr });
+  }
+  if (midA.length === 0 && midB.length === 0) {
+  } else if (midA.length * midB.length > 16e4) {
+    if (midA.length > 0)
+      leftSegs.push({ op: "del", text: midA.join("") });
+    if (midB.length > 0)
+      rightSegs.push({ op: "add", text: midB.join("") });
+  } else {
+    const m = midA.length;
+    const n = midB.length;
+    const dp = new Int32Array((m + 1) * (n + 1));
+    const stride = n + 1;
+    for (let i2 = m - 1; i2 >= 0; i2--) {
+      const rowOffset = i2 * stride;
+      const nextRowOffset = (i2 + 1) * stride;
+      for (let j2 = n - 1; j2 >= 0; j2--) {
+        if (midA[i2] === midB[j2]) {
+          dp[rowOffset + j2] = 1 + dp[nextRowOffset + j2 + 1];
+        } else {
+          const down = dp[nextRowOffset + j2];
+          const right = dp[rowOffset + j2 + 1];
+          dp[rowOffset + j2] = down >= right ? down : right;
+        }
+      }
+    }
+    let i = 0;
+    let j = 0;
+    while (i < m && j < n) {
+      if (midA[i] === midB[j]) {
+        leftSegs.push({ op: "equal", text: midA[i] });
+        rightSegs.push({ op: "equal", text: midB[j] });
+        i++;
+        j++;
+      } else if (dp[(i + 1) * stride + j] >= dp[i * stride + (j + 1)]) {
+        leftSegs.push({ op: "del", text: midA[i] });
+        i++;
+      } else {
+        rightSegs.push({ op: "add", text: midB[j] });
+        j++;
+      }
+    }
+    while (i < m) {
+      leftSegs.push({ op: "del", text: midA[i++] });
+    }
+    while (j < n) {
+      rightSegs.push({ op: "add", text: midB[j++] });
+    }
+  }
+  if (suffix > 0) {
+    const suffixStr = a.slice(a.length - suffix).join("");
+    leftSegs.push({ op: "equal", text: suffixStr });
+    rightSegs.push({ op: "equal", text: suffixStr });
+  }
+  return {
+    leftSegments: mergeSegments(leftSegs),
+    rightSegments: mergeSegments(rightSegs)
+  };
+}
+function computeSplitDiffRows(leftText, rightText) {
+  const a = (leftText != null ? leftText : "").split(/\r?\n/);
+  const b = (rightText != null ? rightText : "").split(/\r?\n/);
+  const m = a.length;
+  const n = b.length;
+  const ops = [];
+  if (m * n > 25e4) {
+    let prefix = 0;
+    while (prefix < m && prefix < n && a[prefix] === b[prefix]) {
+      ops.push({ op: "equal", aIdx: prefix, bIdx: prefix });
+      prefix++;
+    }
+    let suffix = 0;
+    while (suffix < m - prefix && suffix < n - prefix && a[m - 1 - suffix] === b[n - 1 - suffix]) {
+      suffix++;
+    }
+    for (let i = prefix; i < m - suffix; i++)
+      ops.push({ op: "del", aIdx: i });
+    for (let j = prefix; j < n - suffix; j++)
+      ops.push({ op: "add", bIdx: j });
+    for (let k = 0; k < suffix; k++) {
+      ops.push({ op: "equal", aIdx: m - suffix + k, bIdx: n - suffix + k });
+    }
+  } else {
+    const dp = new Int32Array((m + 1) * (n + 1));
+    const stride = n + 1;
+    for (let i2 = m - 1; i2 >= 0; i2--) {
+      const rowOffset = i2 * stride;
+      const nextRowOffset = (i2 + 1) * stride;
+      for (let j2 = n - 1; j2 >= 0; j2--) {
+        if (a[i2] === b[j2]) {
+          dp[rowOffset + j2] = 1 + dp[nextRowOffset + j2 + 1];
+        } else {
+          const down = dp[nextRowOffset + j2];
+          const right = dp[rowOffset + j2 + 1];
+          dp[rowOffset + j2] = down >= right ? down : right;
+        }
+      }
+    }
+    let i = 0;
+    let j = 0;
+    while (i < m && j < n) {
+      if (a[i] === b[j]) {
+        ops.push({ op: "equal", aIdx: i, bIdx: j });
+        i++;
+        j++;
+      } else if (dp[(i + 1) * stride + j] >= dp[i * stride + (j + 1)]) {
+        ops.push({ op: "del", aIdx: i });
+        i++;
+      } else {
+        ops.push({ op: "add", bIdx: j });
+        j++;
+      }
+    }
+    while (i < m)
+      ops.push({ op: "del", aIdx: i++ });
+    while (j < n)
+      ops.push({ op: "add", bIdx: j++ });
+  }
+  const rows = [];
+  let idx = 0;
+  while (idx < ops.length) {
+    const cur = ops[idx];
+    if (cur.op === "equal") {
+      const aIdx = cur.aIdx;
+      const bIdx = cur.bIdx;
+      rows.push({
+        left: { type: "equal", lineNo: aIdx + 1, text: a[aIdx] },
+        right: { type: "equal", lineNo: bIdx + 1, text: b[bIdx] }
+      });
+      idx++;
+      continue;
+    }
+    const dels = [];
+    const adds = [];
+    while (idx < ops.length && ops[idx].op !== "equal") {
+      if (ops[idx].op === "del")
+        dels.push(ops[idx].aIdx);
+      else
+        adds.push(ops[idx].bIdx);
+      idx++;
+    }
+    const pairCount = Math.max(dels.length, adds.length);
+    for (let k = 0; k < pairCount; k++) {
+      const hasL = k < dels.length;
+      const hasR = k < adds.length;
+      if (hasL && hasR) {
+        const lText = a[dels[k]];
+        const rText = b[adds[k]];
+        const { leftSegments, rightSegments } = computeInlineDiff(lText, rText);
+        rows.push({
+          left: { type: "del", lineNo: dels[k] + 1, text: lText, segments: leftSegments },
+          right: { type: "add", lineNo: adds[k] + 1, text: rText, segments: rightSegments }
+        });
+      } else if (hasL) {
+        rows.push({
+          left: { type: "del", lineNo: dels[k] + 1, text: a[dels[k]] },
+          right: null
+        });
+      } else if (hasR) {
+        rows.push({
+          left: null,
+          right: { type: "add", lineNo: adds[k] + 1, text: b[adds[k]] }
+        });
+      }
+    }
+  }
+  return rows;
+}
+
+// src/components/TaskHistoryDiffBlock.svelte
+function get_each_context6(ctx, list, i) {
+  const child_ctx = ctx.slice();
+  child_ctx[2] = list[i];
+  child_ctx[4] = i;
+  return child_ctx;
+}
+function get_each_context_13(ctx, list, i) {
+  const child_ctx = ctx.slice();
+  child_ctx[5] = list[i];
+  child_ctx[7] = i;
+  return child_ctx;
+}
+function create_else_block7(ctx) {
+  let div;
+  let span0;
+  let t0_value = (
+    /*cell*/
+    ctx[2].lineNo + ""
+  );
+  let t0;
+  let t1;
+  let span1;
+  let t2;
+  let span2;
+  let t3;
+  function select_block_type_1(ctx2, dirty) {
+    if (
+      /*cell*/
+      ctx2[2].type === "del"
+    )
+      return create_if_block_511;
+    if (
+      /*cell*/
+      ctx2[2].type === "add"
+    )
+      return create_if_block_611;
+    return create_else_block_34;
+  }
+  let current_block_type = select_block_type_1(ctx, -1);
+  let if_block0 = current_block_type(ctx);
+  function select_block_type_2(ctx2, dirty) {
+    if (
+      /*cell*/
+      ctx2[2].segments && /*cell*/
+      ctx2[2].segments.length > 0
+    )
+      return create_if_block_113;
+    if (
+      /*cell*/
+      ctx2[2].text.length > 0
+    )
+      return create_if_block_411;
+    return create_else_block_24;
+  }
+  let current_block_type_1 = select_block_type_2(ctx, -1);
+  let if_block1 = current_block_type_1(ctx);
+  return {
+    c() {
+      div = element("div");
+      span0 = element("span");
+      t0 = text(t0_value);
+      t1 = space();
+      span1 = element("span");
+      if_block0.c();
+      t2 = space();
+      span2 = element("span");
+      if_block1.c();
+      t3 = space();
+      attr(span0, "class", "task-history-diff-lineno");
+      attr(span1, "class", "task-history-diff-gutter");
+      attr(span2, "class", "task-history-diff-code");
+      attr(div, "class", "task-history-diff-line");
+      toggle_class(
+        div,
+        "is-equal",
+        /*cell*/
+        ctx[2].type === "equal"
+      );
+      toggle_class(
+        div,
+        "is-del",
+        /*cell*/
+        ctx[2].type === "del"
+      );
+      toggle_class(
+        div,
+        "is-add",
+        /*cell*/
+        ctx[2].type === "add"
+      );
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+      append(div, span0);
+      append(span0, t0);
+      append(div, t1);
+      append(div, span1);
+      if_block0.m(span1, null);
+      append(div, t2);
+      append(div, span2);
+      if_block1.m(span2, null);
+      append(div, t3);
+    },
+    p(ctx2, dirty) {
+      if (dirty & /*cells*/
+      1 && t0_value !== (t0_value = /*cell*/
+      ctx2[2].lineNo + ""))
+        set_data(t0, t0_value);
+      if (current_block_type !== (current_block_type = select_block_type_1(ctx2, dirty))) {
+        if_block0.d(1);
+        if_block0 = current_block_type(ctx2);
+        if (if_block0) {
+          if_block0.c();
+          if_block0.m(span1, null);
+        }
+      }
+      if (current_block_type_1 === (current_block_type_1 = select_block_type_2(ctx2, dirty)) && if_block1) {
+        if_block1.p(ctx2, dirty);
+      } else {
+        if_block1.d(1);
+        if_block1 = current_block_type_1(ctx2);
+        if (if_block1) {
+          if_block1.c();
+          if_block1.m(span2, null);
+        }
+      }
+      if (dirty & /*cells*/
+      1) {
+        toggle_class(
+          div,
+          "is-equal",
+          /*cell*/
+          ctx2[2].type === "equal"
+        );
+      }
+      if (dirty & /*cells*/
+      1) {
+        toggle_class(
+          div,
+          "is-del",
+          /*cell*/
+          ctx2[2].type === "del"
+        );
+      }
+      if (dirty & /*cells*/
+      1) {
+        toggle_class(
+          div,
+          "is-add",
+          /*cell*/
+          ctx2[2].type === "add"
+        );
+      }
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+      if_block0.d();
+      if_block1.d();
+    }
+  };
+}
+function create_if_block8(ctx) {
+  let div;
+  return {
+    c() {
+      div = element("div");
+      div.innerHTML = `<span class="task-history-diff-lineno"></span> <span class="task-history-diff-gutter"></span> <span class="task-history-diff-code">\xA0</span> `;
+      attr(div, "class", "task-history-diff-line is-spacer");
+      attr(div, "aria-hidden", "true");
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+    },
+    p: noop,
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+    }
+  };
+}
+function create_else_block_34(ctx) {
+  let t2;
+  return {
+    c() {
+      t2 = text("\xA0");
+    },
+    m(target, anchor) {
+      insert(target, t2, anchor);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(t2);
+      }
+    }
+  };
+}
+function create_if_block_611(ctx) {
+  let t2;
+  return {
+    c() {
+      t2 = text("+");
+    },
+    m(target, anchor) {
+      insert(target, t2, anchor);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(t2);
+      }
+    }
+  };
+}
+function create_if_block_511(ctx) {
+  let t2;
+  return {
+    c() {
+      t2 = text("\u2212");
+    },
+    m(target, anchor) {
+      insert(target, t2, anchor);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(t2);
+      }
+    }
+  };
+}
+function create_else_block_24(ctx) {
+  let t2;
+  return {
+    c() {
+      t2 = text("\xA0");
+    },
+    m(target, anchor) {
+      insert(target, t2, anchor);
+    },
+    p: noop,
+    d(detaching) {
+      if (detaching) {
+        detach(t2);
+      }
+    }
+  };
+}
+function create_if_block_411(ctx) {
+  let t_value = (
+    /*cell*/
+    ctx[2].text + ""
+  );
+  let t2;
+  return {
+    c() {
+      t2 = text(t_value);
+    },
+    m(target, anchor) {
+      insert(target, t2, anchor);
+    },
+    p(ctx2, dirty) {
+      if (dirty & /*cells*/
+      1 && t_value !== (t_value = /*cell*/
+      ctx2[2].text + ""))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(t2);
+      }
+    }
+  };
+}
+function create_if_block_113(ctx) {
+  let each_blocks = [];
+  let each_1_lookup = /* @__PURE__ */ new Map();
+  let each_1_anchor;
+  let each_value_1 = ensure_array_like(
+    /*cell*/
+    ctx[2].segments
+  );
+  const get_key = (ctx2) => (
+    /*sIdx*/
+    ctx2[7]
+  );
+  for (let i = 0; i < each_value_1.length; i += 1) {
+    let child_ctx = get_each_context_13(ctx, each_value_1, i);
+    let key = get_key(child_ctx);
+    each_1_lookup.set(key, each_blocks[i] = create_each_block_13(key, child_ctx));
+  }
+  return {
+    c() {
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        each_blocks[i].c();
+      }
+      each_1_anchor = empty();
+    },
+    m(target, anchor) {
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        if (each_blocks[i]) {
+          each_blocks[i].m(target, anchor);
+        }
+      }
+      insert(target, each_1_anchor, anchor);
+    },
+    p(ctx2, dirty) {
+      if (dirty & /*cells*/
+      1) {
+        each_value_1 = ensure_array_like(
+          /*cell*/
+          ctx2[2].segments
+        );
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_1, each_1_lookup, each_1_anchor.parentNode, destroy_block, create_each_block_13, each_1_anchor, get_each_context_13);
+      }
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(each_1_anchor);
+      }
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        each_blocks[i].d(detaching);
+      }
+    }
+  };
+}
+function create_else_block_110(ctx) {
+  let t_value = (
+    /*seg*/
+    ctx[5].text + ""
+  );
+  let t2;
+  return {
+    c() {
+      t2 = text(t_value);
+    },
+    m(target, anchor) {
+      insert(target, t2, anchor);
+    },
+    p(ctx2, dirty) {
+      if (dirty & /*cells*/
+      1 && t_value !== (t_value = /*seg*/
+      ctx2[5].text + ""))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(t2);
+      }
+    }
+  };
+}
+function create_if_block_311(ctx) {
+  let mark;
+  let t_value = (
+    /*seg*/
+    ctx[5].text + ""
+  );
+  let t2;
+  return {
+    c() {
+      mark = element("mark");
+      t2 = text(t_value);
+      attr(mark, "class", "task-history-diff-inline is-add");
+    },
+    m(target, anchor) {
+      insert(target, mark, anchor);
+      append(mark, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty & /*cells*/
+      1 && t_value !== (t_value = /*seg*/
+      ctx2[5].text + ""))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(mark);
+      }
+    }
+  };
+}
+function create_if_block_211(ctx) {
+  let mark;
+  let t_value = (
+    /*seg*/
+    ctx[5].text + ""
+  );
+  let t2;
+  return {
+    c() {
+      mark = element("mark");
+      t2 = text(t_value);
+      attr(mark, "class", "task-history-diff-inline is-del");
+    },
+    m(target, anchor) {
+      insert(target, mark, anchor);
+      append(mark, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty & /*cells*/
+      1 && t_value !== (t_value = /*seg*/
+      ctx2[5].text + ""))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(mark);
+      }
+    }
+  };
+}
+function create_each_block_13(key_1, ctx) {
+  let first;
+  let if_block_anchor;
+  function select_block_type_3(ctx2, dirty) {
+    if (
+      /*seg*/
+      ctx2[5].op === "del"
+    )
+      return create_if_block_211;
+    if (
+      /*seg*/
+      ctx2[5].op === "add"
+    )
+      return create_if_block_311;
+    return create_else_block_110;
+  }
+  let current_block_type = select_block_type_3(ctx, -1);
+  let if_block = current_block_type(ctx);
+  return {
+    key: key_1,
+    first: null,
+    c() {
+      first = empty();
+      if_block.c();
+      if_block_anchor = empty();
+      this.first = first;
+    },
+    m(target, anchor) {
+      insert(target, first, anchor);
+      if_block.m(target, anchor);
+      insert(target, if_block_anchor, anchor);
+    },
+    p(new_ctx, dirty) {
+      ctx = new_ctx;
+      if (current_block_type === (current_block_type = select_block_type_3(ctx, dirty)) && if_block) {
+        if_block.p(ctx, dirty);
+      } else {
+        if_block.d(1);
+        if_block = current_block_type(ctx);
+        if (if_block) {
+          if_block.c();
+          if_block.m(if_block_anchor.parentNode, if_block_anchor);
+        }
+      }
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(first);
+        detach(if_block_anchor);
+      }
+      if_block.d(detaching);
+    }
+  };
+}
+function create_each_block6(key_1, ctx) {
+  let first;
+  let if_block_anchor;
+  function select_block_type(ctx2, dirty) {
+    if (
+      /*cell*/
+      ctx2[2] === null
+    )
+      return create_if_block8;
+    return create_else_block7;
+  }
+  let current_block_type = select_block_type(ctx, -1);
+  let if_block = current_block_type(ctx);
+  return {
+    key: key_1,
+    first: null,
+    c() {
+      first = empty();
+      if_block.c();
+      if_block_anchor = empty();
+      this.first = first;
+    },
+    m(target, anchor) {
+      insert(target, first, anchor);
+      if_block.m(target, anchor);
+      insert(target, if_block_anchor, anchor);
+    },
+    p(new_ctx, dirty) {
+      ctx = new_ctx;
+      if (current_block_type === (current_block_type = select_block_type(ctx, dirty)) && if_block) {
+        if_block.p(ctx, dirty);
+      } else {
+        if_block.d(1);
+        if_block = current_block_type(ctx);
+        if (if_block) {
+          if_block.c();
+          if_block.m(if_block_anchor.parentNode, if_block_anchor);
+        }
+      }
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(first);
+        detach(if_block_anchor);
+      }
+      if_block.d(detaching);
+    }
+  };
+}
+function create_fragment9(ctx) {
+  let div;
+  let each_blocks = [];
+  let each_1_lookup = /* @__PURE__ */ new Map();
+  let each_value = ensure_array_like(
+    /*cells*/
+    ctx[0]
+  );
+  const get_key = (ctx2) => (
+    /*idx*/
+    ctx2[4]
+  );
+  for (let i = 0; i < each_value.length; i += 1) {
+    let child_ctx = get_each_context6(ctx, each_value, i);
+    let key = get_key(child_ctx);
+    each_1_lookup.set(key, each_blocks[i] = create_each_block6(key, child_ctx));
+  }
+  return {
+    c() {
+      div = element("div");
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        each_blocks[i].c();
+      }
+      attr(div, "class", "task-history-diff-block");
+      toggle_class(
+        div,
+        "is-left",
+        /*side*/
+        ctx[1] === "left"
+      );
+      toggle_class(
+        div,
+        "is-right",
+        /*side*/
+        ctx[1] === "right"
+      );
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        if (each_blocks[i]) {
+          each_blocks[i].m(div, null);
+        }
+      }
+    },
+    p(ctx2, [dirty]) {
+      if (dirty & /*cells*/
+      1) {
+        each_value = ensure_array_like(
+          /*cells*/
+          ctx2[0]
+        );
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value, each_1_lookup, div, destroy_block, create_each_block6, null, get_each_context6);
+      }
+      if (dirty & /*side*/
+      2) {
+        toggle_class(
+          div,
+          "is-left",
+          /*side*/
+          ctx2[1] === "left"
+        );
+      }
+      if (dirty & /*side*/
+      2) {
+        toggle_class(
+          div,
+          "is-right",
+          /*side*/
+          ctx2[1] === "right"
+        );
+      }
+    },
+    i: noop,
+    o: noop,
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        each_blocks[i].d();
+      }
+    }
+  };
+}
+function instance9($$self, $$props, $$invalidate) {
+  let { cells = [] } = $$props;
+  let { side = "left" } = $$props;
+  $$self.$$set = ($$props2) => {
+    if ("cells" in $$props2)
+      $$invalidate(0, cells = $$props2.cells);
+    if ("side" in $$props2)
+      $$invalidate(1, side = $$props2.side);
+  };
+  return [cells, side];
+}
+var TaskHistoryDiffBlock = class extends SvelteComponent {
+  constructor(options) {
+    super();
+    init(this, options, instance9, create_fragment9, safe_not_equal, { cells: 0, side: 1 });
+  }
+};
+var TaskHistoryDiffBlock_default = TaskHistoryDiffBlock;
+
+// src/modals/TaskHistoryModalView.svelte
+function get_each_context7(ctx, list, i) {
+  const child_ctx = ctx.slice();
+  child_ctx[44] = list[i];
+  return child_ctx;
+}
+function get_each_context_14(ctx, list, i) {
+  const child_ctx = ctx.slice();
+  child_ctx[47] = list[i];
+  child_ctx[49] = i;
+  return child_ctx;
+}
+function get_each_context_22(ctx, list, i) {
+  const child_ctx = ctx.slice();
+  child_ctx[50] = list[i];
+  return child_ctx;
+}
+function get_else_ctx(ctx) {
+  const child_ctx = ctx.slice();
+  const constants_0 = (
+    /*selectedSnapshot*/
+    child_ctx[7].task
+  );
+  child_ctx[43] = constants_0;
+  return child_ctx;
+}
+function get_each_context_32(ctx, list, i) {
+  const child_ctx = ctx.slice();
+  child_ctx[53] = list[i];
+  return child_ctx;
+}
+function get_each_context_42(ctx, list, i) {
+  const child_ctx = ctx.slice();
+  child_ctx[44] = list[i];
+  return child_ctx;
+}
+function get_each_context_52(ctx, list, i) {
+  const child_ctx = ctx.slice();
+  child_ctx[47] = list[i];
+  child_ctx[49] = i;
+  return child_ctx;
+}
+function create_else_block_123(ctx) {
+  let t_value = (
+    /*zh*/
+    ctx[20] ? `${/*visibleSnapshots*/
+    ctx[8].length} \u4E2A\u7248\u672C` : `${/*visibleSnapshots*/
+    ctx[8].length} version${/*visibleSnapshots*/
+    ctx[8].length === 1 ? "" : "s"}`
+  );
+  let t2;
+  return {
+    c() {
+      t2 = text(t_value);
+    },
+    m(target, anchor) {
+      insert(target, t2, anchor);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*visibleSnapshots*/
+      256 && t_value !== (t_value = /*zh*/
+      ctx2[20] ? `${/*visibleSnapshots*/
+      ctx2[8].length} \u4E2A\u7248\u672C` : `${/*visibleSnapshots*/
+      ctx2[8].length} version${/*visibleSnapshots*/
+      ctx2[8].length === 1 ? "" : "s"}`))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(t2);
+      }
+    }
+  };
+}
+function create_if_block_342(ctx) {
+  let t_value = (
+    /*zh*/
+    ctx[20] ? "\u626B\u63CF\u5907\u4EFD\u4E2D..." : "Scanning backups..."
+  );
+  let t2;
+  return {
+    c() {
+      t2 = text(t_value);
+    },
+    m(target, anchor) {
+      insert(target, t2, anchor);
+    },
+    p: noop,
+    d(detaching) {
+      if (detaching) {
+        detach(t2);
+      }
+    }
+  };
+}
+function create_if_block_333(ctx) {
+  let t_value = (
+    /*zh*/
+    ctx[20] ? `\u626B\u63CF\u4E2D ${/*scannedCount*/
+    ctx[11]}/${/*totalBackups*/
+    ctx[12]}` : `Scanning ${/*scannedCount*/
+    ctx[11]}/${/*totalBackups*/
+    ctx[12]}`
+  );
+  let t2;
+  return {
+    c() {
+      t2 = text(t_value);
+    },
+    m(target, anchor) {
+      insert(target, t2, anchor);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*scannedCount, totalBackups*/
+      6144 && t_value !== (t_value = /*zh*/
+      ctx2[20] ? `\u626B\u63CF\u4E2D ${/*scannedCount*/
+      ctx2[11]}/${/*totalBackups*/
+      ctx2[12]}` : `Scanning ${/*scannedCount*/
+      ctx2[11]}/${/*totalBackups*/
+      ctx2[12]}`))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(t2);
+      }
+    }
+  };
+}
+function create_else_block_112(ctx) {
+  let t_value = (
+    /*zh*/
+    ctx[20] ? "\u786E\u8BA4\u6062\u590D" : "Confirm Restore"
+  );
+  let t2;
+  return {
+    c() {
+      t2 = text(t_value);
+    },
+    m(target, anchor) {
+      insert(target, t2, anchor);
+    },
+    p: noop,
+    d(detaching) {
+      if (detaching) {
+        detach(t2);
+      }
+    }
+  };
+}
+function create_if_block_323(ctx) {
+  let t_value = (
+    /*zh*/
+    ctx[20] ? "\u6062\u590D\u4E2D..." : "Restoring..."
+  );
+  let t2;
+  return {
+    c() {
+      t2 = text(t_value);
+    },
+    m(target, anchor) {
+      insert(target, t2, anchor);
+    },
+    p: noop,
+    d(detaching) {
+      if (detaching) {
+        detach(t2);
+      }
+    }
+  };
+}
+function create_if_block_312(ctx) {
+  let span;
+  return {
+    c() {
+      span = element("span");
+      span.textContent = "\u2605";
+      attr(span, "class", "task-history-meta-pill");
+    },
+    m(target, anchor) {
+      insert(target, span, anchor);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(span);
+      }
+    }
+  };
+}
+function create_if_block_302(ctx) {
+  let span;
+  let t_value = (
+    /*zh*/
+    ctx[20] ? `\u6B65\u9AA4 ${/*task*/
+    ctx[0].steps.length}` : `${/*task*/
+    ctx[0].steps.length} steps`
+  );
+  let t2;
+  return {
+    c() {
+      span = element("span");
+      t2 = text(t_value);
+      attr(span, "class", "task-history-meta-pill");
+    },
+    m(target, anchor) {
+      insert(target, span, anchor);
+      append(span, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*task*/
+      1 && t_value !== (t_value = /*zh*/
+      ctx2[20] ? `\u6B65\u9AA4 ${/*task*/
+      ctx2[0].steps.length}` : `${/*task*/
+      ctx2[0].steps.length} steps`))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(span);
+      }
+    }
+  };
+}
+function create_else_block_72(ctx) {
+  var _a;
+  let t0;
+  let t1;
+  let show_if_1 = (
+    /*task*/
+    (ctx[0].note || "").trim()
+  );
+  let t2;
+  let show_if = getWhys(
+    /*task*/
+    ctx[0]
+  ).length > 0;
+  let if_block3_anchor;
+  function select_block_type_3(ctx2, dirty) {
+    if (
+      /*renderMarkdownMode*/
+      ctx2[13]
+    )
+      return create_if_block_292;
+    return create_else_block_102;
+  }
+  let current_block_type = select_block_type_3(ctx, [-1, -1]);
+  let if_block0 = current_block_type(ctx);
+  let if_block1 = (
+    /*task*/
+    (((_a = ctx[0].steps) == null ? void 0 : _a.length) || 0) > 0 && create_if_block_272(ctx)
+  );
+  let if_block2 = show_if_1 && create_if_block_252(ctx);
+  let if_block3 = show_if && create_if_block_242(ctx);
+  return {
+    c() {
+      if_block0.c();
+      t0 = space();
+      if (if_block1)
+        if_block1.c();
+      t1 = space();
+      if (if_block2)
+        if_block2.c();
+      t2 = space();
+      if (if_block3)
+        if_block3.c();
+      if_block3_anchor = empty();
+    },
+    m(target, anchor) {
+      if_block0.m(target, anchor);
+      insert(target, t0, anchor);
+      if (if_block1)
+        if_block1.m(target, anchor);
+      insert(target, t1, anchor);
+      if (if_block2)
+        if_block2.m(target, anchor);
+      insert(target, t2, anchor);
+      if (if_block3)
+        if_block3.m(target, anchor);
+      insert(target, if_block3_anchor, anchor);
+    },
+    p(ctx2, dirty) {
+      var _a2;
+      if (current_block_type === (current_block_type = select_block_type_3(ctx2, dirty)) && if_block0) {
+        if_block0.p(ctx2, dirty);
+      } else {
+        if_block0.d(1);
+        if_block0 = current_block_type(ctx2);
+        if (if_block0) {
+          if_block0.c();
+          if_block0.m(t0.parentNode, t0);
+        }
+      }
+      if (
+        /*task*/
+        (((_a2 = ctx2[0].steps) == null ? void 0 : _a2.length) || 0) > 0
+      ) {
+        if (if_block1) {
+          if_block1.p(ctx2, dirty);
+        } else {
+          if_block1 = create_if_block_272(ctx2);
+          if_block1.c();
+          if_block1.m(t1.parentNode, t1);
+        }
+      } else if (if_block1) {
+        if_block1.d(1);
+        if_block1 = null;
+      }
+      if (dirty[0] & /*task*/
+      1)
+        show_if_1 = /*task*/
+        (ctx2[0].note || "").trim();
+      if (show_if_1) {
+        if (if_block2) {
+          if_block2.p(ctx2, dirty);
+        } else {
+          if_block2 = create_if_block_252(ctx2);
+          if_block2.c();
+          if_block2.m(t2.parentNode, t2);
+        }
+      } else if (if_block2) {
+        if_block2.d(1);
+        if_block2 = null;
+      }
+      if (dirty[0] & /*task*/
+      1)
+        show_if = getWhys(
+          /*task*/
+          ctx2[0]
+        ).length > 0;
+      if (show_if) {
+        if (if_block3) {
+          if_block3.p(ctx2, dirty);
+        } else {
+          if_block3 = create_if_block_242(ctx2);
+          if_block3.c();
+          if_block3.m(if_block3_anchor.parentNode, if_block3_anchor);
+        }
+      } else if (if_block3) {
+        if_block3.d(1);
+        if_block3 = null;
+      }
+    },
+    i: noop,
+    o: noop,
+    d(detaching) {
+      if (detaching) {
+        detach(t0);
+        detach(t1);
+        detach(t2);
+        detach(if_block3_anchor);
+      }
+      if_block0.d(detaching);
+      if (if_block1)
+        if_block1.d(detaching);
+      if (if_block2)
+        if_block2.d(detaching);
+      if (if_block3)
+        if_block3.d(detaching);
+    }
+  };
+}
+function create_if_block_202(ctx) {
+  let taskhistorydiffblock;
+  let t0;
+  let t1;
+  let t2;
+  let if_block2_anchor;
+  let current;
+  taskhistorydiffblock = new TaskHistoryDiffBlock_default({
+    props: {
+      cells: (
+        /*titleDiffRows*/
+        ctx[19].map(func)
+      ),
+      side: "left"
+    }
+  });
+  let if_block0 = (
+    /*stepsDiffRows*/
+    ctx[18].length > 0 && create_if_block_233(ctx)
+  );
+  let if_block1 = (
+    /*noteDiffRows*/
+    ctx[17].length > 0 && create_if_block_223(ctx)
+  );
+  let if_block2 = (
+    /*whyDiffRows*/
+    ctx[16].length > 0 && create_if_block_212(ctx)
+  );
+  return {
+    c() {
+      create_component(taskhistorydiffblock.$$.fragment);
+      t0 = space();
+      if (if_block0)
+        if_block0.c();
+      t1 = space();
+      if (if_block1)
+        if_block1.c();
+      t2 = space();
+      if (if_block2)
+        if_block2.c();
+      if_block2_anchor = empty();
+    },
+    m(target, anchor) {
+      mount_component(taskhistorydiffblock, target, anchor);
+      insert(target, t0, anchor);
+      if (if_block0)
+        if_block0.m(target, anchor);
+      insert(target, t1, anchor);
+      if (if_block1)
+        if_block1.m(target, anchor);
+      insert(target, t2, anchor);
+      if (if_block2)
+        if_block2.m(target, anchor);
+      insert(target, if_block2_anchor, anchor);
+      current = true;
+    },
+    p(ctx2, dirty) {
+      const taskhistorydiffblock_changes = {};
+      if (dirty[0] & /*titleDiffRows*/
+      524288)
+        taskhistorydiffblock_changes.cells = /*titleDiffRows*/
+        ctx2[19].map(func);
+      taskhistorydiffblock.$set(taskhistorydiffblock_changes);
+      if (
+        /*stepsDiffRows*/
+        ctx2[18].length > 0
+      ) {
+        if (if_block0) {
+          if_block0.p(ctx2, dirty);
+          if (dirty[0] & /*stepsDiffRows*/
+          262144) {
+            transition_in(if_block0, 1);
+          }
+        } else {
+          if_block0 = create_if_block_233(ctx2);
+          if_block0.c();
+          transition_in(if_block0, 1);
+          if_block0.m(t1.parentNode, t1);
+        }
+      } else if (if_block0) {
+        group_outros();
+        transition_out(if_block0, 1, 1, () => {
+          if_block0 = null;
+        });
+        check_outros();
+      }
+      if (
+        /*noteDiffRows*/
+        ctx2[17].length > 0
+      ) {
+        if (if_block1) {
+          if_block1.p(ctx2, dirty);
+          if (dirty[0] & /*noteDiffRows*/
+          131072) {
+            transition_in(if_block1, 1);
+          }
+        } else {
+          if_block1 = create_if_block_223(ctx2);
+          if_block1.c();
+          transition_in(if_block1, 1);
+          if_block1.m(t2.parentNode, t2);
+        }
+      } else if (if_block1) {
+        group_outros();
+        transition_out(if_block1, 1, 1, () => {
+          if_block1 = null;
+        });
+        check_outros();
+      }
+      if (
+        /*whyDiffRows*/
+        ctx2[16].length > 0
+      ) {
+        if (if_block2) {
+          if_block2.p(ctx2, dirty);
+          if (dirty[0] & /*whyDiffRows*/
+          65536) {
+            transition_in(if_block2, 1);
+          }
+        } else {
+          if_block2 = create_if_block_212(ctx2);
+          if_block2.c();
+          transition_in(if_block2, 1);
+          if_block2.m(if_block2_anchor.parentNode, if_block2_anchor);
+        }
+      } else if (if_block2) {
+        group_outros();
+        transition_out(if_block2, 1, 1, () => {
+          if_block2 = null;
+        });
+        check_outros();
+      }
+    },
+    i(local) {
+      if (current)
+        return;
+      transition_in(taskhistorydiffblock.$$.fragment, local);
+      transition_in(if_block0);
+      transition_in(if_block1);
+      transition_in(if_block2);
+      current = true;
+    },
+    o(local) {
+      transition_out(taskhistorydiffblock.$$.fragment, local);
+      transition_out(if_block0);
+      transition_out(if_block1);
+      transition_out(if_block2);
+      current = false;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(t0);
+        detach(t1);
+        detach(t2);
+        detach(if_block2_anchor);
+      }
+      destroy_component(taskhistorydiffblock, detaching);
+      if (if_block0)
+        if_block0.d(detaching);
+      if (if_block1)
+        if_block1.d(detaching);
+      if (if_block2)
+        if_block2.d(detaching);
+    }
+  };
+}
+function create_else_block_102(ctx) {
+  let pre;
+  let t_value = (
+    /*task*/
+    (ctx[0].title || "") + ""
+  );
+  let t2;
+  return {
+    c() {
+      pre = element("pre");
+      t2 = text(t_value);
+      attr(pre, "class", "task-history-raw-text");
+    },
+    m(target, anchor) {
+      insert(target, pre, anchor);
+      append(pre, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*task*/
+      1 && t_value !== (t_value = /*task*/
+      (ctx2[0].title || "") + ""))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(pre);
+      }
+    }
+  };
+}
+function create_if_block_292(ctx) {
+  let div;
+  let raw_value = renderTaskMarkdown(cleanDisplayTitle(
+    /*task*/
+    ctx[0].title || ""
+  ) || /*zh*/
+  (ctx[20] ? "\uFF08\u7A7A\u6807\u9898\uFF09" : "(Empty)")) + "";
+  return {
+    c() {
+      div = element("div");
+      attr(div, "class", "task-history-title-md fluent-md-content");
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+      div.innerHTML = raw_value;
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*task*/
+      1 && raw_value !== (raw_value = renderTaskMarkdown(cleanDisplayTitle(
+        /*task*/
+        ctx2[0].title || ""
+      ) || /*zh*/
+      (ctx2[20] ? "\uFF08\u7A7A\u6807\u9898\uFF09" : "(Empty)")) + ""))
+        div.innerHTML = raw_value;
+      ;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+    }
+  };
+}
+function create_if_block_272(ctx) {
+  let div2;
+  let div0;
+  let t0_value = (
+    /*zh*/
+    ctx[20] ? `\u5B50\u6B65\u9AA4 (${/*task*/
+    ctx[0].steps.length})` : `Subtasks (${/*task*/
+    ctx[0].steps.length})`
+  );
+  let t0;
+  let t1;
+  let div1;
+  let each_blocks = [];
+  let each_1_lookup = /* @__PURE__ */ new Map();
+  let each_value_5 = ensure_array_like(
+    /*task*/
+    ctx[0].steps
+  );
+  const get_key = (ctx2) => (
+    /*step*/
+    ctx2[47].id || /*idx*/
+    ctx2[49]
+  );
+  for (let i = 0; i < each_value_5.length; i += 1) {
+    let child_ctx = get_each_context_52(ctx, each_value_5, i);
+    let key = get_key(child_ctx);
+    each_1_lookup.set(key, each_blocks[i] = create_each_block_52(key, child_ctx));
+  }
+  return {
+    c() {
+      div2 = element("div");
+      div0 = element("div");
+      t0 = text(t0_value);
+      t1 = space();
+      div1 = element("div");
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        each_blocks[i].c();
+      }
+      attr(div0, "class", "task-history-section-label");
+      attr(div1, "class", "task-history-steps");
+      attr(div2, "class", "task-history-section");
+    },
+    m(target, anchor) {
+      insert(target, div2, anchor);
+      append(div2, div0);
+      append(div0, t0);
+      append(div2, t1);
+      append(div2, div1);
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        if (each_blocks[i]) {
+          each_blocks[i].m(div1, null);
+        }
+      }
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*task*/
+      1 && t0_value !== (t0_value = /*zh*/
+      ctx2[20] ? `\u5B50\u6B65\u9AA4 (${/*task*/
+      ctx2[0].steps.length})` : `Subtasks (${/*task*/
+      ctx2[0].steps.length})`))
+        set_data(t0, t0_value);
+      if (dirty[0] & /*task, renderMarkdownMode*/
+      8193) {
+        each_value_5 = ensure_array_like(
+          /*task*/
+          ctx2[0].steps
+        );
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_5, each_1_lookup, div1, destroy_block, create_each_block_52, null, get_each_context_52);
+      }
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div2);
+      }
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        each_blocks[i].d();
+      }
+    }
+  };
+}
+function create_else_block_92(ctx) {
+  let pre;
+  let t_value = (
+    /*step*/
+    (ctx[47].text || "") + ""
+  );
+  let t2;
+  return {
+    c() {
+      pre = element("pre");
+      t2 = text(t_value);
+      attr(pre, "class", "task-history-raw-step");
+    },
+    m(target, anchor) {
+      insert(target, pre, anchor);
+      append(pre, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*task*/
+      1 && t_value !== (t_value = /*step*/
+      (ctx2[47].text || "") + ""))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(pre);
+      }
+    }
+  };
+}
+function create_if_block_282(ctx) {
+  let div;
+  let raw_value = renderTaskMarkdown(cleanDisplayTitle(
+    /*step*/
+    ctx[47].text || ""
+  ) || "(Empty)") + "";
+  return {
+    c() {
+      div = element("div");
+      attr(div, "class", "task-history-step-text fluent-md-content");
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+      div.innerHTML = raw_value;
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*task*/
+      1 && raw_value !== (raw_value = renderTaskMarkdown(cleanDisplayTitle(
+        /*step*/
+        ctx2[47].text || ""
+      ) || "(Empty)") + ""))
+        div.innerHTML = raw_value;
+      ;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+    }
+  };
+}
+function create_each_block_52(key_1, ctx) {
+  let div;
+  let span;
+  let t0_value = (
+    /*step*/
+    ctx[47].done ? "\u2713" : "\u25CB"
+  );
+  let t0;
+  let t1;
+  let t2;
+  function select_block_type_4(ctx2, dirty) {
+    if (
+      /*renderMarkdownMode*/
+      ctx2[13]
+    )
+      return create_if_block_282;
+    return create_else_block_92;
+  }
+  let current_block_type = select_block_type_4(ctx, [-1, -1]);
+  let if_block = current_block_type(ctx);
+  return {
+    key: key_1,
+    first: null,
+    c() {
+      div = element("div");
+      span = element("span");
+      t0 = text(t0_value);
+      t1 = space();
+      if_block.c();
+      t2 = space();
+      attr(span, "class", "task-history-step-check");
+      attr(div, "class", "task-history-step-row");
+      toggle_class(
+        div,
+        "is-done",
+        /*step*/
+        ctx[47].done
+      );
+      this.first = div;
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+      append(div, span);
+      append(span, t0);
+      append(div, t1);
+      if_block.m(div, null);
+      append(div, t2);
+    },
+    p(new_ctx, dirty) {
+      ctx = new_ctx;
+      if (dirty[0] & /*task*/
+      1 && t0_value !== (t0_value = /*step*/
+      ctx[47].done ? "\u2713" : "\u25CB"))
+        set_data(t0, t0_value);
+      if (current_block_type === (current_block_type = select_block_type_4(ctx, dirty)) && if_block) {
+        if_block.p(ctx, dirty);
+      } else {
+        if_block.d(1);
+        if_block = current_block_type(ctx);
+        if (if_block) {
+          if_block.c();
+          if_block.m(div, t2);
+        }
+      }
+      if (dirty[0] & /*task*/
+      1) {
+        toggle_class(
+          div,
+          "is-done",
+          /*step*/
+          ctx[47].done
+        );
+      }
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+      if_block.d();
+    }
+  };
+}
+function create_if_block_252(ctx) {
+  let div1;
+  let div0;
+  let t1;
+  function select_block_type_5(ctx2, dirty) {
+    if (
+      /*renderMarkdownMode*/
+      ctx2[13]
+    )
+      return create_if_block_262;
+    return create_else_block_82;
+  }
+  let current_block_type = select_block_type_5(ctx, [-1, -1]);
+  let if_block = current_block_type(ctx);
+  return {
+    c() {
+      div1 = element("div");
+      div0 = element("div");
+      div0.textContent = `${/*zh*/
+      ctx[20] ? "\u5907\u6CE8" : "Note"}`;
+      t1 = space();
+      if_block.c();
+      attr(div0, "class", "task-history-section-label");
+      attr(div1, "class", "task-history-section");
+    },
+    m(target, anchor) {
+      insert(target, div1, anchor);
+      append(div1, div0);
+      append(div1, t1);
+      if_block.m(div1, null);
+    },
+    p(ctx2, dirty) {
+      if (current_block_type === (current_block_type = select_block_type_5(ctx2, dirty)) && if_block) {
+        if_block.p(ctx2, dirty);
+      } else {
+        if_block.d(1);
+        if_block = current_block_type(ctx2);
+        if (if_block) {
+          if_block.c();
+          if_block.m(div1, null);
+        }
+      }
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div1);
+      }
+      if_block.d();
+    }
+  };
+}
+function create_else_block_82(ctx) {
+  let pre;
+  let t_value = (
+    /*task*/
+    ctx[0].note + ""
+  );
+  let t2;
+  return {
+    c() {
+      pre = element("pre");
+      t2 = text(t_value);
+      attr(pre, "class", "task-history-raw-text");
+    },
+    m(target, anchor) {
+      insert(target, pre, anchor);
+      append(pre, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*task*/
+      1 && t_value !== (t_value = /*task*/
+      ctx2[0].note + ""))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(pre);
+      }
+    }
+  };
+}
+function create_if_block_262(ctx) {
+  let div;
+  let raw_value = renderTaskMarkdown(
+    /*task*/
+    ctx[0].note || ""
+  ) + "";
+  return {
+    c() {
+      div = element("div");
+      attr(div, "class", "task-history-note-md fluent-md-content");
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+      div.innerHTML = raw_value;
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*task*/
+      1 && raw_value !== (raw_value = renderTaskMarkdown(
+        /*task*/
+        ctx2[0].note || ""
+      ) + ""))
+        div.innerHTML = raw_value;
+      ;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+    }
+  };
+}
+function create_if_block_242(ctx) {
+  let div1;
+  let div0;
+  let t1;
+  let each_value_4 = ensure_array_like(getWhys(
+    /*task*/
+    ctx[0]
+  ));
+  let each_blocks = [];
+  for (let i = 0; i < each_value_4.length; i += 1) {
+    each_blocks[i] = create_each_block_42(get_each_context_42(ctx, each_value_4, i));
+  }
+  return {
+    c() {
+      div1 = element("div");
+      div0 = element("div");
+      div0.textContent = "Why";
+      t1 = space();
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        each_blocks[i].c();
+      }
+      attr(div0, "class", "task-history-section-label");
+      attr(div1, "class", "task-history-section");
+    },
+    m(target, anchor) {
+      insert(target, div1, anchor);
+      append(div1, div0);
+      append(div1, t1);
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        if (each_blocks[i]) {
+          each_blocks[i].m(div1, null);
+        }
+      }
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*task*/
+      1) {
+        each_value_4 = ensure_array_like(getWhys(
+          /*task*/
+          ctx2[0]
+        ));
+        let i;
+        for (i = 0; i < each_value_4.length; i += 1) {
+          const child_ctx = get_each_context_42(ctx2, each_value_4, i);
+          if (each_blocks[i]) {
+            each_blocks[i].p(child_ctx, dirty);
+          } else {
+            each_blocks[i] = create_each_block_42(child_ctx);
+            each_blocks[i].c();
+            each_blocks[i].m(div1, null);
+          }
+        }
+        for (; i < each_blocks.length; i += 1) {
+          each_blocks[i].d(1);
+        }
+        each_blocks.length = each_value_4.length;
+      }
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div1);
+      }
+      destroy_each(each_blocks, detaching);
+    }
+  };
+}
+function create_each_block_42(ctx) {
+  let div;
+  let t_value = (
+    /*whyText*/
+    ctx[44] + ""
+  );
+  let t2;
+  return {
+    c() {
+      div = element("div");
+      t2 = text(t_value);
+      attr(div, "class", "task-history-why-item");
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+      append(div, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*task*/
+      1 && t_value !== (t_value = /*whyText*/
+      ctx2[44] + ""))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+    }
+  };
+}
+function create_if_block_233(ctx) {
+  var _a, _b;
+  let div1;
+  let div0;
+  let t0_value = (
+    /*zh*/
+    ctx[20] ? `\u5B50\u6B65\u9AA4 (${/*task*/
+    ((_a = ctx[0].steps) == null ? void 0 : _a.length) || 0})` : `Subtasks (${/*task*/
+    ((_b = ctx[0].steps) == null ? void 0 : _b.length) || 0})`
+  );
+  let t0;
+  let t1;
+  let taskhistorydiffblock;
+  let current;
+  taskhistorydiffblock = new TaskHistoryDiffBlock_default({
+    props: {
+      cells: (
+        /*stepsDiffRows*/
+        ctx[18].map(func_1)
+      ),
+      side: "left"
+    }
+  });
+  return {
+    c() {
+      div1 = element("div");
+      div0 = element("div");
+      t0 = text(t0_value);
+      t1 = space();
+      create_component(taskhistorydiffblock.$$.fragment);
+      attr(div0, "class", "task-history-section-label");
+      attr(div1, "class", "task-history-section");
+    },
+    m(target, anchor) {
+      insert(target, div1, anchor);
+      append(div1, div0);
+      append(div0, t0);
+      append(div1, t1);
+      mount_component(taskhistorydiffblock, div1, null);
+      current = true;
+    },
+    p(ctx2, dirty) {
+      var _a2, _b2;
+      if ((!current || dirty[0] & /*task*/
+      1) && t0_value !== (t0_value = /*zh*/
+      ctx2[20] ? `\u5B50\u6B65\u9AA4 (${/*task*/
+      ((_a2 = ctx2[0].steps) == null ? void 0 : _a2.length) || 0})` : `Subtasks (${/*task*/
+      ((_b2 = ctx2[0].steps) == null ? void 0 : _b2.length) || 0})`))
+        set_data(t0, t0_value);
+      const taskhistorydiffblock_changes = {};
+      if (dirty[0] & /*stepsDiffRows*/
+      262144)
+        taskhistorydiffblock_changes.cells = /*stepsDiffRows*/
+        ctx2[18].map(func_1);
+      taskhistorydiffblock.$set(taskhistorydiffblock_changes);
+    },
+    i(local) {
+      if (current)
+        return;
+      transition_in(taskhistorydiffblock.$$.fragment, local);
+      current = true;
+    },
+    o(local) {
+      transition_out(taskhistorydiffblock.$$.fragment, local);
+      current = false;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div1);
+      }
+      destroy_component(taskhistorydiffblock);
+    }
+  };
+}
+function create_if_block_223(ctx) {
+  let div1;
+  let div0;
+  let t1;
+  let taskhistorydiffblock;
+  let current;
+  taskhistorydiffblock = new TaskHistoryDiffBlock_default({
+    props: {
+      cells: (
+        /*noteDiffRows*/
+        ctx[17].map(func_2)
+      ),
+      side: "left"
+    }
+  });
+  return {
+    c() {
+      div1 = element("div");
+      div0 = element("div");
+      div0.textContent = `${/*zh*/
+      ctx[20] ? "\u5907\u6CE8" : "Note"}`;
+      t1 = space();
+      create_component(taskhistorydiffblock.$$.fragment);
+      attr(div0, "class", "task-history-section-label");
+      attr(div1, "class", "task-history-section");
+    },
+    m(target, anchor) {
+      insert(target, div1, anchor);
+      append(div1, div0);
+      append(div1, t1);
+      mount_component(taskhistorydiffblock, div1, null);
+      current = true;
+    },
+    p(ctx2, dirty) {
+      const taskhistorydiffblock_changes = {};
+      if (dirty[0] & /*noteDiffRows*/
+      131072)
+        taskhistorydiffblock_changes.cells = /*noteDiffRows*/
+        ctx2[17].map(func_2);
+      taskhistorydiffblock.$set(taskhistorydiffblock_changes);
+    },
+    i(local) {
+      if (current)
+        return;
+      transition_in(taskhistorydiffblock.$$.fragment, local);
+      current = true;
+    },
+    o(local) {
+      transition_out(taskhistorydiffblock.$$.fragment, local);
+      current = false;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div1);
+      }
+      destroy_component(taskhistorydiffblock);
+    }
+  };
+}
+function create_if_block_212(ctx) {
+  let div1;
+  let div0;
+  let t1;
+  let taskhistorydiffblock;
+  let current;
+  taskhistorydiffblock = new TaskHistoryDiffBlock_default({
+    props: {
+      cells: (
+        /*whyDiffRows*/
+        ctx[16].map(func_3)
+      ),
+      side: "left"
+    }
+  });
+  return {
+    c() {
+      div1 = element("div");
+      div0 = element("div");
+      div0.textContent = "Why";
+      t1 = space();
+      create_component(taskhistorydiffblock.$$.fragment);
+      attr(div0, "class", "task-history-section-label");
+      attr(div1, "class", "task-history-section");
+    },
+    m(target, anchor) {
+      insert(target, div1, anchor);
+      append(div1, div0);
+      append(div1, t1);
+      mount_component(taskhistorydiffblock, div1, null);
+      current = true;
+    },
+    p(ctx2, dirty) {
+      const taskhistorydiffblock_changes = {};
+      if (dirty[0] & /*whyDiffRows*/
+      65536)
+        taskhistorydiffblock_changes.cells = /*whyDiffRows*/
+        ctx2[16].map(func_3);
+      taskhistorydiffblock.$set(taskhistorydiffblock_changes);
+    },
+    i(local) {
+      if (current)
+        return;
+      transition_in(taskhistorydiffblock.$$.fragment, local);
+      current = true;
+    },
+    o(local) {
+      transition_out(taskhistorydiffblock.$$.fragment, local);
+      current = false;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div1);
+      }
+      destroy_component(taskhistorydiffblock);
+    }
+  };
+}
+function create_if_block_192(ctx) {
+  let div1;
+  let div0;
+  let t_value = (
+    /*zh*/
+    ctx[20] ? `\u56FE\u7247\u9644\u4EF6 (${getTitleImages(
+      /*task*/
+      ctx[0]
+    ).length})` : `Images (${getTitleImages(
+      /*task*/
+      ctx[0]
+    ).length})`
+  );
+  let t2;
+  return {
+    c() {
+      div1 = element("div");
+      div0 = element("div");
+      t2 = text(t_value);
+      attr(div0, "class", "task-history-section-label");
+      attr(div1, "class", "task-history-section");
+    },
+    m(target, anchor) {
+      insert(target, div1, anchor);
+      append(div1, div0);
+      append(div0, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*task*/
+      1 && t_value !== (t_value = /*zh*/
+      ctx2[20] ? `\u56FE\u7247\u9644\u4EF6 (${getTitleImages(
+        /*task*/
+        ctx2[0]
+      ).length})` : `Images (${getTitleImages(
+        /*task*/
+        ctx2[0]
+      ).length})`))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div1);
+      }
+    }
+  };
+}
+function create_else_block_62(ctx) {
+  let each_blocks = [];
+  let each_1_lookup = /* @__PURE__ */ new Map();
+  let each_1_anchor;
+  let each_value_3 = ensure_array_like(
+    /*visibleSnapshots*/
+    ctx[8]
+  );
+  const get_key = (ctx2) => (
+    /*snap*/
+    ctx2[53].id
+  );
+  for (let i = 0; i < each_value_3.length; i += 1) {
+    let child_ctx = get_each_context_32(ctx, each_value_3, i);
+    let key = get_key(child_ctx);
+    each_1_lookup.set(key, each_blocks[i] = create_each_block_32(key, child_ctx));
+  }
+  return {
+    c() {
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        each_blocks[i].c();
+      }
+      each_1_anchor = empty();
+    },
+    m(target, anchor) {
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        if (each_blocks[i]) {
+          each_blocks[i].m(target, anchor);
+        }
+      }
+      insert(target, each_1_anchor, anchor);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*visibleSnapshots, selectedSnapshot, selectedSnapshotId*/
+      448) {
+        each_value_3 = ensure_array_like(
+          /*visibleSnapshots*/
+          ctx2[8]
+        );
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_3, each_1_lookup, each_1_anchor.parentNode, destroy_block, create_each_block_32, each_1_anchor, get_each_context_32);
+      }
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(each_1_anchor);
+      }
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        each_blocks[i].d(detaching);
+      }
+    }
+  };
+}
+function create_if_block_173(ctx) {
+  let div;
+  let t_value = (
+    /*onlyChanged*/
+    ctx[3] && /*allSnapshots*/
+    ctx[2].length > 0 ? (
+      /*zh*/
+      ctx[20] ? "\u65E0\u5DEE\u5F02" : "No diff"
+    ) : (
+      /*zh*/
+      ctx[20] ? "\u65E0\u5907\u4EFD" : "Empty"
+    )
+  );
+  let t2;
+  return {
+    c() {
+      div = element("div");
+      t2 = text(t_value);
+      attr(div, "class", "task-history-timeline-empty");
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+      append(div, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*onlyChanged, allSnapshots*/
+      12 && t_value !== (t_value = /*onlyChanged*/
+      ctx2[3] && /*allSnapshots*/
+      ctx2[2].length > 0 ? (
+        /*zh*/
+        ctx2[20] ? "\u65E0\u5DEE\u5F02" : "No diff"
+      ) : (
+        /*zh*/
+        ctx2[20] ? "\u65E0\u5907\u4EFD" : "Empty"
+      )))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+    }
+  };
+}
+function create_if_block_163(ctx) {
+  let div;
+  return {
+    c() {
+      div = element("div");
+      div.textContent = `${/*zh*/
+      ctx[20] ? "\u641C\u7D22\u4E2D..." : "Loading..."}`;
+      attr(div, "class", "task-history-timeline-empty");
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+    },
+    p: noop,
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+    }
+  };
+}
+function create_if_block_182(ctx) {
+  let span;
+  let t0;
+  let t1_value = (
+    /*snap*/
+    ctx[53].collapsedCount + ""
+  );
+  let t1;
+  return {
+    c() {
+      span = element("span");
+      t0 = text("\xD7");
+      t1 = text(t1_value);
+      attr(span, "class", "task-history-timeline-dup");
+    },
+    m(target, anchor) {
+      insert(target, span, anchor);
+      append(span, t0);
+      append(span, t1);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*visibleSnapshots*/
+      256 && t1_value !== (t1_value = /*snap*/
+      ctx2[53].collapsedCount + ""))
+        set_data(t1, t1_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(span);
+      }
+    }
+  };
+}
+function create_each_block_32(key_1, ctx) {
+  let button;
+  let span;
+  let t0_value = (
+    /*snap*/
+    ctx[53].relativeTimeLabel + ""
+  );
+  let t0;
+  let t1;
+  let t2;
+  let button_data_snap_id_value;
+  let button_title_value;
+  let mounted;
+  let dispose;
+  let if_block = (
+    /*snap*/
+    ctx[53].collapsedCount > 1 && create_if_block_182(ctx)
+  );
+  function click_handler_32() {
+    return (
+      /*click_handler_3*/
+      ctx[35](
+        /*snap*/
+        ctx[53]
+      )
+    );
+  }
+  return {
+    key: key_1,
+    first: null,
+    c() {
+      var _a;
+      button = element("button");
+      span = element("span");
+      t0 = text(t0_value);
+      t1 = space();
+      if (if_block)
+        if_block.c();
+      t2 = space();
+      attr(span, "class", "task-history-timeline-label");
+      attr(button, "type", "button");
+      attr(button, "data-snap-id", button_data_snap_id_value = /*snap*/
+      ctx[53].id);
+      attr(button, "class", "task-history-timeline-item");
+      attr(button, "title", button_title_value = `${/*snap*/
+      ctx[53].exactTimeLabel} \xB7 ${/*snap*/
+      ctx[53].backupFilename}`);
+      toggle_class(
+        button,
+        "is-selected",
+        /*selectedSnapshot*/
+        ((_a = ctx[7]) == null ? void 0 : _a.id) === /*snap*/
+        ctx[53].id
+      );
+      toggle_class(button, "is-identical", !/*snap*/
+      ctx[53].differsFromCurrent);
+      this.first = button;
+    },
+    m(target, anchor) {
+      insert(target, button, anchor);
+      append(button, span);
+      append(span, t0);
+      append(button, t1);
+      if (if_block)
+        if_block.m(button, null);
+      append(button, t2);
+      if (!mounted) {
+        dispose = listen(button, "click", click_handler_32);
+        mounted = true;
+      }
+    },
+    p(new_ctx, dirty) {
+      var _a;
+      ctx = new_ctx;
+      if (dirty[0] & /*visibleSnapshots*/
+      256 && t0_value !== (t0_value = /*snap*/
+      ctx[53].relativeTimeLabel + ""))
+        set_data(t0, t0_value);
+      if (
+        /*snap*/
+        ctx[53].collapsedCount > 1
+      ) {
+        if (if_block) {
+          if_block.p(ctx, dirty);
+        } else {
+          if_block = create_if_block_182(ctx);
+          if_block.c();
+          if_block.m(button, t2);
+        }
+      } else if (if_block) {
+        if_block.d(1);
+        if_block = null;
+      }
+      if (dirty[0] & /*visibleSnapshots*/
+      256 && button_data_snap_id_value !== (button_data_snap_id_value = /*snap*/
+      ctx[53].id)) {
+        attr(button, "data-snap-id", button_data_snap_id_value);
+      }
+      if (dirty[0] & /*visibleSnapshots*/
+      256 && button_title_value !== (button_title_value = `${/*snap*/
+      ctx[53].exactTimeLabel} \xB7 ${/*snap*/
+      ctx[53].backupFilename}`)) {
+        attr(button, "title", button_title_value);
+      }
+      if (dirty[0] & /*selectedSnapshot, visibleSnapshots*/
+      384) {
+        toggle_class(
+          button,
+          "is-selected",
+          /*selectedSnapshot*/
+          ((_a = ctx[7]) == null ? void 0 : _a.id) === /*snap*/
+          ctx[53].id
+        );
+      }
+      if (dirty[0] & /*visibleSnapshots*/
+      256) {
+        toggle_class(button, "is-identical", !/*snap*/
+        ctx[53].differsFromCurrent);
+      }
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(button);
+      }
+      if (if_block)
+        if_block.d();
+      mounted = false;
+      dispose();
+    }
+  };
+}
+function create_else_block_111(ctx) {
+  var _a;
+  let div2;
+  let div0;
+  let span0;
+  let t0_value = (
+    /*selectedSnapshot*/
+    ctx[7].relativeTimeLabel + ""
+  );
+  let t0;
+  let t1;
+  let span1;
+  let t2_value = (
+    /*selectedSnapshot*/
+    ctx[7].exactTimeLabel + ""
+  );
+  let t2;
+  let t3;
+  let t4;
+  let div1;
+  let span2;
+  let t5_value = (
+    /*hTask*/
+    ctx[43].completed ? (
+      /*zh*/
+      ctx[20] ? "\u5DF2\u5B8C\u6210" : "Done"
+    ) : (
+      /*zh*/
+      ctx[20] ? "\u672A\u5B8C\u6210" : "Active"
+    )
+  );
+  let t5;
+  let t6;
+  let span3;
+  let t7_value = (
+    /*zh*/
+    ctx[20] ? `\u6743\u91CD ${getTaskWeight(
+      /*hTask*/
+      ctx[43]
+    )}` : `W${getTaskWeight(
+      /*hTask*/
+      ctx[43]
+    )}`
+  );
+  let t7;
+  let t8;
+  let t9;
+  let t10;
+  let div3;
+  let current_block_type_index;
+  let if_block2;
+  let t11;
+  let show_if = getTitleImages(
+    /*hTask*/
+    ctx[43]
+  ).length > 0;
+  let current;
+  let each_value_2 = ensure_array_like(
+    /*selectedSnapshot*/
+    ctx[7].changedFields
+  );
+  let each_blocks = [];
+  for (let i = 0; i < each_value_2.length; i += 1) {
+    each_blocks[i] = create_each_block_22(get_each_context_22(ctx, each_value_2, i));
+  }
+  let if_block0 = (
+    /*hTask*/
+    ctx[43].starred && create_if_block_153(ctx)
+  );
+  let if_block1 = (
+    /*hTask*/
+    (((_a = ctx[43].steps) == null ? void 0 : _a.length) || 0) > 0 && create_if_block_143(ctx)
+  );
+  const if_block_creators = [create_if_block_412, create_else_block_25];
+  const if_blocks = [];
+  function select_block_type_9(ctx2, dirty) {
+    if (
+      /*showDiff*/
+      ctx2[9]
+    )
+      return 0;
+    return 1;
+  }
+  current_block_type_index = select_block_type_9(ctx, [-1, -1]);
+  if_block2 = if_blocks[current_block_type_index] = if_block_creators[current_block_type_index](ctx);
+  let if_block3 = show_if && create_if_block_313(ctx);
+  return {
+    c() {
+      div2 = element("div");
+      div0 = element("div");
+      span0 = element("span");
+      t0 = text(t0_value);
+      t1 = space();
+      span1 = element("span");
+      t2 = text(t2_value);
+      t3 = space();
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        each_blocks[i].c();
+      }
+      t4 = space();
+      div1 = element("div");
+      span2 = element("span");
+      t5 = text(t5_value);
+      t6 = space();
+      span3 = element("span");
+      t7 = text(t7_value);
+      t8 = space();
+      if (if_block0)
+        if_block0.c();
+      t9 = space();
+      if (if_block1)
+        if_block1.c();
+      t10 = space();
+      div3 = element("div");
+      if_block2.c();
+      t11 = space();
+      if (if_block3)
+        if_block3.c();
+      attr(span0, "class", "task-history-pane-badge is-historical");
+      attr(span1, "class", "task-history-exact-time");
+      attr(div0, "class", "task-history-pane-title-group");
+      attr(span2, "class", "task-history-meta-pill");
+      attr(span3, "class", "task-history-meta-pill");
+      attr(div1, "class", "task-history-pane-meta");
+      attr(div2, "class", "task-history-pane-header");
+      attr(div3, "class", "task-history-pane-scroll");
+    },
+    m(target, anchor) {
+      insert(target, div2, anchor);
+      append(div2, div0);
+      append(div0, span0);
+      append(span0, t0);
+      append(div0, t1);
+      append(div0, span1);
+      append(span1, t2);
+      append(div0, t3);
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        if (each_blocks[i]) {
+          each_blocks[i].m(div0, null);
+        }
+      }
+      append(div2, t4);
+      append(div2, div1);
+      append(div1, span2);
+      append(span2, t5);
+      append(div1, t6);
+      append(div1, span3);
+      append(span3, t7);
+      append(div1, t8);
+      if (if_block0)
+        if_block0.m(div1, null);
+      append(div1, t9);
+      if (if_block1)
+        if_block1.m(div1, null);
+      insert(target, t10, anchor);
+      insert(target, div3, anchor);
+      if_blocks[current_block_type_index].m(div3, null);
+      append(div3, t11);
+      if (if_block3)
+        if_block3.m(div3, null);
+      current = true;
+    },
+    p(ctx2, dirty) {
+      var _a2;
+      if ((!current || dirty[0] & /*selectedSnapshot*/
+      128) && t0_value !== (t0_value = /*selectedSnapshot*/
+      ctx2[7].relativeTimeLabel + ""))
+        set_data(t0, t0_value);
+      if ((!current || dirty[0] & /*selectedSnapshot*/
+      128) && t2_value !== (t2_value = /*selectedSnapshot*/
+      ctx2[7].exactTimeLabel + ""))
+        set_data(t2, t2_value);
+      if (dirty[0] & /*formatChangedFieldLabel, selectedSnapshot*/
+      2097280) {
+        each_value_2 = ensure_array_like(
+          /*selectedSnapshot*/
+          ctx2[7].changedFields
+        );
+        let i;
+        for (i = 0; i < each_value_2.length; i += 1) {
+          const child_ctx = get_each_context_22(ctx2, each_value_2, i);
+          if (each_blocks[i]) {
+            each_blocks[i].p(child_ctx, dirty);
+          } else {
+            each_blocks[i] = create_each_block_22(child_ctx);
+            each_blocks[i].c();
+            each_blocks[i].m(div0, null);
+          }
+        }
+        for (; i < each_blocks.length; i += 1) {
+          each_blocks[i].d(1);
+        }
+        each_blocks.length = each_value_2.length;
+      }
+      if ((!current || dirty[0] & /*selectedSnapshot*/
+      128) && t5_value !== (t5_value = /*hTask*/
+      ctx2[43].completed ? (
+        /*zh*/
+        ctx2[20] ? "\u5DF2\u5B8C\u6210" : "Done"
+      ) : (
+        /*zh*/
+        ctx2[20] ? "\u672A\u5B8C\u6210" : "Active"
+      )))
+        set_data(t5, t5_value);
+      if ((!current || dirty[0] & /*selectedSnapshot*/
+      128) && t7_value !== (t7_value = /*zh*/
+      ctx2[20] ? `\u6743\u91CD ${getTaskWeight(
+        /*hTask*/
+        ctx2[43]
+      )}` : `W${getTaskWeight(
+        /*hTask*/
+        ctx2[43]
+      )}`))
+        set_data(t7, t7_value);
+      if (
+        /*hTask*/
+        ctx2[43].starred
+      ) {
+        if (if_block0) {
+        } else {
+          if_block0 = create_if_block_153(ctx2);
+          if_block0.c();
+          if_block0.m(div1, t9);
+        }
+      } else if (if_block0) {
+        if_block0.d(1);
+        if_block0 = null;
+      }
+      if (
+        /*hTask*/
+        (((_a2 = ctx2[43].steps) == null ? void 0 : _a2.length) || 0) > 0
+      ) {
+        if (if_block1) {
+          if_block1.p(ctx2, dirty);
+        } else {
+          if_block1 = create_if_block_143(ctx2);
+          if_block1.c();
+          if_block1.m(div1, null);
+        }
+      } else if (if_block1) {
+        if_block1.d(1);
+        if_block1 = null;
+      }
+      let previous_block_index = current_block_type_index;
+      current_block_type_index = select_block_type_9(ctx2, dirty);
+      if (current_block_type_index === previous_block_index) {
+        if_blocks[current_block_type_index].p(ctx2, dirty);
+      } else {
+        group_outros();
+        transition_out(if_blocks[previous_block_index], 1, 1, () => {
+          if_blocks[previous_block_index] = null;
+        });
+        check_outros();
+        if_block2 = if_blocks[current_block_type_index];
+        if (!if_block2) {
+          if_block2 = if_blocks[current_block_type_index] = if_block_creators[current_block_type_index](ctx2);
+          if_block2.c();
+        } else {
+          if_block2.p(ctx2, dirty);
+        }
+        transition_in(if_block2, 1);
+        if_block2.m(div3, t11);
+      }
+      if (dirty[0] & /*selectedSnapshot*/
+      128)
+        show_if = getTitleImages(
+          /*hTask*/
+          ctx2[43]
+        ).length > 0;
+      if (show_if) {
+        if (if_block3) {
+          if_block3.p(ctx2, dirty);
+        } else {
+          if_block3 = create_if_block_313(ctx2);
+          if_block3.c();
+          if_block3.m(div3, null);
+        }
+      } else if (if_block3) {
+        if_block3.d(1);
+        if_block3 = null;
+      }
+    },
+    i(local) {
+      if (current)
+        return;
+      transition_in(if_block2);
+      current = true;
+    },
+    o(local) {
+      transition_out(if_block2);
+      current = false;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div2);
+        detach(t10);
+        detach(div3);
+      }
+      destroy_each(each_blocks, detaching);
+      if (if_block0)
+        if_block0.d();
+      if (if_block1)
+        if_block1.d();
+      if_blocks[current_block_type_index].d();
+      if (if_block3)
+        if_block3.d();
+    }
+  };
+}
+function create_if_block9(ctx) {
+  let div;
+  function select_block_type_8(ctx2, dirty) {
+    if (
+      /*isScanning*/
+      ctx2[10]
+    )
+      return create_if_block_115;
+    if (
+      /*onlyChanged*/
+      ctx2[3] && /*allSnapshots*/
+      ctx2[2].length > 0
+    )
+      return create_if_block_213;
+    return create_else_block8;
+  }
+  let current_block_type = select_block_type_8(ctx, [-1, -1]);
+  let if_block = current_block_type(ctx);
+  return {
+    c() {
+      div = element("div");
+      if_block.c();
+      attr(div, "class", "task-history-empty-pane");
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+      if_block.m(div, null);
+    },
+    p(ctx2, dirty) {
+      if (current_block_type === (current_block_type = select_block_type_8(ctx2, dirty)) && if_block) {
+        if_block.p(ctx2, dirty);
+      } else {
+        if_block.d(1);
+        if_block = current_block_type(ctx2);
+        if (if_block) {
+          if_block.c();
+          if_block.m(div, null);
+        }
+      }
+    },
+    i: noop,
+    o: noop,
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+      if_block.d();
+    }
+  };
+}
+function create_each_block_22(ctx) {
+  let span;
+  let t_value = (
+    /*formatChangedFieldLabel*/
+    ctx[21](
+      /*cf*/
+      ctx[50]
+    ) + ""
+  );
+  let t2;
+  return {
+    c() {
+      span = element("span");
+      t2 = text(t_value);
+      attr(span, "class", "task-history-diff-chip");
+    },
+    m(target, anchor) {
+      insert(target, span, anchor);
+      append(span, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*selectedSnapshot*/
+      128 && t_value !== (t_value = /*formatChangedFieldLabel*/
+      ctx2[21](
+        /*cf*/
+        ctx2[50]
+      ) + ""))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(span);
+      }
+    }
+  };
+}
+function create_if_block_153(ctx) {
+  let span;
+  return {
+    c() {
+      span = element("span");
+      span.textContent = "\u2605";
+      attr(span, "class", "task-history-meta-pill");
+    },
+    m(target, anchor) {
+      insert(target, span, anchor);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(span);
+      }
+    }
+  };
+}
+function create_if_block_143(ctx) {
+  let span;
+  let t_value = (
+    /*zh*/
+    ctx[20] ? `\u6B65\u9AA4 ${/*hTask*/
+    ctx[43].steps.length}` : `${/*hTask*/
+    ctx[43].steps.length} steps`
+  );
+  let t2;
+  return {
+    c() {
+      span = element("span");
+      t2 = text(t_value);
+      attr(span, "class", "task-history-meta-pill");
+    },
+    m(target, anchor) {
+      insert(target, span, anchor);
+      append(span, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*selectedSnapshot*/
+      128 && t_value !== (t_value = /*zh*/
+      ctx2[20] ? `\u6B65\u9AA4 ${/*hTask*/
+      ctx2[43].steps.length}` : `${/*hTask*/
+      ctx2[43].steps.length} steps`))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(span);
+      }
+    }
+  };
+}
+function create_else_block_25(ctx) {
+  var _a;
+  let t0;
+  let t1;
+  let show_if_1 = (
+    /*hTask*/
+    (ctx[43].note || "").trim()
+  );
+  let t2;
+  let show_if = getWhys(
+    /*hTask*/
+    ctx[43]
+  ).length > 0;
+  let if_block3_anchor;
+  function select_block_type_10(ctx2, dirty) {
+    if (
+      /*renderMarkdownMode*/
+      ctx2[13]
+    )
+      return create_if_block_134;
+    return create_else_block_53;
+  }
+  let current_block_type = select_block_type_10(ctx, [-1, -1]);
+  let if_block0 = current_block_type(ctx);
+  let if_block1 = (
+    /*hTask*/
+    (((_a = ctx[43].steps) == null ? void 0 : _a.length) || 0) > 0 && create_if_block_114(ctx)
+  );
+  let if_block2 = show_if_1 && create_if_block_93(ctx);
+  let if_block3 = show_if && create_if_block_84(ctx);
+  return {
+    c() {
+      if_block0.c();
+      t0 = space();
+      if (if_block1)
+        if_block1.c();
+      t1 = space();
+      if (if_block2)
+        if_block2.c();
+      t2 = space();
+      if (if_block3)
+        if_block3.c();
+      if_block3_anchor = empty();
+    },
+    m(target, anchor) {
+      if_block0.m(target, anchor);
+      insert(target, t0, anchor);
+      if (if_block1)
+        if_block1.m(target, anchor);
+      insert(target, t1, anchor);
+      if (if_block2)
+        if_block2.m(target, anchor);
+      insert(target, t2, anchor);
+      if (if_block3)
+        if_block3.m(target, anchor);
+      insert(target, if_block3_anchor, anchor);
+    },
+    p(ctx2, dirty) {
+      var _a2;
+      if (current_block_type === (current_block_type = select_block_type_10(ctx2, dirty)) && if_block0) {
+        if_block0.p(ctx2, dirty);
+      } else {
+        if_block0.d(1);
+        if_block0 = current_block_type(ctx2);
+        if (if_block0) {
+          if_block0.c();
+          if_block0.m(t0.parentNode, t0);
+        }
+      }
+      if (
+        /*hTask*/
+        (((_a2 = ctx2[43].steps) == null ? void 0 : _a2.length) || 0) > 0
+      ) {
+        if (if_block1) {
+          if_block1.p(ctx2, dirty);
+        } else {
+          if_block1 = create_if_block_114(ctx2);
+          if_block1.c();
+          if_block1.m(t1.parentNode, t1);
+        }
+      } else if (if_block1) {
+        if_block1.d(1);
+        if_block1 = null;
+      }
+      if (dirty[0] & /*selectedSnapshot*/
+      128)
+        show_if_1 = /*hTask*/
+        (ctx2[43].note || "").trim();
+      if (show_if_1) {
+        if (if_block2) {
+          if_block2.p(ctx2, dirty);
+        } else {
+          if_block2 = create_if_block_93(ctx2);
+          if_block2.c();
+          if_block2.m(t2.parentNode, t2);
+        }
+      } else if (if_block2) {
+        if_block2.d(1);
+        if_block2 = null;
+      }
+      if (dirty[0] & /*selectedSnapshot*/
+      128)
+        show_if = getWhys(
+          /*hTask*/
+          ctx2[43]
+        ).length > 0;
+      if (show_if) {
+        if (if_block3) {
+          if_block3.p(ctx2, dirty);
+        } else {
+          if_block3 = create_if_block_84(ctx2);
+          if_block3.c();
+          if_block3.m(if_block3_anchor.parentNode, if_block3_anchor);
+        }
+      } else if (if_block3) {
+        if_block3.d(1);
+        if_block3 = null;
+      }
+    },
+    i: noop,
+    o: noop,
+    d(detaching) {
+      if (detaching) {
+        detach(t0);
+        detach(t1);
+        detach(t2);
+        detach(if_block3_anchor);
+      }
+      if_block0.d(detaching);
+      if (if_block1)
+        if_block1.d(detaching);
+      if (if_block2)
+        if_block2.d(detaching);
+      if (if_block3)
+        if_block3.d(detaching);
+    }
+  };
+}
+function create_if_block_412(ctx) {
+  let taskhistorydiffblock;
+  let t0;
+  let t1;
+  let t2;
+  let if_block2_anchor;
+  let current;
+  taskhistorydiffblock = new TaskHistoryDiffBlock_default({
+    props: {
+      cells: (
+        /*titleDiffRows*/
+        ctx[19].map(func_4)
+      ),
+      side: "right"
+    }
+  });
+  let if_block0 = (
+    /*stepsDiffRows*/
+    ctx[18].length > 0 && create_if_block_75(ctx)
+  );
+  let if_block1 = (
+    /*noteDiffRows*/
+    ctx[17].length > 0 && create_if_block_612(ctx)
+  );
+  let if_block2 = (
+    /*whyDiffRows*/
+    ctx[16].length > 0 && create_if_block_512(ctx)
+  );
+  return {
+    c() {
+      create_component(taskhistorydiffblock.$$.fragment);
+      t0 = space();
+      if (if_block0)
+        if_block0.c();
+      t1 = space();
+      if (if_block1)
+        if_block1.c();
+      t2 = space();
+      if (if_block2)
+        if_block2.c();
+      if_block2_anchor = empty();
+    },
+    m(target, anchor) {
+      mount_component(taskhistorydiffblock, target, anchor);
+      insert(target, t0, anchor);
+      if (if_block0)
+        if_block0.m(target, anchor);
+      insert(target, t1, anchor);
+      if (if_block1)
+        if_block1.m(target, anchor);
+      insert(target, t2, anchor);
+      if (if_block2)
+        if_block2.m(target, anchor);
+      insert(target, if_block2_anchor, anchor);
+      current = true;
+    },
+    p(ctx2, dirty) {
+      const taskhistorydiffblock_changes = {};
+      if (dirty[0] & /*titleDiffRows*/
+      524288)
+        taskhistorydiffblock_changes.cells = /*titleDiffRows*/
+        ctx2[19].map(func_4);
+      taskhistorydiffblock.$set(taskhistorydiffblock_changes);
+      if (
+        /*stepsDiffRows*/
+        ctx2[18].length > 0
+      ) {
+        if (if_block0) {
+          if_block0.p(ctx2, dirty);
+          if (dirty[0] & /*stepsDiffRows*/
+          262144) {
+            transition_in(if_block0, 1);
+          }
+        } else {
+          if_block0 = create_if_block_75(ctx2);
+          if_block0.c();
+          transition_in(if_block0, 1);
+          if_block0.m(t1.parentNode, t1);
+        }
+      } else if (if_block0) {
+        group_outros();
+        transition_out(if_block0, 1, 1, () => {
+          if_block0 = null;
+        });
+        check_outros();
+      }
+      if (
+        /*noteDiffRows*/
+        ctx2[17].length > 0
+      ) {
+        if (if_block1) {
+          if_block1.p(ctx2, dirty);
+          if (dirty[0] & /*noteDiffRows*/
+          131072) {
+            transition_in(if_block1, 1);
+          }
+        } else {
+          if_block1 = create_if_block_612(ctx2);
+          if_block1.c();
+          transition_in(if_block1, 1);
+          if_block1.m(t2.parentNode, t2);
+        }
+      } else if (if_block1) {
+        group_outros();
+        transition_out(if_block1, 1, 1, () => {
+          if_block1 = null;
+        });
+        check_outros();
+      }
+      if (
+        /*whyDiffRows*/
+        ctx2[16].length > 0
+      ) {
+        if (if_block2) {
+          if_block2.p(ctx2, dirty);
+          if (dirty[0] & /*whyDiffRows*/
+          65536) {
+            transition_in(if_block2, 1);
+          }
+        } else {
+          if_block2 = create_if_block_512(ctx2);
+          if_block2.c();
+          transition_in(if_block2, 1);
+          if_block2.m(if_block2_anchor.parentNode, if_block2_anchor);
+        }
+      } else if (if_block2) {
+        group_outros();
+        transition_out(if_block2, 1, 1, () => {
+          if_block2 = null;
+        });
+        check_outros();
+      }
+    },
+    i(local) {
+      if (current)
+        return;
+      transition_in(taskhistorydiffblock.$$.fragment, local);
+      transition_in(if_block0);
+      transition_in(if_block1);
+      transition_in(if_block2);
+      current = true;
+    },
+    o(local) {
+      transition_out(taskhistorydiffblock.$$.fragment, local);
+      transition_out(if_block0);
+      transition_out(if_block1);
+      transition_out(if_block2);
+      current = false;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(t0);
+        detach(t1);
+        detach(t2);
+        detach(if_block2_anchor);
+      }
+      destroy_component(taskhistorydiffblock, detaching);
+      if (if_block0)
+        if_block0.d(detaching);
+      if (if_block1)
+        if_block1.d(detaching);
+      if (if_block2)
+        if_block2.d(detaching);
+    }
+  };
+}
+function create_else_block_53(ctx) {
+  let pre;
+  let t_value = (
+    /*hTask*/
+    (ctx[43].title || "") + ""
+  );
+  let t2;
+  return {
+    c() {
+      pre = element("pre");
+      t2 = text(t_value);
+      attr(pre, "class", "task-history-raw-text");
+    },
+    m(target, anchor) {
+      insert(target, pre, anchor);
+      append(pre, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*selectedSnapshot*/
+      128 && t_value !== (t_value = /*hTask*/
+      (ctx2[43].title || "") + ""))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(pre);
+      }
+    }
+  };
+}
+function create_if_block_134(ctx) {
+  let div;
+  let raw_value = renderTaskMarkdown(cleanDisplayTitle(
+    /*hTask*/
+    ctx[43].title || ""
+  ) || /*zh*/
+  (ctx[20] ? "\uFF08\u7A7A\u6807\u9898\uFF09" : "(Empty)")) + "";
+  return {
+    c() {
+      div = element("div");
+      attr(div, "class", "task-history-title-md fluent-md-content");
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+      div.innerHTML = raw_value;
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*selectedSnapshot*/
+      128 && raw_value !== (raw_value = renderTaskMarkdown(cleanDisplayTitle(
+        /*hTask*/
+        ctx2[43].title || ""
+      ) || /*zh*/
+      (ctx2[20] ? "\uFF08\u7A7A\u6807\u9898\uFF09" : "(Empty)")) + ""))
+        div.innerHTML = raw_value;
+      ;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+    }
+  };
+}
+function create_if_block_114(ctx) {
+  let div2;
+  let div0;
+  let t0_value = (
+    /*zh*/
+    ctx[20] ? `\u5B50\u6B65\u9AA4 (${/*hTask*/
+    ctx[43].steps.length})` : `Subtasks (${/*hTask*/
+    ctx[43].steps.length})`
+  );
+  let t0;
+  let t1;
+  let div1;
+  let each_blocks = [];
+  let each_1_lookup = /* @__PURE__ */ new Map();
+  let each_value_1 = ensure_array_like(
+    /*hTask*/
+    ctx[43].steps
+  );
+  const get_key = (ctx2) => (
+    /*step*/
+    ctx2[47].id || /*idx*/
+    ctx2[49]
+  );
+  for (let i = 0; i < each_value_1.length; i += 1) {
+    let child_ctx = get_each_context_14(ctx, each_value_1, i);
+    let key = get_key(child_ctx);
+    each_1_lookup.set(key, each_blocks[i] = create_each_block_14(key, child_ctx));
+  }
+  return {
+    c() {
+      div2 = element("div");
+      div0 = element("div");
+      t0 = text(t0_value);
+      t1 = space();
+      div1 = element("div");
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        each_blocks[i].c();
+      }
+      attr(div0, "class", "task-history-section-label");
+      attr(div1, "class", "task-history-steps");
+      attr(div2, "class", "task-history-section");
+    },
+    m(target, anchor) {
+      insert(target, div2, anchor);
+      append(div2, div0);
+      append(div0, t0);
+      append(div2, t1);
+      append(div2, div1);
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        if (each_blocks[i]) {
+          each_blocks[i].m(div1, null);
+        }
+      }
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*selectedSnapshot*/
+      128 && t0_value !== (t0_value = /*zh*/
+      ctx2[20] ? `\u5B50\u6B65\u9AA4 (${/*hTask*/
+      ctx2[43].steps.length})` : `Subtasks (${/*hTask*/
+      ctx2[43].steps.length})`))
+        set_data(t0, t0_value);
+      if (dirty[0] & /*selectedSnapshot, renderMarkdownMode*/
+      8320) {
+        each_value_1 = ensure_array_like(
+          /*hTask*/
+          ctx2[43].steps
+        );
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_1, each_1_lookup, div1, destroy_block, create_each_block_14, null, get_each_context_14);
+      }
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div2);
+      }
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        each_blocks[i].d();
+      }
+    }
+  };
+}
+function create_else_block_43(ctx) {
+  let pre;
+  let t_value = (
+    /*step*/
+    (ctx[47].text || "") + ""
+  );
+  let t2;
+  return {
+    c() {
+      pre = element("pre");
+      t2 = text(t_value);
+      attr(pre, "class", "task-history-raw-step");
+    },
+    m(target, anchor) {
+      insert(target, pre, anchor);
+      append(pre, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*selectedSnapshot*/
+      128 && t_value !== (t_value = /*step*/
+      (ctx2[47].text || "") + ""))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(pre);
+      }
+    }
+  };
+}
+function create_if_block_124(ctx) {
+  let div;
+  let raw_value = renderTaskMarkdown(cleanDisplayTitle(
+    /*step*/
+    ctx[47].text || ""
+  ) || "(Empty)") + "";
+  return {
+    c() {
+      div = element("div");
+      attr(div, "class", "task-history-step-text fluent-md-content");
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+      div.innerHTML = raw_value;
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*selectedSnapshot*/
+      128 && raw_value !== (raw_value = renderTaskMarkdown(cleanDisplayTitle(
+        /*step*/
+        ctx2[47].text || ""
+      ) || "(Empty)") + ""))
+        div.innerHTML = raw_value;
+      ;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+    }
+  };
+}
+function create_each_block_14(key_1, ctx) {
+  let div;
+  let span;
+  let t0_value = (
+    /*step*/
+    ctx[47].done ? "\u2713" : "\u25CB"
+  );
+  let t0;
+  let t1;
+  let t2;
+  function select_block_type_11(ctx2, dirty) {
+    if (
+      /*renderMarkdownMode*/
+      ctx2[13]
+    )
+      return create_if_block_124;
+    return create_else_block_43;
+  }
+  let current_block_type = select_block_type_11(ctx, [-1, -1]);
+  let if_block = current_block_type(ctx);
+  return {
+    key: key_1,
+    first: null,
+    c() {
+      div = element("div");
+      span = element("span");
+      t0 = text(t0_value);
+      t1 = space();
+      if_block.c();
+      t2 = space();
+      attr(span, "class", "task-history-step-check");
+      attr(div, "class", "task-history-step-row");
+      toggle_class(
+        div,
+        "is-done",
+        /*step*/
+        ctx[47].done
+      );
+      this.first = div;
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+      append(div, span);
+      append(span, t0);
+      append(div, t1);
+      if_block.m(div, null);
+      append(div, t2);
+    },
+    p(new_ctx, dirty) {
+      ctx = new_ctx;
+      if (dirty[0] & /*selectedSnapshot*/
+      128 && t0_value !== (t0_value = /*step*/
+      ctx[47].done ? "\u2713" : "\u25CB"))
+        set_data(t0, t0_value);
+      if (current_block_type === (current_block_type = select_block_type_11(ctx, dirty)) && if_block) {
+        if_block.p(ctx, dirty);
+      } else {
+        if_block.d(1);
+        if_block = current_block_type(ctx);
+        if (if_block) {
+          if_block.c();
+          if_block.m(div, t2);
+        }
+      }
+      if (dirty[0] & /*selectedSnapshot*/
+      128) {
+        toggle_class(
+          div,
+          "is-done",
+          /*step*/
+          ctx[47].done
+        );
+      }
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+      if_block.d();
+    }
+  };
+}
+function create_if_block_93(ctx) {
+  let div1;
+  let div0;
+  let t1;
+  function select_block_type_12(ctx2, dirty) {
+    if (
+      /*renderMarkdownMode*/
+      ctx2[13]
+    )
+      return create_if_block_103;
+    return create_else_block_35;
+  }
+  let current_block_type = select_block_type_12(ctx, [-1, -1]);
+  let if_block = current_block_type(ctx);
+  return {
+    c() {
+      div1 = element("div");
+      div0 = element("div");
+      div0.textContent = `${/*zh*/
+      ctx[20] ? "\u5907\u6CE8" : "Note"}`;
+      t1 = space();
+      if_block.c();
+      attr(div0, "class", "task-history-section-label");
+      attr(div1, "class", "task-history-section");
+    },
+    m(target, anchor) {
+      insert(target, div1, anchor);
+      append(div1, div0);
+      append(div1, t1);
+      if_block.m(div1, null);
+    },
+    p(ctx2, dirty) {
+      if (current_block_type === (current_block_type = select_block_type_12(ctx2, dirty)) && if_block) {
+        if_block.p(ctx2, dirty);
+      } else {
+        if_block.d(1);
+        if_block = current_block_type(ctx2);
+        if (if_block) {
+          if_block.c();
+          if_block.m(div1, null);
+        }
+      }
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div1);
+      }
+      if_block.d();
+    }
+  };
+}
+function create_else_block_35(ctx) {
+  let pre;
+  let t_value = (
+    /*hTask*/
+    ctx[43].note + ""
+  );
+  let t2;
+  return {
+    c() {
+      pre = element("pre");
+      t2 = text(t_value);
+      attr(pre, "class", "task-history-raw-text");
+    },
+    m(target, anchor) {
+      insert(target, pre, anchor);
+      append(pre, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*selectedSnapshot*/
+      128 && t_value !== (t_value = /*hTask*/
+      ctx2[43].note + ""))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(pre);
+      }
+    }
+  };
+}
+function create_if_block_103(ctx) {
+  let div;
+  let raw_value = renderTaskMarkdown(
+    /*hTask*/
+    ctx[43].note || ""
+  ) + "";
+  return {
+    c() {
+      div = element("div");
+      attr(div, "class", "task-history-note-md fluent-md-content");
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+      div.innerHTML = raw_value;
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*selectedSnapshot*/
+      128 && raw_value !== (raw_value = renderTaskMarkdown(
+        /*hTask*/
+        ctx2[43].note || ""
+      ) + ""))
+        div.innerHTML = raw_value;
+      ;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+    }
+  };
+}
+function create_if_block_84(ctx) {
+  let div1;
+  let div0;
+  let t1;
+  let each_value = ensure_array_like(getWhys(
+    /*hTask*/
+    ctx[43]
+  ));
+  let each_blocks = [];
+  for (let i = 0; i < each_value.length; i += 1) {
+    each_blocks[i] = create_each_block7(get_each_context7(ctx, each_value, i));
+  }
+  return {
+    c() {
+      div1 = element("div");
+      div0 = element("div");
+      div0.textContent = "Why";
+      t1 = space();
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        each_blocks[i].c();
+      }
+      attr(div0, "class", "task-history-section-label");
+      attr(div1, "class", "task-history-section");
+    },
+    m(target, anchor) {
+      insert(target, div1, anchor);
+      append(div1, div0);
+      append(div1, t1);
+      for (let i = 0; i < each_blocks.length; i += 1) {
+        if (each_blocks[i]) {
+          each_blocks[i].m(div1, null);
+        }
+      }
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*selectedSnapshot*/
+      128) {
+        each_value = ensure_array_like(getWhys(
+          /*hTask*/
+          ctx2[43]
+        ));
+        let i;
+        for (i = 0; i < each_value.length; i += 1) {
+          const child_ctx = get_each_context7(ctx2, each_value, i);
+          if (each_blocks[i]) {
+            each_blocks[i].p(child_ctx, dirty);
+          } else {
+            each_blocks[i] = create_each_block7(child_ctx);
+            each_blocks[i].c();
+            each_blocks[i].m(div1, null);
+          }
+        }
+        for (; i < each_blocks.length; i += 1) {
+          each_blocks[i].d(1);
+        }
+        each_blocks.length = each_value.length;
+      }
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div1);
+      }
+      destroy_each(each_blocks, detaching);
+    }
+  };
+}
+function create_each_block7(ctx) {
+  let div;
+  let t_value = (
+    /*whyText*/
+    ctx[44] + ""
+  );
+  let t2;
+  return {
+    c() {
+      div = element("div");
+      t2 = text(t_value);
+      attr(div, "class", "task-history-why-item");
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+      append(div, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*selectedSnapshot*/
+      128 && t_value !== (t_value = /*whyText*/
+      ctx2[44] + ""))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+    }
+  };
+}
+function create_if_block_75(ctx) {
+  var _a, _b;
+  let div1;
+  let div0;
+  let t0_value = (
+    /*zh*/
+    ctx[20] ? `\u5B50\u6B65\u9AA4 (${/*hTask*/
+    ((_a = ctx[43].steps) == null ? void 0 : _a.length) || 0})` : `Subtasks (${/*hTask*/
+    ((_b = ctx[43].steps) == null ? void 0 : _b.length) || 0})`
+  );
+  let t0;
+  let t1;
+  let taskhistorydiffblock;
+  let current;
+  taskhistorydiffblock = new TaskHistoryDiffBlock_default({
+    props: {
+      cells: (
+        /*stepsDiffRows*/
+        ctx[18].map(func_5)
+      ),
+      side: "right"
+    }
+  });
+  return {
+    c() {
+      div1 = element("div");
+      div0 = element("div");
+      t0 = text(t0_value);
+      t1 = space();
+      create_component(taskhistorydiffblock.$$.fragment);
+      attr(div0, "class", "task-history-section-label");
+      attr(div1, "class", "task-history-section");
+    },
+    m(target, anchor) {
+      insert(target, div1, anchor);
+      append(div1, div0);
+      append(div0, t0);
+      append(div1, t1);
+      mount_component(taskhistorydiffblock, div1, null);
+      current = true;
+    },
+    p(ctx2, dirty) {
+      var _a2, _b2;
+      if ((!current || dirty[0] & /*selectedSnapshot*/
+      128) && t0_value !== (t0_value = /*zh*/
+      ctx2[20] ? `\u5B50\u6B65\u9AA4 (${/*hTask*/
+      ((_a2 = ctx2[43].steps) == null ? void 0 : _a2.length) || 0})` : `Subtasks (${/*hTask*/
+      ((_b2 = ctx2[43].steps) == null ? void 0 : _b2.length) || 0})`))
+        set_data(t0, t0_value);
+      const taskhistorydiffblock_changes = {};
+      if (dirty[0] & /*stepsDiffRows*/
+      262144)
+        taskhistorydiffblock_changes.cells = /*stepsDiffRows*/
+        ctx2[18].map(func_5);
+      taskhistorydiffblock.$set(taskhistorydiffblock_changes);
+    },
+    i(local) {
+      if (current)
+        return;
+      transition_in(taskhistorydiffblock.$$.fragment, local);
+      current = true;
+    },
+    o(local) {
+      transition_out(taskhistorydiffblock.$$.fragment, local);
+      current = false;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div1);
+      }
+      destroy_component(taskhistorydiffblock);
+    }
+  };
+}
+function create_if_block_612(ctx) {
+  let div1;
+  let div0;
+  let t1;
+  let taskhistorydiffblock;
+  let current;
+  taskhistorydiffblock = new TaskHistoryDiffBlock_default({
+    props: {
+      cells: (
+        /*noteDiffRows*/
+        ctx[17].map(func_6)
+      ),
+      side: "right"
+    }
+  });
+  return {
+    c() {
+      div1 = element("div");
+      div0 = element("div");
+      div0.textContent = `${/*zh*/
+      ctx[20] ? "\u5907\u6CE8" : "Note"}`;
+      t1 = space();
+      create_component(taskhistorydiffblock.$$.fragment);
+      attr(div0, "class", "task-history-section-label");
+      attr(div1, "class", "task-history-section");
+    },
+    m(target, anchor) {
+      insert(target, div1, anchor);
+      append(div1, div0);
+      append(div1, t1);
+      mount_component(taskhistorydiffblock, div1, null);
+      current = true;
+    },
+    p(ctx2, dirty) {
+      const taskhistorydiffblock_changes = {};
+      if (dirty[0] & /*noteDiffRows*/
+      131072)
+        taskhistorydiffblock_changes.cells = /*noteDiffRows*/
+        ctx2[17].map(func_6);
+      taskhistorydiffblock.$set(taskhistorydiffblock_changes);
+    },
+    i(local) {
+      if (current)
+        return;
+      transition_in(taskhistorydiffblock.$$.fragment, local);
+      current = true;
+    },
+    o(local) {
+      transition_out(taskhistorydiffblock.$$.fragment, local);
+      current = false;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div1);
+      }
+      destroy_component(taskhistorydiffblock);
+    }
+  };
+}
+function create_if_block_512(ctx) {
+  let div1;
+  let div0;
+  let t1;
+  let taskhistorydiffblock;
+  let current;
+  taskhistorydiffblock = new TaskHistoryDiffBlock_default({
+    props: {
+      cells: (
+        /*whyDiffRows*/
+        ctx[16].map(func_7)
+      ),
+      side: "right"
+    }
+  });
+  return {
+    c() {
+      div1 = element("div");
+      div0 = element("div");
+      div0.textContent = "Why";
+      t1 = space();
+      create_component(taskhistorydiffblock.$$.fragment);
+      attr(div0, "class", "task-history-section-label");
+      attr(div1, "class", "task-history-section");
+    },
+    m(target, anchor) {
+      insert(target, div1, anchor);
+      append(div1, div0);
+      append(div1, t1);
+      mount_component(taskhistorydiffblock, div1, null);
+      current = true;
+    },
+    p(ctx2, dirty) {
+      const taskhistorydiffblock_changes = {};
+      if (dirty[0] & /*whyDiffRows*/
+      65536)
+        taskhistorydiffblock_changes.cells = /*whyDiffRows*/
+        ctx2[16].map(func_7);
+      taskhistorydiffblock.$set(taskhistorydiffblock_changes);
+    },
+    i(local) {
+      if (current)
+        return;
+      transition_in(taskhistorydiffblock.$$.fragment, local);
+      current = true;
+    },
+    o(local) {
+      transition_out(taskhistorydiffblock.$$.fragment, local);
+      current = false;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div1);
+      }
+      destroy_component(taskhistorydiffblock);
+    }
+  };
+}
+function create_if_block_313(ctx) {
+  let div1;
+  let div0;
+  let t_value = (
+    /*zh*/
+    ctx[20] ? `\u56FE\u7247\u9644\u4EF6 (${getTitleImages(
+      /*hTask*/
+      ctx[43]
+    ).length})` : `Images (${getTitleImages(
+      /*hTask*/
+      ctx[43]
+    ).length})`
+  );
+  let t2;
+  return {
+    c() {
+      div1 = element("div");
+      div0 = element("div");
+      t2 = text(t_value);
+      attr(div0, "class", "task-history-section-label");
+      attr(div1, "class", "task-history-section");
+    },
+    m(target, anchor) {
+      insert(target, div1, anchor);
+      append(div1, div0);
+      append(div0, t2);
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*selectedSnapshot*/
+      128 && t_value !== (t_value = /*zh*/
+      ctx2[20] ? `\u56FE\u7247\u9644\u4EF6 (${getTitleImages(
+        /*hTask*/
+        ctx2[43]
+      ).length})` : `Images (${getTitleImages(
+        /*hTask*/
+        ctx2[43]
+      ).length})`))
+        set_data(t2, t_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div1);
+      }
+    }
+  };
+}
+function create_else_block8(ctx) {
+  let t_value = (
+    /*zh*/
+    ctx[20] ? "BackupManager \u4E2D\u6682\u672A\u627E\u5230\u8BE5\u4EFB\u52A1\u7684\u5386\u53F2\u5907\u4EFD\u3002" : "No backup history found for this task in BackupManager."
+  );
+  let t2;
+  return {
+    c() {
+      t2 = text(t_value);
+    },
+    m(target, anchor) {
+      insert(target, t2, anchor);
+    },
+    p: noop,
+    d(detaching) {
+      if (detaching) {
+        detach(t2);
+      }
+    }
+  };
+}
+function create_if_block_213(ctx) {
+  let div;
+  let p;
+  let t0_value = (
+    /*zh*/
+    ctx[20] ? `\u5728 ${/*allSnapshots*/
+    ctx[2].length} \u4EFD\u5907\u4EFD\u4E2D\u627E\u5230\u4E86\u8BE5\u4EFB\u52A1\uFF0C\u4F46\u5185\u5BB9\u4E0E\u5F53\u524D\u7248\u672C\u5B8C\u5168\u4E00\u81F4\u3002` : `Found this task in ${/*allSnapshots*/
+    ctx[2].length} backup(s), all identical to the current version.`
+  );
+  let t0;
+  let t1;
+  let button;
+  let mounted;
+  let dispose;
+  return {
+    c() {
+      div = element("div");
+      p = element("p");
+      t0 = text(t0_value);
+      t1 = space();
+      button = element("button");
+      button.textContent = `${/*zh*/
+      ctx[20] ? "\u67E5\u770B\u5168\u90E8\u5FEB\u7167" : "Show all snapshots"}`;
+      attr(button, "type", "button");
+      attr(button, "class", "task-history-toggle-btn");
+    },
+    m(target, anchor) {
+      insert(target, div, anchor);
+      append(div, p);
+      append(p, t0);
+      append(div, t1);
+      append(div, button);
+      if (!mounted) {
+        dispose = listen(
+          button,
+          "click",
+          /*click_handler_4*/
+          ctx[37]
+        );
+        mounted = true;
+      }
+    },
+    p(ctx2, dirty) {
+      if (dirty[0] & /*allSnapshots*/
+      4 && t0_value !== (t0_value = /*zh*/
+      ctx2[20] ? `\u5728 ${/*allSnapshots*/
+      ctx2[2].length} \u4EFD\u5907\u4EFD\u4E2D\u627E\u5230\u4E86\u8BE5\u4EFB\u52A1\uFF0C\u4F46\u5185\u5BB9\u4E0E\u5F53\u524D\u7248\u672C\u5B8C\u5168\u4E00\u81F4\u3002` : `Found this task in ${/*allSnapshots*/
+      ctx2[2].length} backup(s), all identical to the current version.`))
+        set_data(t0, t0_value);
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div);
+      }
+      mounted = false;
+      dispose();
+    }
+  };
+}
+function create_if_block_115(ctx) {
+  let t_value = (
+    /*zh*/
+    ctx[20] ? "\u6B63\u5728\u4ECE BackupManager \u68C0\u7D22\u8BE5\u4EFB\u52A1\u7684\u5386\u53F2\u7248\u672C..." : "Searching BackupManager snapshots for this task..."
+  );
+  let t2;
+  return {
+    c() {
+      t2 = text(t_value);
+    },
+    m(target, anchor) {
+      insert(target, t2, anchor);
+    },
+    p: noop,
+    d(detaching) {
+      if (detaching) {
+        detach(t2);
+      }
+    }
+  };
+}
+function create_fragment10(ctx) {
+  var _a;
+  let div8;
+  let div2;
+  let div0;
+  let span0;
+  let t0;
+  let span1;
+  let t2;
+  let span2;
+  let t3;
+  let div1;
+  let button0;
+  let t4_value = (
+    /*onlyChanged*/
+    ctx[3] ? (
+      /*zh*/
+      ctx[20] ? "\u4EC5\u53D8\u66F4" : "Changed"
+    ) : (
+      /*zh*/
+      ctx[20] ? "\u5168\u90E8\u5FEB\u7167" : "All"
+    )
+  );
+  let t4;
+  let button0_title_value;
+  let t5;
+  let button1;
+  let t6;
+  let button1_disabled_value;
+  let button1_title_value;
+  let t7;
+  let button2;
+  let t8_value = (
+    /*renderMarkdownMode*/
+    ctx[13] ? (
+      /*zh*/
+      ctx[20] ? "\u6E32\u67D3" : "Rendered"
+    ) : (
+      /*zh*/
+      ctx[20] ? "\u6E90\u7801" : "Raw"
+    )
+  );
+  let t8;
+  let button2_title_value;
+  let t9;
+  let button3;
+  let button3_disabled_value;
+  let button3_title_value;
+  let t10;
+  let div3;
+  let t11;
+  let div7;
+  let section0;
+  let div5;
+  let span3;
+  let t13;
+  let div4;
+  let span4;
+  let t14_value = (
+    /*task*/
+    ctx[0].completed ? (
+      /*zh*/
+      ctx[20] ? "\u5DF2\u5B8C\u6210" : "Done"
+    ) : (
+      /*zh*/
+      ctx[20] ? "\u672A\u5B8C\u6210" : "Active"
+    )
+  );
+  let t14;
+  let t15;
+  let span5;
+  let t16_value = (
+    /*zh*/
+    ctx[20] ? `\u6743\u91CD ${getTaskWeight(
+      /*task*/
+      ctx[0]
+    )}` : `W${getTaskWeight(
+      /*task*/
+      ctx[0]
+    )}`
+  );
+  let t16;
+  let t17;
+  let t18;
+  let t19;
+  let div6;
+  let current_block_type_index;
+  let if_block4;
+  let t20;
+  let show_if = getTitleImages(
+    /*task*/
+    ctx[0]
+  ).length > 0;
+  let section0_aria_label_value;
+  let t21;
+  let nav;
+  let nav_aria_label_value;
+  let t22;
+  let section1;
+  let current_block_type_index_1;
+  let if_block7;
+  let section1_aria_label_value;
+  let current;
+  let mounted;
+  let dispose;
+  function select_block_type(ctx2, dirty) {
+    if (
+      /*isScanning*/
+      ctx2[10] && /*totalBackups*/
+      ctx2[12] > 0
+    )
+      return create_if_block_333;
+    if (
+      /*isScanning*/
+      ctx2[10]
+    )
+      return create_if_block_342;
+    return create_else_block_123;
+  }
+  let current_block_type = select_block_type(ctx, [-1, -1]);
+  let if_block0 = current_block_type(ctx);
+  function select_block_type_1(ctx2, dirty) {
+    if (
+      /*isRestoring*/
+      ctx2[1]
+    )
+      return create_if_block_323;
+    return create_else_block_112;
+  }
+  let current_block_type_1 = select_block_type_1(ctx, [-1, -1]);
+  let if_block1 = current_block_type_1(ctx);
+  let if_block2 = (
+    /*task*/
+    ctx[0].starred && create_if_block_312(ctx)
+  );
+  let if_block3 = (
+    /*task*/
+    (((_a = ctx[0].steps) == null ? void 0 : _a.length) || 0) > 0 && create_if_block_302(ctx)
+  );
+  const if_block_creators = [create_if_block_202, create_else_block_72];
+  const if_blocks = [];
+  function select_block_type_2(ctx2, dirty) {
+    if (
+      /*showDiff*/
+      ctx2[9]
+    )
+      return 0;
+    return 1;
+  }
+  current_block_type_index = select_block_type_2(ctx, [-1, -1]);
+  if_block4 = if_blocks[current_block_type_index] = if_block_creators[current_block_type_index](ctx);
+  let if_block5 = show_if && create_if_block_192(ctx);
+  function select_block_type_6(ctx2, dirty) {
+    if (
+      /*isScanning*/
+      ctx2[10] && /*visibleSnapshots*/
+      ctx2[8].length === 0
+    )
+      return create_if_block_163;
+    if (
+      /*visibleSnapshots*/
+      ctx2[8].length === 0
+    )
+      return create_if_block_173;
+    return create_else_block_62;
+  }
+  let current_block_type_2 = select_block_type_6(ctx, [-1, -1]);
+  let if_block6 = current_block_type_2(ctx);
+  const if_block_creators_1 = [create_if_block9, create_else_block_111];
+  const if_blocks_1 = [];
+  function select_block_type_7(ctx2, dirty) {
+    if (!/*selectedSnapshot*/
+    ctx2[7])
+      return 0;
+    return 1;
+  }
+  function select_block_ctx(ctx2, index) {
+    if (index === 1)
+      return get_else_ctx(ctx2);
+    return ctx2;
+  }
+  current_block_type_index_1 = select_block_type_7(ctx, [-1, -1]);
+  if_block7 = if_blocks_1[current_block_type_index_1] = if_block_creators_1[current_block_type_index_1](select_block_ctx(ctx, current_block_type_index_1));
+  return {
+    c() {
+      div8 = element("div");
+      div2 = element("div");
+      div0 = element("div");
+      span0 = element("span");
+      span0.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>`;
+      t0 = space();
+      span1 = element("span");
+      span1.textContent = `${/*zh*/
+      ctx[20] ? "\u4EFB\u52A1\u5386\u53F2\u7248\u672C\u6062\u590D" : "Task History Restore"}`;
+      t2 = space();
+      span2 = element("span");
+      if_block0.c();
+      t3 = space();
+      div1 = element("div");
+      button0 = element("button");
+      t4 = text(t4_value);
+      t5 = space();
+      button1 = element("button");
+      t6 = text("Diff (D)");
+      t7 = space();
+      button2 = element("button");
+      t8 = text(t8_value);
+      t9 = space();
+      button3 = element("button");
+      if_block1.c();
+      t10 = space();
+      div3 = element("div");
+      t11 = space();
+      div7 = element("div");
+      section0 = element("section");
+      div5 = element("div");
+      span3 = element("span");
+      span3.textContent = `${/*zh*/
+      ctx[20] ? "\u5F53\u524D\u7248\u672C" : "Current"}`;
+      t13 = space();
+      div4 = element("div");
+      span4 = element("span");
+      t14 = text(t14_value);
+      t15 = space();
+      span5 = element("span");
+      t16 = text(t16_value);
+      t17 = space();
+      if (if_block2)
+        if_block2.c();
+      t18 = space();
+      if (if_block3)
+        if_block3.c();
+      t19 = space();
+      div6 = element("div");
+      if_block4.c();
+      t20 = space();
+      if (if_block5)
+        if_block5.c();
+      t21 = space();
+      nav = element("nav");
+      if_block6.c();
+      t22 = space();
+      section1 = element("section");
+      if_block7.c();
+      attr(span0, "class", "task-history-header-icon");
+      attr(span0, "aria-hidden", "true");
+      attr(span1, "class", "task-history-header-title");
+      attr(span2, "class", "task-history-header-count");
+      attr(div0, "class", "task-history-header-left");
+      attr(button0, "type", "button");
+      attr(button0, "class", "task-history-toggle-btn");
+      attr(button0, "title", button0_title_value = /*zh*/
+      ctx[20] ? "\u5207\u6362\u53EA\u770B\u6709\u53D8\u5316\u7684\u5FEB\u7167\u6216\u663E\u793A\u5168\u90E8\u5FEB\u7167" : "Toggle changed snapshots only vs all snapshots");
+      toggle_class(
+        button0,
+        "is-active",
+        /*onlyChanged*/
+        ctx[3]
+      );
+      attr(button1, "type", "button");
+      attr(button1, "class", "task-history-toggle-btn task-history-diff-btn");
+      button1.disabled = button1_disabled_value = !/*selectedSnapshot*/
+      ctx[7];
+      attr(button1, "title", button1_title_value = /*zh*/
+      ctx[20] ? "\u60AC\u505C\u6216\u6309\u4F4F D \u952E\u5BF9\u6BD4 GitHub \u98CE\u683C Diff\uFF08\u70B9\u51FB\u53EF\u56FA\u5B9A\uFF09" : "Hover or hold D to preview Diff (click to pin)");
+      toggle_class(
+        button1,
+        "is-active",
+        /*showDiff*/
+        ctx[9]
+      );
+      attr(button2, "type", "button");
+      attr(button2, "class", "task-history-toggle-btn");
+      attr(button2, "title", button2_title_value = /*zh*/
+      ctx[20] ? "\u5207\u6362 Markdown \u6E32\u67D3\u6216\u539F\u59CB\u6587\u672C" : "Toggle rendered Markdown vs raw text");
+      toggle_class(button2, "is-active", !/*renderMarkdownMode*/
+      ctx[13]);
+      attr(button3, "type", "button");
+      attr(button3, "class", "task-history-confirm-btn");
+      button3.disabled = button3_disabled_value = !/*canRestore*/
+      ctx[15];
+      attr(button3, "title", button3_title_value = /*zh*/
+      ctx[20] ? "\u786E\u8BA4\u6062\u590D\u5230\u53F3\u4FA7\u9009\u4E2D\u7684\u5386\u53F2\u7248\u672C (Ctrl+Enter)" : "Restore this task to selected version (Ctrl+Enter)");
+      attr(div1, "class", "task-history-header-actions");
+      attr(div2, "class", "task-history-header");
+      attr(div3, "class", "task-history-header-divider");
+      attr(span3, "class", "task-history-pane-badge is-current");
+      attr(span4, "class", "task-history-meta-pill");
+      attr(span5, "class", "task-history-meta-pill");
+      attr(div4, "class", "task-history-pane-meta");
+      attr(div5, "class", "task-history-pane-header");
+      attr(div6, "class", "task-history-pane-scroll");
+      attr(section0, "class", "task-history-pane is-current");
+      attr(section0, "aria-label", section0_aria_label_value = /*zh*/
+      ctx[20] ? "\u5F53\u524D\u7248\u672C" : "Current version");
+      attr(nav, "class", "task-history-timeline");
+      attr(nav, "aria-label", nav_aria_label_value = /*zh*/
+      ctx[20] ? "\u5386\u53F2\u65F6\u95F4\u70B9" : "History timeline");
+      attr(section1, "class", "task-history-pane is-historical");
+      attr(section1, "aria-label", section1_aria_label_value = /*zh*/
+      ctx[20] ? "\u5386\u53F2\u7248\u672C" : "Historical version");
+      attr(div7, "class", "task-history-body");
+      attr(div8, "class", "task-history-shell");
+    },
+    m(target, anchor) {
+      insert(target, div8, anchor);
+      append(div8, div2);
+      append(div2, div0);
+      append(div0, span0);
+      append(div0, t0);
+      append(div0, span1);
+      append(div0, t2);
+      append(div0, span2);
+      if_block0.m(span2, null);
+      append(div2, t3);
+      append(div2, div1);
+      append(div1, button0);
+      append(button0, t4);
+      append(div1, t5);
+      append(div1, button1);
+      append(button1, t6);
+      append(div1, t7);
+      append(div1, button2);
+      append(button2, t8);
+      append(div1, t9);
+      append(div1, button3);
+      if_block1.m(button3, null);
+      append(div8, t10);
+      append(div8, div3);
+      append(div8, t11);
+      append(div8, div7);
+      append(div7, section0);
+      append(section0, div5);
+      append(div5, span3);
+      append(div5, t13);
+      append(div5, div4);
+      append(div4, span4);
+      append(span4, t14);
+      append(div4, t15);
+      append(div4, span5);
+      append(span5, t16);
+      append(div4, t17);
+      if (if_block2)
+        if_block2.m(div4, null);
+      append(div4, t18);
+      if (if_block3)
+        if_block3.m(div4, null);
+      append(section0, t19);
+      append(section0, div6);
+      if_blocks[current_block_type_index].m(div6, null);
+      append(div6, t20);
+      if (if_block5)
+        if_block5.m(div6, null);
+      append(div7, t21);
+      append(div7, nav);
+      if_block6.m(nav, null);
+      ctx[36](nav);
+      append(div7, t22);
+      append(div7, section1);
+      if_blocks_1[current_block_type_index_1].m(section1, null);
+      current = true;
+      if (!mounted) {
+        dispose = [
+          listen(
+            button0,
+            "click",
+            /*click_handler*/
+            ctx[30]
+          ),
+          listen(
+            button1,
+            "mouseenter",
+            /*mouseenter_handler*/
+            ctx[31]
+          ),
+          listen(
+            button1,
+            "mouseleave",
+            /*mouseleave_handler*/
+            ctx[32]
+          ),
+          listen(
+            button1,
+            "click",
+            /*click_handler_1*/
+            ctx[33]
+          ),
+          listen(
+            button2,
+            "click",
+            /*click_handler_2*/
+            ctx[34]
+          ),
+          listen(
+            button3,
+            "click",
+            /*handleConfirmRestore*/
+            ctx[22]
+          )
+        ];
+        mounted = true;
+      }
+    },
+    p(ctx2, dirty) {
+      var _a2;
+      if (current_block_type === (current_block_type = select_block_type(ctx2, dirty)) && if_block0) {
+        if_block0.p(ctx2, dirty);
+      } else {
+        if_block0.d(1);
+        if_block0 = current_block_type(ctx2);
+        if (if_block0) {
+          if_block0.c();
+          if_block0.m(span2, null);
+        }
+      }
+      if ((!current || dirty[0] & /*onlyChanged*/
+      8) && t4_value !== (t4_value = /*onlyChanged*/
+      ctx2[3] ? (
+        /*zh*/
+        ctx2[20] ? "\u4EC5\u53D8\u66F4" : "Changed"
+      ) : (
+        /*zh*/
+        ctx2[20] ? "\u5168\u90E8\u5FEB\u7167" : "All"
+      )))
+        set_data(t4, t4_value);
+      if (!current || dirty[0] & /*onlyChanged*/
+      8) {
+        toggle_class(
+          button0,
+          "is-active",
+          /*onlyChanged*/
+          ctx2[3]
+        );
+      }
+      if (!current || dirty[0] & /*selectedSnapshot*/
+      128 && button1_disabled_value !== (button1_disabled_value = !/*selectedSnapshot*/
+      ctx2[7])) {
+        button1.disabled = button1_disabled_value;
+      }
+      if (!current || dirty[0] & /*showDiff*/
+      512) {
+        toggle_class(
+          button1,
+          "is-active",
+          /*showDiff*/
+          ctx2[9]
+        );
+      }
+      if ((!current || dirty[0] & /*renderMarkdownMode*/
+      8192) && t8_value !== (t8_value = /*renderMarkdownMode*/
+      ctx2[13] ? (
+        /*zh*/
+        ctx2[20] ? "\u6E32\u67D3" : "Rendered"
+      ) : (
+        /*zh*/
+        ctx2[20] ? "\u6E90\u7801" : "Raw"
+      )))
+        set_data(t8, t8_value);
+      if (!current || dirty[0] & /*renderMarkdownMode*/
+      8192) {
+        toggle_class(button2, "is-active", !/*renderMarkdownMode*/
+        ctx2[13]);
+      }
+      if (current_block_type_1 === (current_block_type_1 = select_block_type_1(ctx2, dirty)) && if_block1) {
+        if_block1.p(ctx2, dirty);
+      } else {
+        if_block1.d(1);
+        if_block1 = current_block_type_1(ctx2);
+        if (if_block1) {
+          if_block1.c();
+          if_block1.m(button3, null);
+        }
+      }
+      if (!current || dirty[0] & /*canRestore*/
+      32768 && button3_disabled_value !== (button3_disabled_value = !/*canRestore*/
+      ctx2[15])) {
+        button3.disabled = button3_disabled_value;
+      }
+      if ((!current || dirty[0] & /*task*/
+      1) && t14_value !== (t14_value = /*task*/
+      ctx2[0].completed ? (
+        /*zh*/
+        ctx2[20] ? "\u5DF2\u5B8C\u6210" : "Done"
+      ) : (
+        /*zh*/
+        ctx2[20] ? "\u672A\u5B8C\u6210" : "Active"
+      )))
+        set_data(t14, t14_value);
+      if ((!current || dirty[0] & /*task*/
+      1) && t16_value !== (t16_value = /*zh*/
+      ctx2[20] ? `\u6743\u91CD ${getTaskWeight(
+        /*task*/
+        ctx2[0]
+      )}` : `W${getTaskWeight(
+        /*task*/
+        ctx2[0]
+      )}`))
+        set_data(t16, t16_value);
+      if (
+        /*task*/
+        ctx2[0].starred
+      ) {
+        if (if_block2) {
+        } else {
+          if_block2 = create_if_block_312(ctx2);
+          if_block2.c();
+          if_block2.m(div4, t18);
+        }
+      } else if (if_block2) {
+        if_block2.d(1);
+        if_block2 = null;
+      }
+      if (
+        /*task*/
+        (((_a2 = ctx2[0].steps) == null ? void 0 : _a2.length) || 0) > 0
+      ) {
+        if (if_block3) {
+          if_block3.p(ctx2, dirty);
+        } else {
+          if_block3 = create_if_block_302(ctx2);
+          if_block3.c();
+          if_block3.m(div4, null);
+        }
+      } else if (if_block3) {
+        if_block3.d(1);
+        if_block3 = null;
+      }
+      let previous_block_index = current_block_type_index;
+      current_block_type_index = select_block_type_2(ctx2, dirty);
+      if (current_block_type_index === previous_block_index) {
+        if_blocks[current_block_type_index].p(ctx2, dirty);
+      } else {
+        group_outros();
+        transition_out(if_blocks[previous_block_index], 1, 1, () => {
+          if_blocks[previous_block_index] = null;
+        });
+        check_outros();
+        if_block4 = if_blocks[current_block_type_index];
+        if (!if_block4) {
+          if_block4 = if_blocks[current_block_type_index] = if_block_creators[current_block_type_index](ctx2);
+          if_block4.c();
+        } else {
+          if_block4.p(ctx2, dirty);
+        }
+        transition_in(if_block4, 1);
+        if_block4.m(div6, t20);
+      }
+      if (dirty[0] & /*task*/
+      1)
+        show_if = getTitleImages(
+          /*task*/
+          ctx2[0]
+        ).length > 0;
+      if (show_if) {
+        if (if_block5) {
+          if_block5.p(ctx2, dirty);
+        } else {
+          if_block5 = create_if_block_192(ctx2);
+          if_block5.c();
+          if_block5.m(div6, null);
+        }
+      } else if (if_block5) {
+        if_block5.d(1);
+        if_block5 = null;
+      }
+      if (current_block_type_2 === (current_block_type_2 = select_block_type_6(ctx2, dirty)) && if_block6) {
+        if_block6.p(ctx2, dirty);
+      } else {
+        if_block6.d(1);
+        if_block6 = current_block_type_2(ctx2);
+        if (if_block6) {
+          if_block6.c();
+          if_block6.m(nav, null);
+        }
+      }
+      let previous_block_index_1 = current_block_type_index_1;
+      current_block_type_index_1 = select_block_type_7(ctx2, dirty);
+      if (current_block_type_index_1 === previous_block_index_1) {
+        if_blocks_1[current_block_type_index_1].p(select_block_ctx(ctx2, current_block_type_index_1), dirty);
+      } else {
+        group_outros();
+        transition_out(if_blocks_1[previous_block_index_1], 1, 1, () => {
+          if_blocks_1[previous_block_index_1] = null;
+        });
+        check_outros();
+        if_block7 = if_blocks_1[current_block_type_index_1];
+        if (!if_block7) {
+          if_block7 = if_blocks_1[current_block_type_index_1] = if_block_creators_1[current_block_type_index_1](select_block_ctx(ctx2, current_block_type_index_1));
+          if_block7.c();
+        } else {
+          if_block7.p(select_block_ctx(ctx2, current_block_type_index_1), dirty);
+        }
+        transition_in(if_block7, 1);
+        if_block7.m(section1, null);
+      }
+    },
+    i(local) {
+      if (current)
+        return;
+      transition_in(if_block4);
+      transition_in(if_block7);
+      current = true;
+    },
+    o(local) {
+      transition_out(if_block4);
+      transition_out(if_block7);
+      current = false;
+    },
+    d(detaching) {
+      if (detaching) {
+        detach(div8);
+      }
+      if_block0.d();
+      if_block1.d();
+      if (if_block2)
+        if_block2.d();
+      if (if_block3)
+        if_block3.d();
+      if_blocks[current_block_type_index].d();
+      if (if_block5)
+        if_block5.d();
+      if_block6.d();
+      ctx[36](null);
+      if_blocks_1[current_block_type_index_1].d();
+      mounted = false;
+      run_all(dispose);
+    }
+  };
+}
+function formatStepsForDiff(tItem) {
+  return (tItem.steps || []).map((s) => `${s.done ? "[x]" : "[ ]"} ${s.text || ""}`).join("\n");
+}
+function getWhys(tItem) {
+  if (tItem.whys && tItem.whys.length > 0)
+    return tItem.whys;
+  return tItem.why ? [tItem.why] : [];
+}
+var func = (r) => r.left;
+var func_1 = (r) => r.left;
+var func_2 = (r) => r.left;
+var func_3 = (r) => r.left;
+var func_4 = (r) => r.right;
+var func_5 = (r) => r.right;
+var func_6 = (r) => r.right;
+var func_7 = (r) => r.right;
+function instance10($$self, $$props, $$invalidate) {
+  var _a, _b;
+  let visibleSnapshots;
+  let selectedSnapshot;
+  let canRestore;
+  let showDiff;
+  let titleDiffRows;
+  let stepsDiffRows;
+  let noteDiffRows;
+  let whyDiffRows;
+  let { app } = $$props;
+  let { plugin } = $$props;
+  let { dataService } = $$props;
+  let { task } = $$props;
+  let { categoryFilepath } = $$props;
+  let { closeModal } = $$props;
+  let { onRestored = void 0 } = $$props;
+  const zh = isChinese();
+  let isCancelled = false;
+  let isScanning = true;
+  let isRestoring = false;
+  let scannedCount = 0;
+  let totalBackups = 0;
+  let allSnapshots = [];
+  let onlyChanged = true;
+  let renderMarkdownMode = (_b = (_a = plugin == null ? void 0 : plugin.settings) == null ? void 0 : _a.enableMarkdownRendering) != null ? _b : true;
+  let isHoveringDiff = false;
+  let isHoldingDiffKey = false;
+  let isDiffPinned = false;
+  let selectedSnapshotId = null;
+  let timelineEl = null;
+  function formatChangedFieldLabel(field) {
+    if (!zh) {
+      const enMap = {
+        title: "Text",
+        steps: "Steps",
+        note: "Note",
+        why: "Why",
+        weight: "Weight",
+        completed: "Status",
+        starred: "Star",
+        schedule: "Schedule",
+        images: "Images",
+        links: "Links",
+        custom: "Meta"
+      };
+      return enMap[field] || field;
+    }
+    const zhMap = {
+      title: "\u6B63\u6587",
+      steps: "\u6B65\u9AA4",
+      note: "\u5907\u6CE8",
+      why: "Why",
+      weight: "\u6743\u91CD",
+      completed: "\u72B6\u6001",
+      starred: "\u661F\u6807",
+      schedule: "\u65E5\u7A0B",
+      images: "\u56FE\u7247",
+      links: "\u5173\u8054",
+      custom: "\u5C5E\u6027"
+    };
+    return zhMap[field] || field;
+  }
+  async function scrollSelectedIntoView() {
+    await tick();
+    if (!timelineEl || !selectedSnapshot)
+      return;
+    const el = timelineEl.querySelector(`[data-snap-id="${CSS.escape(selectedSnapshot.id)}"]`);
+    el == null ? void 0 : el.scrollIntoView({ block: "nearest" });
+  }
+  function handleKeydown(e) {
+    if (e.isComposing || e.keyCode === 229)
+      return;
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "d") {
+      const target = e.target;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      if (!isHoldingDiffKey) {
+        $$invalidate(29, isHoldingDiffKey = true);
+      }
+      return;
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (visibleSnapshots.length === 0)
+        return;
+      e.preventDefault();
+      e.stopPropagation();
+      const curIdx = visibleSnapshots.findIndex((s) => s.id === (selectedSnapshot == null ? void 0 : selectedSnapshot.id));
+      const delta = e.key === "ArrowDown" ? 1 : -1;
+      const nextIdx = curIdx === -1 ? 0 : Math.max(0, Math.min(visibleSnapshots.length - 1, curIdx + delta));
+      $$invalidate(6, selectedSnapshotId = visibleSnapshots[nextIdx].id);
+      void scrollSelectedIntoView();
+    } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      if (canRestore) {
+        e.preventDefault();
+        e.stopPropagation();
+        void handleConfirmRestore();
+      }
+    }
+  }
+  function handleKeyup(e) {
+    if (e.key.toLowerCase() === "d" && isHoldingDiffKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      $$invalidate(29, isHoldingDiffKey = false);
+    }
+  }
+  function handleWindowBlur() {
+    $$invalidate(29, isHoldingDiffKey = false);
+    $$invalidate(4, isHoveringDiff = false);
+  }
+  async function handleConfirmRestore() {
+    if (!selectedSnapshot || !selectedSnapshot.differsFromCurrent || isRestoring)
+      return;
+    $$invalidate(1, isRestoring = true);
+    try {
+      const effectiveFilepath = categoryFilepath === STARRED_CATEGORY_PATH ? task.sourceFilepath || await dataService.findCategoryForTaskId(task.id) || categoryFilepath : categoryFilepath;
+      if (!effectiveFilepath || effectiveFilepath === STARRED_CATEGORY_PATH) {
+        new import_obsidian19.Notice(zh ? "\u672A\u627E\u5230\u8BE5\u4EFB\u52A1\u6240\u5C5E\u6E05\u5355\u6587\u4EF6" : "Could not locate list file for this task");
+        $$invalidate(1, isRestoring = false);
+        return;
+      }
+      const diskTasks = await dataService.getTasks(effectiveFilepath);
+      const liveTask = diskTasks.find((t2) => t2.id === task.id) || task;
+      const restoredTask = buildRestoredTaskSnapshot(liveTask, selectedSnapshot.task);
+      await dataService.updateTask(effectiveFilepath, restoredTask, { historyFieldOverride: "restore" });
+      EventBus.emit("task:updated" /* TASK_UPDATED */, {
+        task: restoredTask,
+        categoryFilepath: effectiveFilepath,
+        isExternal: true
+      });
+      onRestored == null ? void 0 : onRestored(restoredTask);
+      new import_obsidian19.Notice(zh ? `\u5DF2\u6062\u590D\u5230\u300C${selectedSnapshot.relativeTimeLabel}\u300D\u7248\u672C\uFF08Ctrl+Z \u53EF\u64A4\u9500\uFF09` : `Restored to version from ${selectedSnapshot.relativeTimeLabel} (Ctrl+Z to undo)`);
+      closeModal();
+    } catch (err) {
+      console.error("[TaskHistoryModal] Restore failed:", err);
+      new import_obsidian19.Notice(zh ? "\u6062\u590D\u5386\u53F2\u7248\u672C\u5931\u8D25" : "Failed to restore task history");
+      $$invalidate(1, isRestoring = false);
+    }
+  }
+  onMount(async () => {
+    window.addEventListener("keydown", handleKeydown, true);
+    window.addEventListener("keyup", handleKeyup, true);
+    window.addEventListener("blur", handleWindowBlur);
+    try {
+      const found = await scanTaskHistoryFromBackups(app, task, categoryFilepath, {
+        isCancelled: () => isCancelled,
+        onPartialUpdate: (partial, scanned, total) => {
+          if (isCancelled)
+            return;
+          $$invalidate(2, allSnapshots = partial);
+          $$invalidate(11, scannedCount = scanned);
+          $$invalidate(12, totalBackups = total);
+        }
+      });
+      if (!isCancelled) {
+        $$invalidate(2, allSnapshots = found);
+      }
+    } finally {
+      if (!isCancelled) {
+        $$invalidate(10, isScanning = false);
+      }
+    }
+  });
+  onDestroy(() => {
+    isCancelled = true;
+    window.removeEventListener("keydown", handleKeydown, true);
+    window.removeEventListener("keyup", handleKeyup, true);
+    window.removeEventListener("blur", handleWindowBlur);
+  });
+  const click_handler = () => {
+    $$invalidate(3, onlyChanged = !onlyChanged);
+  };
+  const mouseenter_handler = () => {
+    $$invalidate(4, isHoveringDiff = true);
+  };
+  const mouseleave_handler = () => {
+    $$invalidate(4, isHoveringDiff = false);
+  };
+  const click_handler_12 = () => {
+    $$invalidate(5, isDiffPinned = !isDiffPinned);
+  };
+  const click_handler_2 = () => {
+    $$invalidate(13, renderMarkdownMode = !renderMarkdownMode);
+  };
+  const click_handler_32 = (snap) => {
+    $$invalidate(6, selectedSnapshotId = snap.id);
+  };
+  function nav_binding($$value) {
+    binding_callbacks[$$value ? "unshift" : "push"](() => {
+      timelineEl = $$value;
+      $$invalidate(14, timelineEl);
+    });
+  }
+  const click_handler_4 = () => {
+    $$invalidate(3, onlyChanged = false);
+  };
+  $$self.$$set = ($$props2) => {
+    if ("app" in $$props2)
+      $$invalidate(23, app = $$props2.app);
+    if ("plugin" in $$props2)
+      $$invalidate(24, plugin = $$props2.plugin);
+    if ("dataService" in $$props2)
+      $$invalidate(25, dataService = $$props2.dataService);
+    if ("task" in $$props2)
+      $$invalidate(0, task = $$props2.task);
+    if ("categoryFilepath" in $$props2)
+      $$invalidate(26, categoryFilepath = $$props2.categoryFilepath);
+    if ("closeModal" in $$props2)
+      $$invalidate(27, closeModal = $$props2.closeModal);
+    if ("onRestored" in $$props2)
+      $$invalidate(28, onRestored = $$props2.onRestored);
+  };
+  $$self.$$.update = () => {
+    var _a2, _b2, _c, _d;
+    if ($$self.$$.dirty[0] & /*allSnapshots, onlyChanged*/
+    12) {
+      $:
+        $$invalidate(8, visibleSnapshots = buildVisibleHistorySnapshots(allSnapshots, onlyChanged));
+    }
+    if ($$self.$$.dirty[0] & /*visibleSnapshots, selectedSnapshotId*/
+    320) {
+      $:
+        if (visibleSnapshots.length > 0 && !visibleSnapshots.some((s) => s.id === selectedSnapshotId)) {
+          $$invalidate(6, selectedSnapshotId = visibleSnapshots[0].id);
+        }
+    }
+    if ($$self.$$.dirty[0] & /*visibleSnapshots, selectedSnapshotId*/
+    320) {
+      $:
+        $$invalidate(7, selectedSnapshot = (_b2 = (_a2 = visibleSnapshots.find((s) => s.id === selectedSnapshotId)) != null ? _a2 : visibleSnapshots[0]) != null ? _b2 : null);
+    }
+    if ($$self.$$.dirty[0] & /*selectedSnapshot, isRestoring*/
+    130) {
+      $:
+        $$invalidate(15, canRestore = Boolean(selectedSnapshot && selectedSnapshot.differsFromCurrent && !isRestoring));
+    }
+    if ($$self.$$.dirty[0] & /*selectedSnapshot, isDiffPinned, isHoveringDiff, isHoldingDiffKey*/
+    536871088) {
+      $:
+        $$invalidate(9, showDiff = Boolean(selectedSnapshot && (isDiffPinned || isHoveringDiff || isHoldingDiffKey)));
+    }
+    if ($$self.$$.dirty[0] & /*showDiff, selectedSnapshot, task*/
+    641) {
+      $:
+        $$invalidate(19, titleDiffRows = showDiff && selectedSnapshot ? computeSplitDiffRows(task.title || "", selectedSnapshot.task.title || "") : []);
+    }
+    if ($$self.$$.dirty[0] & /*showDiff, selectedSnapshot, task*/
+    641) {
+      $:
+        $$invalidate(18, stepsDiffRows = showDiff && selectedSnapshot && ((((_c = task.steps) == null ? void 0 : _c.length) || 0) > 0 || (((_d = selectedSnapshot.task.steps) == null ? void 0 : _d.length) || 0) > 0) ? computeSplitDiffRows(formatStepsForDiff(task), formatStepsForDiff(selectedSnapshot.task)) : []);
+    }
+    if ($$self.$$.dirty[0] & /*showDiff, selectedSnapshot, task*/
+    641) {
+      $:
+        $$invalidate(17, noteDiffRows = showDiff && selectedSnapshot && ((task.note || "").trim() || (selectedSnapshot.task.note || "").trim()) ? computeSplitDiffRows(task.note || "", selectedSnapshot.task.note || "") : []);
+    }
+    if ($$self.$$.dirty[0] & /*showDiff, selectedSnapshot, task*/
+    641) {
+      $:
+        $$invalidate(16, whyDiffRows = showDiff && selectedSnapshot && (getWhys(task).length > 0 || getWhys(selectedSnapshot.task).length > 0) ? computeSplitDiffRows(getWhys(task).join("\n"), getWhys(selectedSnapshot.task).join("\n")) : []);
+    }
+  };
+  return [
+    task,
+    isRestoring,
+    allSnapshots,
+    onlyChanged,
+    isHoveringDiff,
+    isDiffPinned,
+    selectedSnapshotId,
+    selectedSnapshot,
+    visibleSnapshots,
+    showDiff,
+    isScanning,
+    scannedCount,
+    totalBackups,
+    renderMarkdownMode,
+    timelineEl,
+    canRestore,
+    whyDiffRows,
+    noteDiffRows,
+    stepsDiffRows,
+    titleDiffRows,
+    zh,
+    formatChangedFieldLabel,
+    handleConfirmRestore,
+    app,
+    plugin,
+    dataService,
+    categoryFilepath,
+    closeModal,
+    onRestored,
+    isHoldingDiffKey,
+    click_handler,
+    mouseenter_handler,
+    mouseleave_handler,
+    click_handler_12,
+    click_handler_2,
+    click_handler_32,
+    nav_binding,
+    click_handler_4
+  ];
+}
+var TaskHistoryModalView = class extends SvelteComponent {
+  constructor(options) {
+    super();
+    init(
+      this,
+      options,
+      instance10,
+      create_fragment10,
+      safe_not_equal,
+      {
+        app: 23,
+        plugin: 24,
+        dataService: 25,
+        task: 0,
+        categoryFilepath: 26,
+        closeModal: 27,
+        onRestored: 28
+      },
+      null,
+      [-1, -1]
+    );
+  }
+};
+var TaskHistoryModalView_default = TaskHistoryModalView;
+
+// src/modals/TaskHistoryModal.ts
+var TaskHistoryModal = class extends import_obsidian20.Modal {
+  constructor(app, plugin, dataService, task, categoryFilepath, onRestored) {
+    super(app);
+    this.component = null;
+    this.plugin = plugin;
+    this.dataService = dataService;
+    this.task = task;
+    this.categoryFilepath = categoryFilepath;
+    this.onRestored = onRestored;
+  }
+  onOpen() {
+    const { contentEl, modalEl } = this;
+    contentEl.empty();
+    modalEl.addClass("task-history-floating-modal");
+    contentEl.addClass("task-history-modal-content");
+    this.component = new TaskHistoryModalView_default({
+      target: contentEl,
+      props: {
+        app: this.app,
+        plugin: this.plugin,
+        dataService: this.dataService,
+        task: this.task,
+        categoryFilepath: this.categoryFilepath,
+        closeModal: () => this.close(),
+        onRestored: this.onRestored
+      }
+    });
+  }
+  onClose() {
+    if (this.component) {
+      this.component.$destroy();
+      this.component = null;
+    }
+    this.contentEl.empty();
+  }
+};
+
+// src/modals/MoveToSuggestModal.ts
+var import_obsidian21 = require("obsidian");
+var MoveToSuggestModal = class extends import_obsidian21.FuzzySuggestModal {
   constructor(app, categories, onChoose) {
     super(app);
     this.categories = categories;
@@ -34725,7 +39985,7 @@ function formatShortcutFromEvent(e) {
 }
 
 // src/components/TaskCardBody.svelte
-function get_each_context6(ctx, list, i) {
+function get_each_context8(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[58] = list[i];
   child_ctx[62] = i;
@@ -34742,7 +40002,7 @@ function get_each_context6(ctx, list, i) {
   child_ctx[60] = constants_1;
   return child_ctx;
 }
-function create_else_block_110(ctx) {
+function create_else_block_113(ctx) {
   let show_if = getTitleImages(
     /*task*/
     ctx[0]
@@ -34752,25 +40012,25 @@ function create_else_block_110(ctx) {
   let t2;
   let if_block3_anchor;
   let current;
-  let if_block0 = show_if && create_if_block_233(ctx);
+  let if_block0 = show_if && create_if_block_234(ctx);
   function select_block_type_2(ctx2, dirty) {
     if (
       /*enableMarkdownRendering*/
       ctx2[3] && /*wrapTaskTitles*/
       ctx2[4]
     )
-      return create_if_block_223;
-    return create_else_block_43;
+      return create_if_block_224;
+    return create_else_block_44;
   }
   let current_block_type = select_block_type_2(ctx, [-1, -1, -1]);
   let if_block1 = current_block_type(ctx);
   let if_block2 = (
     /*foldMeta*/
-    ctx[1].showInlineSteps && create_if_block_173(ctx)
+    ctx[1].showInlineSteps && create_if_block_174(ctx)
   );
   let if_block3 = (
     /*expandedMeta*/
-    ctx[21].showMetaRow && create_if_block_103(ctx)
+    ctx[21].showMetaRow && create_if_block_104(ctx)
   );
   return {
     c() {
@@ -34815,7 +40075,7 @@ function create_else_block_110(ctx) {
             transition_in(if_block0, 1);
           }
         } else {
-          if_block0 = create_if_block_233(ctx2);
+          if_block0 = create_if_block_234(ctx2);
           if_block0.c();
           transition_in(if_block0, 1);
           if_block0.m(t0.parentNode, t0);
@@ -34844,7 +40104,7 @@ function create_else_block_110(ctx) {
         if (if_block2) {
           if_block2.p(ctx2, dirty);
         } else {
-          if_block2 = create_if_block_173(ctx2);
+          if_block2 = create_if_block_174(ctx2);
           if_block2.c();
           if_block2.m(t2.parentNode, t2);
         }
@@ -34859,7 +40119,7 @@ function create_else_block_110(ctx) {
         if (if_block3) {
           if_block3.p(ctx2, dirty);
         } else {
-          if_block3 = create_if_block_103(ctx2);
+          if_block3 = create_if_block_104(ctx2);
           if_block3.c();
           if_block3.m(if_block3_anchor.parentNode, if_block3_anchor);
         }
@@ -34895,7 +40155,7 @@ function create_else_block_110(ctx) {
     }
   };
 }
-function create_if_block8(ctx) {
+function create_if_block10(ctx) {
   let div;
   let t0;
   let span;
@@ -34908,15 +40168,15 @@ function create_if_block8(ctx) {
       ctx2[3] && /*wrapTaskTitles*/
       ctx2[4]
     )
-      return create_if_block_93;
-    return create_else_block7;
+      return create_if_block_94;
+    return create_else_block9;
   }
   let current_block_type = select_block_type_1(ctx, [-1, -1, -1]);
   let if_block0 = current_block_type(ctx);
   let if_block1 = (
     /*foldedMeta*/
     (ctx[22].showMetaRow || /*foldMeta*/
-    ctx[1].titleImageCount > 0) && create_if_block_114(ctx)
+    ctx[1].titleImageCount > 0) && create_if_block_117(ctx)
   );
   return {
     c() {
@@ -34979,7 +40239,7 @@ function create_if_block8(ctx) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
         } else {
-          if_block1 = create_if_block_114(ctx2);
+          if_block1 = create_if_block_117(ctx2);
           if_block1.c();
           if_block1.m(div, null);
         }
@@ -35002,7 +40262,7 @@ function create_if_block8(ctx) {
     }
   };
 }
-function create_if_block_233(ctx) {
+function create_if_block_234(ctx) {
   let taskimagestrip;
   let current;
   taskimagestrip = new TaskImageStrip_default({
@@ -35095,7 +40355,7 @@ function create_if_block_233(ctx) {
     }
   };
 }
-function create_else_block_43(ctx) {
+function create_else_block_44(ctx) {
   let span;
   let t_value = (
     /*foldMeta*/
@@ -35154,7 +40414,7 @@ function create_else_block_43(ctx) {
     }
   };
 }
-function create_if_block_223(ctx) {
+function create_if_block_224(ctx) {
   let div;
   let raw_value = renderTaskMarkdown(
     /*foldMeta*/
@@ -35220,7 +40480,7 @@ function create_if_block_223(ctx) {
     }
   };
 }
-function create_if_block_173(ctx) {
+function create_if_block_174(ctx) {
   let div;
   let each_blocks = [];
   let each_1_lookup = /* @__PURE__ */ new Map();
@@ -35236,9 +40496,9 @@ function create_if_block_173(ctx) {
     ctx2[62]
   );
   for (let i = 0; i < each_value.length; i += 1) {
-    let child_ctx = get_each_context6(ctx, each_value, i);
+    let child_ctx = get_each_context8(ctx, each_value, i);
     let key = get_key(child_ctx);
-    each_1_lookup.set(key, each_blocks[i] = create_each_block6(key, child_ctx));
+    each_1_lookup.set(key, each_blocks[i] = create_each_block8(key, child_ctx));
   }
   return {
     c() {
@@ -35270,7 +40530,7 @@ function create_if_block_173(ctx) {
           /*task*/
           ctx2[0].steps
         );
-        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value, each_1_lookup, div, destroy_block, create_each_block6, null, get_each_context6);
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value, each_1_lookup, div, destroy_block, create_each_block8, null, get_each_context8);
       }
     },
     d(detaching) {
@@ -35285,7 +40545,7 @@ function create_if_block_173(ctx) {
     }
   };
 }
-function create_else_block_34(ctx) {
+function create_else_block_36(ctx) {
   let svg;
   let circle;
   return {
@@ -35313,7 +40573,7 @@ function create_else_block_34(ctx) {
     }
   };
 }
-function create_if_block_212(ctx) {
+function create_if_block_214(ctx) {
   let svg;
   let circle;
   let polyline;
@@ -35347,7 +40607,7 @@ function create_if_block_212(ctx) {
     }
   };
 }
-function create_else_block_24(ctx) {
+function create_else_block_26(ctx) {
   let span;
   let t_value = (
     /*stepDisplayText*/
@@ -35377,7 +40637,7 @@ function create_else_block_24(ctx) {
     }
   };
 }
-function create_if_block_202(ctx) {
+function create_if_block_203(ctx) {
   let div;
   let raw_value = renderTaskMarkdown(
     /*stepDisplayText*/
@@ -35408,7 +40668,7 @@ function create_if_block_202(ctx) {
     }
   };
 }
-function create_if_block_182(ctx) {
+function create_if_block_183(ctx) {
   let span;
   let svg;
   let rect;
@@ -35418,7 +40678,7 @@ function create_if_block_182(ctx) {
   let span_title_value;
   let if_block = (
     /*stepImageCount*/
-    ctx[60] > 1 && create_if_block_192(ctx)
+    ctx[60] > 1 && create_if_block_193(ctx)
   );
   return {
     c() {
@@ -35470,7 +40730,7 @@ function create_if_block_182(ctx) {
         if (if_block) {
           if_block.p(ctx2, dirty);
         } else {
-          if_block = create_if_block_192(ctx2);
+          if_block = create_if_block_193(ctx2);
           if_block.c();
           if_block.m(span, null);
         }
@@ -35493,7 +40753,7 @@ function create_if_block_182(ctx) {
     }
   };
 }
-function create_if_block_192(ctx) {
+function create_if_block_193(ctx) {
   let span;
   let t_value = (
     /*stepImageCount*/
@@ -35522,7 +40782,7 @@ function create_if_block_192(ctx) {
     }
   };
 }
-function create_each_block6(key_1, ctx) {
+function create_each_block8(key_1, ctx) {
   let div;
   let span;
   let span_aria_checked_value;
@@ -35537,8 +40797,8 @@ function create_each_block6(key_1, ctx) {
       /*step*/
       ctx2[58].done
     )
-      return create_if_block_212;
-    return create_else_block_34;
+      return create_if_block_214;
+    return create_else_block_36;
   }
   let current_block_type = select_block_type_3(ctx, [-1, -1, -1]);
   let if_block0 = current_block_type(ctx);
@@ -35566,14 +40826,14 @@ function create_each_block6(key_1, ctx) {
       /*enableMarkdownRendering*/
       ctx2[3]
     )
-      return create_if_block_202;
-    return create_else_block_24;
+      return create_if_block_203;
+    return create_else_block_26;
   }
   let current_block_type_1 = select_block_type_4(ctx, [-1, -1, -1]);
   let if_block1 = current_block_type_1(ctx);
   let if_block2 = (
     /*stepImageCount*/
-    ctx[60] > 0 && create_if_block_182(ctx)
+    ctx[60] > 0 && create_if_block_183(ctx)
   );
   return {
     key: key_1,
@@ -35667,7 +40927,7 @@ function create_each_block6(key_1, ctx) {
         if (if_block2) {
           if_block2.p(ctx, dirty);
         } else {
-          if_block2 = create_if_block_182(ctx);
+          if_block2 = create_if_block_183(ctx);
           if_block2.c();
           if_block2.m(div, t2);
         }
@@ -35698,7 +40958,7 @@ function create_each_block6(key_1, ctx) {
     }
   };
 }
-function create_if_block_103(ctx) {
+function create_if_block_104(ctx) {
   let div;
   let t0;
   let t1;
@@ -35706,20 +40966,20 @@ function create_if_block_103(ctx) {
   let if_block0 = (
     /*expandedMeta*/
     ctx[21].showSourceCategory && /*task*/
-    ctx[0].sourceCategoryName && create_if_block_163(ctx)
+    ctx[0].sourceCategoryName && create_if_block_164(ctx)
   );
   let if_block1 = (
     /*expandedMeta*/
     (ctx[21].showStepsBadge || /*expandedMeta*/
-    ctx[21].showDetailBadge) && create_if_block_134(ctx)
+    ctx[21].showDetailBadge) && create_if_block_135(ctx)
   );
   let if_block2 = (
     /*expandedMeta*/
-    ctx[21].showDueDate && create_if_block_124(ctx)
+    ctx[21].showDueDate && create_if_block_125(ctx)
   );
   let if_block3 = (
     /*expandedMeta*/
-    ctx[21].showRecurrence && create_if_block_113(ctx)
+    ctx[21].showRecurrence && create_if_block_116(ctx)
   );
   return {
     c() {
@@ -35760,7 +41020,7 @@ function create_if_block_103(ctx) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
         } else {
-          if_block0 = create_if_block_163(ctx2);
+          if_block0 = create_if_block_164(ctx2);
           if_block0.c();
           if_block0.m(div, t0);
         }
@@ -35776,7 +41036,7 @@ function create_if_block_103(ctx) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
         } else {
-          if_block1 = create_if_block_134(ctx2);
+          if_block1 = create_if_block_135(ctx2);
           if_block1.c();
           if_block1.m(div, t1);
         }
@@ -35791,7 +41051,7 @@ function create_if_block_103(ctx) {
         if (if_block2) {
           if_block2.p(ctx2, dirty);
         } else {
-          if_block2 = create_if_block_124(ctx2);
+          if_block2 = create_if_block_125(ctx2);
           if_block2.c();
           if_block2.m(div, t2);
         }
@@ -35805,7 +41065,7 @@ function create_if_block_103(ctx) {
       ) {
         if (if_block3) {
         } else {
-          if_block3 = create_if_block_113(ctx2);
+          if_block3 = create_if_block_116(ctx2);
           if_block3.c();
           if_block3.m(div, null);
         }
@@ -35829,7 +41089,7 @@ function create_if_block_103(ctx) {
     }
   };
 }
-function create_if_block_163(ctx) {
+function create_if_block_164(ctx) {
   let span1;
   let svg;
   let path;
@@ -35900,16 +41160,16 @@ function create_if_block_163(ctx) {
     }
   };
 }
-function create_if_block_134(ctx) {
+function create_if_block_135(ctx) {
   let div;
   let t2;
   let if_block0 = (
     /*expandedMeta*/
-    ctx[21].showStepsBadge && create_if_block_153(ctx)
+    ctx[21].showStepsBadge && create_if_block_154(ctx)
   );
   let if_block1 = (
     /*expandedMeta*/
-    ctx[21].showDetailBadge && create_if_block_143(ctx)
+    ctx[21].showDetailBadge && create_if_block_144(ctx)
   );
   return {
     c() {
@@ -35937,7 +41197,7 @@ function create_if_block_134(ctx) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
         } else {
-          if_block0 = create_if_block_153(ctx2);
+          if_block0 = create_if_block_154(ctx2);
           if_block0.c();
           if_block0.m(div, t2);
         }
@@ -35952,7 +41212,7 @@ function create_if_block_134(ctx) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
         } else {
-          if_block1 = create_if_block_143(ctx2);
+          if_block1 = create_if_block_144(ctx2);
           if_block1.c();
           if_block1.m(div, null);
         }
@@ -35972,11 +41232,11 @@ function create_if_block_134(ctx) {
     }
   };
 }
-function create_if_block_153(ctx) {
+function create_if_block_154(ctx) {
   let span;
   let t0_value = (
     /*task*/
-    ctx[0].steps.filter(func_6).length + ""
+    ctx[0].steps.filter(func_62).length + ""
   );
   let t0;
   let t1;
@@ -35998,7 +41258,7 @@ function create_if_block_153(ctx) {
       attr(span, "role", "button");
       attr(span, "tabindex", "0");
       attr(span, "title", span_title_value = "Subtasks (" + /*task*/
-      ctx[0].steps.filter(func_7).length + "/" + /*task*/
+      ctx[0].steps.filter(func_72).length + "/" + /*task*/
       ctx[0].steps.length + ")");
     },
     m(target, anchor) {
@@ -36031,7 +41291,7 @@ function create_if_block_153(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*task*/
       1 && t0_value !== (t0_value = /*task*/
-      ctx[0].steps.filter(func_6).length + ""))
+      ctx[0].steps.filter(func_62).length + ""))
         set_data(t0, t0_value);
       if (dirty[0] & /*task*/
       1 && t2_value !== (t2_value = /*task*/
@@ -36039,7 +41299,7 @@ function create_if_block_153(ctx) {
         set_data(t2, t2_value);
       if (dirty[0] & /*task*/
       1 && span_title_value !== (span_title_value = "Subtasks (" + /*task*/
-      ctx[0].steps.filter(func_7).length + "/" + /*task*/
+      ctx[0].steps.filter(func_72).length + "/" + /*task*/
       ctx[0].steps.length + ")")) {
         attr(span, "title", span_title_value);
       }
@@ -36053,7 +41313,7 @@ function create_if_block_153(ctx) {
     }
   };
 }
-function create_if_block_143(ctx) {
+function create_if_block_144(ctx) {
   let span;
   let mounted;
   let dispose;
@@ -36101,7 +41361,7 @@ function create_if_block_143(ctx) {
     }
   };
 }
-function create_if_block_124(ctx) {
+function create_if_block_125(ctx) {
   let span;
   let t_value = (
     /*task*/
@@ -36131,7 +41391,7 @@ function create_if_block_124(ctx) {
     }
   };
 }
-function create_if_block_113(ctx) {
+function create_if_block_116(ctx) {
   let span;
   return {
     c() {
@@ -36150,7 +41410,7 @@ function create_if_block_113(ctx) {
     }
   };
 }
-function create_else_block7(ctx) {
+function create_else_block9(ctx) {
   let span;
   let t_value = (
     /*foldMeta*/
@@ -36209,7 +41469,7 @@ function create_else_block7(ctx) {
     }
   };
 }
-function create_if_block_93(ctx) {
+function create_if_block_94(ctx) {
   let div;
   let raw_value = renderTaskMarkdown(
     /*foldMeta*/
@@ -36275,7 +41535,7 @@ function create_if_block_93(ctx) {
     }
   };
 }
-function create_if_block_114(ctx) {
+function create_if_block_117(ctx) {
   let div;
   let t0;
   let t1;
@@ -36285,27 +41545,27 @@ function create_if_block_114(ctx) {
   let if_block0 = (
     /*foldedMeta*/
     ctx[22].showSourceCategory && /*task*/
-    ctx[0].sourceCategoryName && create_if_block_84(ctx)
+    ctx[0].sourceCategoryName && create_if_block_85(ctx)
   );
   let if_block1 = (
     /*foldedMeta*/
-    ctx[22].showStepsBadge && create_if_block_75(ctx)
+    ctx[22].showStepsBadge && create_if_block_76(ctx)
   );
   let if_block2 = (
     /*foldedMeta*/
-    ctx[22].showDetailBadge && create_if_block_611(ctx)
+    ctx[22].showDetailBadge && create_if_block_613(ctx)
   );
   let if_block3 = (
     /*foldMeta*/
-    ctx[1].titleImageCount > 0 && create_if_block_411(ctx)
+    ctx[1].titleImageCount > 0 && create_if_block_413(ctx)
   );
   let if_block4 = (
     /*foldedMeta*/
-    ctx[22].showDueDate && create_if_block_311(ctx)
+    ctx[22].showDueDate && create_if_block_314(ctx)
   );
   let if_block5 = (
     /*foldedMeta*/
-    ctx[22].showRecurrence && create_if_block_211(ctx)
+    ctx[22].showRecurrence && create_if_block_215(ctx)
   );
   return {
     c() {
@@ -36358,7 +41618,7 @@ function create_if_block_114(ctx) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
         } else {
-          if_block0 = create_if_block_84(ctx2);
+          if_block0 = create_if_block_85(ctx2);
           if_block0.c();
           if_block0.m(div, t0);
         }
@@ -36373,7 +41633,7 @@ function create_if_block_114(ctx) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
         } else {
-          if_block1 = create_if_block_75(ctx2);
+          if_block1 = create_if_block_76(ctx2);
           if_block1.c();
           if_block1.m(div, t1);
         }
@@ -36388,7 +41648,7 @@ function create_if_block_114(ctx) {
         if (if_block2) {
           if_block2.p(ctx2, dirty);
         } else {
-          if_block2 = create_if_block_611(ctx2);
+          if_block2 = create_if_block_613(ctx2);
           if_block2.c();
           if_block2.m(div, t2);
         }
@@ -36403,7 +41663,7 @@ function create_if_block_114(ctx) {
         if (if_block3) {
           if_block3.p(ctx2, dirty);
         } else {
-          if_block3 = create_if_block_411(ctx2);
+          if_block3 = create_if_block_413(ctx2);
           if_block3.c();
           if_block3.m(div, t3);
         }
@@ -36418,7 +41678,7 @@ function create_if_block_114(ctx) {
         if (if_block4) {
           if_block4.p(ctx2, dirty);
         } else {
-          if_block4 = create_if_block_311(ctx2);
+          if_block4 = create_if_block_314(ctx2);
           if_block4.c();
           if_block4.m(div, t4);
         }
@@ -36432,7 +41692,7 @@ function create_if_block_114(ctx) {
       ) {
         if (if_block5) {
         } else {
-          if_block5 = create_if_block_211(ctx2);
+          if_block5 = create_if_block_215(ctx2);
           if_block5.c();
           if_block5.m(div, null);
         }
@@ -36460,7 +41720,7 @@ function create_if_block_114(ctx) {
     }
   };
 }
-function create_if_block_84(ctx) {
+function create_if_block_85(ctx) {
   let span1;
   let svg;
   let path;
@@ -36531,11 +41791,11 @@ function create_if_block_84(ctx) {
     }
   };
 }
-function create_if_block_75(ctx) {
+function create_if_block_76(ctx) {
   let span;
   let t0_value = (
     /*task*/
-    ctx[0].steps.filter(func).length + ""
+    ctx[0].steps.filter(func2).length + ""
   );
   let t0;
   let t1;
@@ -36557,7 +41817,7 @@ function create_if_block_75(ctx) {
       attr(span, "role", "button");
       attr(span, "tabindex", "0");
       attr(span, "title", span_title_value = "Subtasks (" + /*task*/
-      ctx[0].steps.filter(func_1).length + "/" + /*task*/
+      ctx[0].steps.filter(func_12).length + "/" + /*task*/
       ctx[0].steps.length + ")");
     },
     m(target, anchor) {
@@ -36590,7 +41850,7 @@ function create_if_block_75(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*task*/
       1 && t0_value !== (t0_value = /*task*/
-      ctx[0].steps.filter(func).length + ""))
+      ctx[0].steps.filter(func2).length + ""))
         set_data(t0, t0_value);
       if (dirty[0] & /*task*/
       1 && t2_value !== (t2_value = /*task*/
@@ -36598,7 +41858,7 @@ function create_if_block_75(ctx) {
         set_data(t2, t2_value);
       if (dirty[0] & /*task*/
       1 && span_title_value !== (span_title_value = "Subtasks (" + /*task*/
-      ctx[0].steps.filter(func_1).length + "/" + /*task*/
+      ctx[0].steps.filter(func_12).length + "/" + /*task*/
       ctx[0].steps.length + ")")) {
         attr(span, "title", span_title_value);
       }
@@ -36612,7 +41872,7 @@ function create_if_block_75(ctx) {
     }
   };
 }
-function create_if_block_611(ctx) {
+function create_if_block_613(ctx) {
   let span;
   let mounted;
   let dispose;
@@ -36660,7 +41920,7 @@ function create_if_block_611(ctx) {
     }
   };
 }
-function create_if_block_411(ctx) {
+function create_if_block_413(ctx) {
   let span;
   let svg;
   let rect;
@@ -36670,7 +41930,7 @@ function create_if_block_411(ctx) {
   let span_title_value;
   let if_block = (
     /*foldMeta*/
-    ctx[1].titleImageCount > 1 && create_if_block_511(ctx)
+    ctx[1].titleImageCount > 1 && create_if_block_513(ctx)
   );
   return {
     c() {
@@ -36722,7 +41982,7 @@ function create_if_block_411(ctx) {
         if (if_block) {
           if_block.p(ctx2, dirty);
         } else {
-          if_block = create_if_block_511(ctx2);
+          if_block = create_if_block_513(ctx2);
           if_block.c();
           if_block.m(span, null);
         }
@@ -36745,7 +42005,7 @@ function create_if_block_411(ctx) {
     }
   };
 }
-function create_if_block_511(ctx) {
+function create_if_block_513(ctx) {
   let span;
   let t_value = (
     /*foldMeta*/
@@ -36774,7 +42034,7 @@ function create_if_block_511(ctx) {
     }
   };
 }
-function create_if_block_311(ctx) {
+function create_if_block_314(ctx) {
   let span;
   let t_value = (
     /*task*/
@@ -36804,7 +42064,7 @@ function create_if_block_311(ctx) {
     }
   };
 }
-function create_if_block_211(ctx) {
+function create_if_block_215(ctx) {
   let span;
   return {
     c() {
@@ -36823,12 +42083,12 @@ function create_if_block_211(ctx) {
     }
   };
 }
-function create_fragment9(ctx) {
+function create_fragment11(ctx) {
   let div;
   let current_block_type_index;
   let if_block;
   let current;
-  const if_block_creators = [create_if_block8, create_else_block_110];
+  const if_block_creators = [create_if_block10, create_else_block_113];
   const if_blocks = [];
   function select_block_type(ctx2, dirty) {
     if (
@@ -36891,11 +42151,11 @@ function create_fragment9(ctx) {
     }
   };
 }
-var func = (s) => s.done;
-var func_1 = (s) => s.done;
-var func_6 = (s) => s.done;
-var func_7 = (s) => s.done;
-function instance9($$self, $$props, $$invalidate) {
+var func2 = (s) => s.done;
+var func_12 = (s) => s.done;
+var func_62 = (s) => s.done;
+var func_72 = (s) => s.done;
+function instance11($$self, $$props, $$invalidate) {
   let isStarredList;
   let foldedMeta;
   let expandedMeta;
@@ -36955,10 +42215,10 @@ function instance9($$self, $$props, $$invalidate) {
     onSelectTask(task);
   };
   const mouseenter_handler_3 = (e) => onShowPopover(e, task, "note");
-  const func_22 = (imgRef) => onRemoveTitleImage(task, imgRef);
-  const func_32 = (imgRef) => onCutTitleImage(task, imgRef);
-  const func_4 = (imgRef, isHovered) => onHoverThumbnail(task, imgRef, isHovered);
-  const func_5 = (newImages) => onReorderTitleImages(task, newImages);
+  const func_23 = (imgRef) => onRemoveTitleImage(task, imgRef);
+  const func_33 = (imgRef) => onCutTitleImage(task, imgRef);
+  const func_42 = (imgRef, isHovered) => onHoverThumbnail(task, imgRef, isHovered);
+  const func_52 = (newImages) => onReorderTitleImages(task, newImages);
   const click_handler_52 = (e) => {
     if (e.target instanceof HTMLElement && e.target.closest("a")) {
       e.stopPropagation();
@@ -37103,10 +42363,10 @@ function instance9($$self, $$props, $$invalidate) {
     mouseenter_handler_2,
     click_handler_4,
     mouseenter_handler_3,
-    func_22,
-    func_32,
-    func_4,
-    func_5,
+    func_23,
+    func_33,
+    func_42,
+    func_52,
     click_handler_52,
     mouseenter_handler_4,
     mousemove_handler_2,
@@ -37128,8 +42388,8 @@ var TaskCardBody = class extends SvelteComponent {
     init(
       this,
       options,
-      instance9,
-      create_fragment9,
+      instance11,
+      create_fragment11,
       safe_not_equal,
       {
         task: 0,
@@ -37269,8 +42529,8 @@ function migrateListDescription(map, oldFilepath, newFilepath) {
 }
 
 // src/modals/ListDescriptionModal.ts
-var import_obsidian19 = require("obsidian");
-var ListDescriptionModal = class extends import_obsidian19.Modal {
+var import_obsidian22 = require("obsidian");
+var ListDescriptionModal = class extends import_obsidian22.Modal {
   constructor(app, listName, initialDescription, onSave) {
     super(app);
     this.isSaving = false;
@@ -37359,17 +42619,17 @@ var ListDescriptionModal = class extends import_obsidian19.Modal {
 
 // src/TaskMainView.svelte
 var { Map: Map_12, window: window_13 } = globals;
-function get_each_context_22(ctx, list, i) {
+function get_each_context_23(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[441] = list[i];
   return child_ctx;
 }
-function get_each_context_13(ctx, list, i) {
+function get_each_context_15(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[441] = list[i];
   return child_ctx;
 }
-function get_each_context7(ctx, list, i) {
+function get_each_context9(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[437] = list[i][0];
   child_ctx[438] = list[i][1];
@@ -37418,7 +42678,7 @@ function get_if_ctx2(ctx) {
   child_ctx[435] = constants_1;
   return child_ctx;
 }
-function get_each_context_32(ctx, list, i) {
+function get_each_context_33(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[446] = list[i];
   const constants_0 = (
@@ -37450,12 +42710,12 @@ function get_each_context_32(ctx, list, i) {
   child_ctx[448] = constants_1;
   return child_ctx;
 }
-function get_each_context_42(ctx, list, i) {
+function get_each_context_43(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[451] = list[i];
   return child_ctx;
 }
-function get_each_context_52(ctx, list, i) {
+function get_each_context_53(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[446] = list[i];
   const constants_0 = (
@@ -37612,7 +42872,7 @@ function create_if_block_362(ctx) {
   let if_block0 = current_block_type && current_block_type(ctx);
   let if_block1 = (
     /*enableFocusedLists*/
-    ctx[29] && create_if_block_76(ctx)
+    ctx[29] && create_if_block_762(ctx)
   );
   let if_block2 = (
     /*showNoHotkeyWarning*/
@@ -37645,9 +42905,9 @@ function create_if_block_362(ctx) {
     ctx2[446].id
   );
   for (let i = 0; i < each_value_5.length; i += 1) {
-    let child_ctx = get_each_context_52(ctx, each_value_5, i);
+    let child_ctx = get_each_context_53(ctx, each_value_5, i);
     let key = get_key(child_ctx);
-    each_1_lookup.set(key, each_blocks[i] = create_each_block_52(key, child_ctx));
+    each_1_lookup.set(key, each_blocks[i] = create_each_block_53(key, child_ctx));
   }
   let if_block6 = (
     /*completedTasks*/
@@ -37864,7 +43124,7 @@ function create_if_block_362(ctx) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
         } else {
-          if_block1 = create_if_block_76(ctx2);
+          if_block1 = create_if_block_762(ctx2);
           if_block1.c();
           if_block1.m(div0, null);
         }
@@ -37998,7 +43258,7 @@ function create_if_block_362(ctx) {
         group_outros();
         for (let i = 0; i < each_blocks.length; i += 1)
           each_blocks[i].r();
-        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_5, each_1_lookup, div5, fix_and_outro_and_destroy_block, create_each_block_52, null, get_each_context_52);
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_5, each_1_lookup, div5, fix_and_outro_and_destroy_block, create_each_block_53, null, get_each_context_53);
         for (let i = 0; i < each_blocks.length; i += 1)
           each_blocks[i].a();
         check_outros();
@@ -38169,7 +43429,7 @@ function create_if_block_832(ctx) {
       /*currentCategory*/
       ctx2[5].filepath === STARRED_CATEGORY_PATH
     )
-      return create_if_block_85;
+      return create_if_block_852;
     return create_else_block_172;
   }
   let current_block_type = select_block_type_2(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
@@ -38391,7 +43651,7 @@ function create_else_block_172(ctx) {
     }
   };
 }
-function create_if_block_85(ctx) {
+function create_if_block_852(ctx) {
   let h1;
   let span0;
   let t1;
@@ -38495,7 +43755,7 @@ function create_if_block_842(ctx) {
     }
   };
 }
-function create_if_block_76(ctx) {
+function create_if_block_762(ctx) {
   let div;
   let button;
   let button_title_value;
@@ -38860,7 +44120,7 @@ function create_each_block_9(key_1, ctx) {
         /*item*/
         ctx[458].name
       )}${/*pillIdx*/
-      ctx[464] < 9 ? ` (${import_obsidian20.Platform.isMacOS ? "Cmd" : "Ctrl"}+${/*pillIdx*/
+      ctx[464] < 9 ? ` (${import_obsidian23.Platform.isMacOS ? "Cmd" : "Ctrl"}+${/*pillIdx*/
       ctx[464] + 1})` : ""}`);
       toggle_class(
         div,
@@ -38976,7 +44236,7 @@ function create_each_block_9(key_1, ctx) {
         /*item*/
         ctx[458].name
       )}${/*pillIdx*/
-      ctx[464] < 9 ? ` (${import_obsidian20.Platform.isMacOS ? "Cmd" : "Ctrl"}+${/*pillIdx*/
+      ctx[464] < 9 ? ` (${import_obsidian23.Platform.isMacOS ? "Cmd" : "Ctrl"}+${/*pillIdx*/
       ctx[464] + 1})` : ""}`)) {
         attr(div, "title", div_title_value);
       }
@@ -40931,7 +46191,7 @@ function create_if_block_642(ctx) {
     }
   };
 }
-function create_if_block_612(ctx) {
+function create_if_block_614(ctx) {
   let if_block_anchor;
   function select_block_type_7(ctx2, dirty) {
     if (
@@ -40939,7 +46199,7 @@ function create_if_block_612(ctx) {
       ctx2[448].foldable
     )
       return create_if_block_623;
-    return create_else_block_123;
+    return create_else_block_124;
   }
   let current_block_type = select_block_type_7(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -40972,7 +46232,7 @@ function create_if_block_612(ctx) {
     }
   };
 }
-function create_else_block_123(ctx) {
+function create_else_block_124(ctx) {
   let span;
   return {
     c() {
@@ -41157,7 +46417,7 @@ function create_if_block_582(ctx) {
       );
     if (show_if)
       return create_if_block_592;
-    return create_else_block_112;
+    return create_else_block_114;
   }
   let current_block_type = select_block_type_9(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -41466,7 +46726,7 @@ function create_if_block_562(ctx) {
     }
   };
 }
-function create_else_block_112(ctx) {
+function create_else_block_114(ctx) {
   let svg;
   let path0;
   let path1;
@@ -41807,7 +47067,7 @@ function create_if_block_523(ctx) {
       ctx2[446].id
     )
       return create_if_block_532;
-    return create_else_block_102;
+    return create_else_block_103;
   }
   let current_block_type = select_block_type_10(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -41931,7 +47191,7 @@ function create_if_block_523(ctx) {
     }
   };
 }
-function create_else_block_102(ctx) {
+function create_else_block_103(ctx) {
   let span;
   let t_1_value = getTaskWeight(
     /*task*/
@@ -42096,7 +47356,7 @@ function create_if_block_532(ctx) {
     }
   };
 }
-function create_each_block_52(key_1, ctx) {
+function create_each_block_53(key_1, ctx) {
   let div2;
   let div0;
   let t0;
@@ -42124,7 +47384,7 @@ function create_each_block_52(key_1, ctx) {
   );
   let if_block1 = (
     /*isFoldModeActiveForList*/
-    ctx[75] && create_if_block_612(ctx)
+    ctx[75] && create_if_block_614(ctx)
   );
   function click_handler_12() {
     return (
@@ -42480,7 +47740,7 @@ function create_each_block_52(key_1, ctx) {
         if (if_block1) {
           if_block1.p(ctx, dirty);
         } else {
-          if_block1 = create_if_block_612(ctx);
+          if_block1 = create_if_block_614(ctx);
           if_block1.c();
           if_block1.m(div0, t1);
         }
@@ -42860,9 +48120,9 @@ function create_if_block_382(ctx) {
     ctx2[446].id
   );
   for (let i = 0; i < each_value_3.length; i += 1) {
-    let child_ctx = get_each_context_32(ctx, each_value_3, i);
+    let child_ctx = get_each_context_33(ctx, each_value_3, i);
     let key = get_key(child_ctx);
-    each_1_lookup.set(key, each_blocks[i] = create_each_block_32(key, child_ctx));
+    each_1_lookup.set(key, each_blocks[i] = create_each_block_33(key, child_ctx));
   }
   return {
     c() {
@@ -42922,7 +48182,7 @@ function create_if_block_382(ctx) {
         group_outros();
         for (let i = 0; i < each_blocks.length; i += 1)
           each_blocks[i].r();
-        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_3, each_1_lookup, div, fix_and_outro_and_destroy_block, create_each_block_32, null, get_each_context_32);
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_3, each_1_lookup, div, fix_and_outro_and_destroy_block, create_each_block_33, null, get_each_context_33);
         for (let i = 0; i < each_blocks.length; i += 1)
           each_blocks[i].a();
         check_outros();
@@ -42977,7 +48237,7 @@ function create_if_block_502(ctx) {
   );
   let mounted;
   let dispose;
-  let if_block = show_if && create_if_block_512(ctx);
+  let if_block = show_if && create_if_block_514(ctx);
   function click_handler_19() {
     return (
       /*click_handler_19*/
@@ -43028,7 +48288,7 @@ function create_if_block_502(ctx) {
       if (show_if) {
         if (if_block) {
         } else {
-          if_block = create_if_block_512(ctx);
+          if_block = create_if_block_514(ctx);
           if_block.c();
           if_block.m(span0, null);
         }
@@ -43061,7 +48321,7 @@ function create_if_block_502(ctx) {
     }
   };
 }
-function create_if_block_512(ctx) {
+function create_if_block_514(ctx) {
   let svg;
   let polyline;
   return {
@@ -43095,7 +48355,7 @@ function create_if_block_482(ctx) {
       ctx2[448].foldable
     )
       return create_if_block_492;
-    return create_else_block_92;
+    return create_else_block_93;
   }
   let current_block_type = select_block_type_11(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -43128,7 +48388,7 @@ function create_if_block_482(ctx) {
     }
   };
 }
-function create_else_block_92(ctx) {
+function create_else_block_93(ctx) {
   let span;
   return {
     c() {
@@ -43313,7 +48573,7 @@ function create_if_block_452(ctx) {
       );
     if (show_if)
       return create_if_block_462;
-    return create_else_block_82;
+    return create_else_block_83;
   }
   let current_block_type = select_block_type_13(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -43622,7 +48882,7 @@ function create_if_block_432(ctx) {
     }
   };
 }
-function create_else_block_82(ctx) {
+function create_else_block_83(ctx) {
   let svg;
   let path0;
   let path1;
@@ -43704,7 +48964,7 @@ function create_if_block_462(ctx) {
     }
   };
 }
-function create_each_block_42(key_1, ctx) {
+function create_each_block_43(key_1, ctx) {
   let first;
   let if_block_anchor;
   function select_block_type_12(ctx2, dirty) {
@@ -43864,7 +49124,7 @@ function create_if_block_423(ctx) {
     }
   };
 }
-function create_if_block_412(ctx) {
+function create_if_block_414(ctx) {
   let span;
   let svg;
   let polygon;
@@ -43963,7 +49223,7 @@ function create_if_block_392(ctx) {
       ctx2[446].id
     )
       return create_if_block_402;
-    return create_else_block_72;
+    return create_else_block_73;
   }
   let current_block_type = select_block_type_14(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -44087,7 +49347,7 @@ function create_if_block_392(ctx) {
     }
   };
 }
-function create_else_block_72(ctx) {
+function create_else_block_73(ctx) {
   let span;
   let t_1_value = getTaskWeight(
     /*task*/
@@ -44252,7 +49512,7 @@ function create_if_block_402(ctx) {
     }
   };
 }
-function create_each_block_32(key_1, ctx) {
+function create_each_block_33(key_1, ctx) {
   let div2;
   let div0;
   let t0;
@@ -44406,16 +49666,16 @@ function create_each_block_32(key_1, ctx) {
     ctx2[451].id
   );
   for (let i = 0; i < each_value_4.length; i += 1) {
-    let child_ctx = get_each_context_42(ctx, each_value_4, i);
+    let child_ctx = get_each_context_43(ctx, each_value_4, i);
     let key = get_key(child_ctx);
-    each_1_lookup.set(key, each_blocks[i] = create_each_block_42(key, child_ctx));
+    each_1_lookup.set(key, each_blocks[i] = create_each_block_43(key, child_ctx));
   }
   let if_block2 = (
     /*badgeData*/
     ctx[447].overflowBadges.length > 0 && create_if_block_423(ctx)
   );
   let if_block3 = !/*hiddenStarMode*/
-  ctx[26] && create_if_block_412(ctx);
+  ctx[26] && create_if_block_414(ctx);
   let if_block4 = (
     /*enableTaskWeightMode*/
     ctx[25] && create_if_block_392(ctx)
@@ -44686,7 +49946,7 @@ function create_each_block_32(key_1, ctx) {
           /*badgeData*/
           ctx[447].visibleBadges
         );
-        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx, each_value_4, each_1_lookup, div1, destroy_block, create_each_block_42, t4, get_each_context_42);
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx, each_value_4, each_1_lookup, div1, destroy_block, create_each_block_43, t4, get_each_context_43);
       }
       if (
         /*badgeData*/
@@ -44708,7 +49968,7 @@ function create_each_block_32(key_1, ctx) {
         if (if_block3) {
           if_block3.p(ctx, dirty);
         } else {
-          if_block3 = create_if_block_412(ctx);
+          if_block3 = create_if_block_414(ctx);
           if_block3.c();
           if_block3.m(div1, t6);
         }
@@ -44853,7 +50113,7 @@ function create_each_block_32(key_1, ctx) {
     }
   };
 }
-function create_if_block_164(ctx) {
+function create_if_block_165(ctx) {
   let div;
   let show_if;
   let current_block_type_index;
@@ -44864,13 +50124,13 @@ function create_if_block_164(ctx) {
   let mounted;
   let dispose;
   const if_block_creators = [
-    create_if_block_174,
-    create_if_block_183,
-    create_if_block_203,
-    create_if_block_213,
-    create_if_block_234,
-    create_if_block_252,
-    create_if_block_272,
+    create_if_block_175,
+    create_if_block_184,
+    create_if_block_204,
+    create_if_block_216,
+    create_if_block_235,
+    create_if_block_253,
+    create_if_block_273,
     create_if_block_352
   ];
   const if_blocks = [];
@@ -45189,7 +50449,7 @@ function create_if_block_352(ctx) {
     }
   };
 }
-function create_if_block_272(ctx) {
+function create_if_block_273(ctx) {
   let div3;
   let div1;
   let div0;
@@ -45207,25 +50467,25 @@ function create_if_block_272(ctx) {
   let t8;
   let if_block0 = (
     /*popoverTask*/
-    ctx[55].createdAt && create_if_block_342(ctx)
+    ctx[55].createdAt && create_if_block_343(ctx)
   );
   let if_block1 = (
     /*popoverTask*/
     ctx[55].steps && /*popoverTask*/
-    ctx[55].steps.length > 0 && create_if_block_333(ctx)
+    ctx[55].steps.length > 0 && create_if_block_334(ctx)
   );
   let if_block2 = (
     /*popoverTask*/
-    ctx[55].note && create_if_block_323(ctx)
+    ctx[55].note && create_if_block_324(ctx)
   );
   let if_block3 = (
     /*popoverTask*/
-    ctx[55].why && create_if_block_312(ctx)
+    ctx[55].why && create_if_block_315(ctx)
   );
   let if_block4 = (
     /*popoverTask*/
     (ctx[55].dueDate || /*popoverTask*/
-    ctx[55].recurrence) && create_if_block_282(ctx)
+    ctx[55].recurrence) && create_if_block_283(ctx)
   );
   return {
     c() {
@@ -45289,7 +50549,7 @@ function create_if_block_272(ctx) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
         } else {
-          if_block0 = create_if_block_342(ctx2);
+          if_block0 = create_if_block_343(ctx2);
           if_block0.c();
           if_block0.m(div1, null);
         }
@@ -45309,7 +50569,7 @@ function create_if_block_272(ctx) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
         } else {
-          if_block1 = create_if_block_333(ctx2);
+          if_block1 = create_if_block_334(ctx2);
           if_block1.c();
           if_block1.m(div3, t6);
         }
@@ -45324,7 +50584,7 @@ function create_if_block_272(ctx) {
         if (if_block2) {
           if_block2.p(ctx2, dirty);
         } else {
-          if_block2 = create_if_block_323(ctx2);
+          if_block2 = create_if_block_324(ctx2);
           if_block2.c();
           if_block2.m(div3, t7);
         }
@@ -45339,7 +50599,7 @@ function create_if_block_272(ctx) {
         if (if_block3) {
           if_block3.p(ctx2, dirty);
         } else {
-          if_block3 = create_if_block_312(ctx2);
+          if_block3 = create_if_block_315(ctx2);
           if_block3.c();
           if_block3.m(div3, t8);
         }
@@ -45355,7 +50615,7 @@ function create_if_block_272(ctx) {
         if (if_block4) {
           if_block4.p(ctx2, dirty);
         } else {
-          if_block4 = create_if_block_282(ctx2);
+          if_block4 = create_if_block_283(ctx2);
           if_block4.c();
           if_block4.m(div3, null);
         }
@@ -45383,7 +50643,7 @@ function create_if_block_272(ctx) {
     }
   };
 }
-function create_if_block_252(ctx) {
+function create_if_block_253(ctx) {
   let div1;
   let div0;
   let t_1;
@@ -45394,8 +50654,8 @@ function create_if_block_252(ctx) {
       /*enableMarkdownRendering*/
       ctx2[19]
     )
-      return create_if_block_262;
-    return create_else_block_62;
+      return create_if_block_263;
+    return create_else_block_63;
   }
   let current_block_type = select_block_type_17(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -45456,7 +50716,7 @@ function create_if_block_252(ctx) {
     }
   };
 }
-function create_if_block_234(ctx) {
+function create_if_block_235(ctx) {
   let div2;
   let div0;
   let t0;
@@ -45474,7 +50734,7 @@ function create_if_block_234(ctx) {
   let current;
   let mounted;
   let dispose;
-  let if_block = show_if && create_if_block_242(ctx);
+  let if_block = show_if && create_if_block_243(ctx);
   return {
     c() {
       div2 = element("div");
@@ -45532,7 +50792,7 @@ function create_if_block_234(ctx) {
             transition_in(if_block, 1);
           }
         } else {
-          if_block = create_if_block_242(ctx2);
+          if_block = create_if_block_243(ctx2);
           if_block.c();
           transition_in(if_block, 1);
           if_block.m(div2, t1);
@@ -45570,7 +50830,7 @@ function create_if_block_234(ctx) {
     }
   };
 }
-function create_if_block_213(ctx) {
+function create_if_block_216(ctx) {
   let div0;
   let t_1;
   let div2;
@@ -45583,7 +50843,7 @@ function create_if_block_213(ctx) {
   );
   let each_blocks = [];
   for (let i = 0; i < each_value_1.length; i += 1) {
-    each_blocks[i] = create_each_block_13(get_each_context_13(ctx, each_value_1, i));
+    each_blocks[i] = create_each_block_15(get_each_context_15(ctx, each_value_1, i));
   }
   return {
     c() {
@@ -45637,11 +50897,11 @@ function create_if_block_213(ctx) {
         );
         let i;
         for (i = 0; i < each_value_1.length; i += 1) {
-          const child_ctx = get_each_context_13(ctx2, each_value_1, i);
+          const child_ctx = get_each_context_15(ctx2, each_value_1, i);
           if (each_blocks[i]) {
             each_blocks[i].p(child_ctx, dirty);
           } else {
-            each_blocks[i] = create_each_block_13(child_ctx);
+            each_blocks[i] = create_each_block_15(child_ctx);
             each_blocks[i].c();
             each_blocks[i].m(div1, null);
           }
@@ -45666,7 +50926,7 @@ function create_if_block_213(ctx) {
     }
   };
 }
-function create_if_block_203(ctx) {
+function create_if_block_204(ctx) {
   let div1;
   let t2;
   let div2;
@@ -45676,7 +50936,7 @@ function create_if_block_203(ctx) {
   ));
   let each_blocks = [];
   for (let i = 0; i < each_value.length; i += 1) {
-    each_blocks[i] = create_each_block7(get_each_context7(ctx, each_value, i));
+    each_blocks[i] = create_each_block9(get_each_context9(ctx, each_value, i));
   }
   return {
     c() {
@@ -45709,11 +50969,11 @@ function create_if_block_203(ctx) {
         ));
         let i;
         for (i = 0; i < each_value.length; i += 1) {
-          const child_ctx = get_each_context7(ctx2, each_value, i);
+          const child_ctx = get_each_context9(ctx2, each_value, i);
           if (each_blocks[i]) {
             each_blocks[i].p(child_ctx, dirty);
           } else {
-            each_blocks[i] = create_each_block7(child_ctx);
+            each_blocks[i] = create_each_block9(child_ctx);
             each_blocks[i].c();
             each_blocks[i].m(div2, null);
           }
@@ -45736,7 +50996,7 @@ function create_if_block_203(ctx) {
     }
   };
 }
-function create_if_block_183(ctx) {
+function create_if_block_184(ctx) {
   let div1;
   let div0;
   let t0;
@@ -45750,8 +51010,8 @@ function create_if_block_183(ctx) {
       /*resolved*/
       ctx2[436].isInline
     )
-      return create_if_block_193;
-    return create_else_block_53;
+      return create_if_block_194;
+    return create_else_block_54;
   }
   let current_block_type = select_block_type_16(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -45820,7 +51080,7 @@ function create_if_block_183(ctx) {
     }
   };
 }
-function create_if_block_174(ctx) {
+function create_if_block_175(ctx) {
   let div1;
   let div0;
   let svg;
@@ -45917,7 +51177,7 @@ function create_if_block_174(ctx) {
     }
   };
 }
-function create_if_block_342(ctx) {
+function create_if_block_343(ctx) {
   let span;
   let t_1_value = getRelativeTime(
     /*popoverTask*/
@@ -45949,7 +51209,7 @@ function create_if_block_342(ctx) {
     }
   };
 }
-function create_if_block_333(ctx) {
+function create_if_block_334(ctx) {
   let div2;
   let div0;
   let span0;
@@ -45978,7 +51238,7 @@ function create_if_block_333(ctx) {
   );
   let each_blocks = [];
   for (let i = 0; i < each_value_2.length; i += 1) {
-    each_blocks[i] = create_each_block_22(get_each_context_22(ctx, each_value_2, i));
+    each_blocks[i] = create_each_block_23(get_each_context_23(ctx, each_value_2, i));
   }
   return {
     c() {
@@ -46056,11 +51316,11 @@ function create_if_block_333(ctx) {
         );
         let i;
         for (i = 0; i < each_value_2.length; i += 1) {
-          const child_ctx = get_each_context_22(ctx2, each_value_2, i);
+          const child_ctx = get_each_context_23(ctx2, each_value_2, i);
           if (each_blocks[i]) {
             each_blocks[i].p(child_ctx, dirty);
           } else {
-            each_blocks[i] = create_each_block_22(child_ctx);
+            each_blocks[i] = create_each_block_23(child_ctx);
             each_blocks[i].c();
             each_blocks[i].m(div1, null);
           }
@@ -46081,7 +51341,7 @@ function create_if_block_333(ctx) {
     }
   };
 }
-function create_each_block_22(ctx) {
+function create_each_block_23(ctx) {
   let div;
   let span0;
   let t0_value = (
@@ -46155,7 +51415,7 @@ function create_each_block_22(ctx) {
     }
   };
 }
-function create_if_block_323(ctx) {
+function create_if_block_324(ctx) {
   let div2;
   let div0;
   let t1;
@@ -46197,7 +51457,7 @@ function create_if_block_323(ctx) {
     }
   };
 }
-function create_if_block_312(ctx) {
+function create_if_block_315(ctx) {
   let div2;
   let div0;
   let t1;
@@ -46239,16 +51499,16 @@ function create_if_block_312(ctx) {
     }
   };
 }
-function create_if_block_282(ctx) {
+function create_if_block_283(ctx) {
   let div;
   let t_1;
   let if_block0 = (
     /*popoverTask*/
-    ctx[55].dueDate && create_if_block_302(ctx)
+    ctx[55].dueDate && create_if_block_303(ctx)
   );
   let if_block1 = (
     /*popoverTask*/
-    ctx[55].recurrence && create_if_block_292(ctx)
+    ctx[55].recurrence && create_if_block_293(ctx)
   );
   return {
     c() {
@@ -46276,7 +51536,7 @@ function create_if_block_282(ctx) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
         } else {
-          if_block0 = create_if_block_302(ctx2);
+          if_block0 = create_if_block_303(ctx2);
           if_block0.c();
           if_block0.m(div, t_1);
         }
@@ -46291,7 +51551,7 @@ function create_if_block_282(ctx) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
         } else {
-          if_block1 = create_if_block_292(ctx2);
+          if_block1 = create_if_block_293(ctx2);
           if_block1.c();
           if_block1.m(div, null);
         }
@@ -46311,7 +51571,7 @@ function create_if_block_282(ctx) {
     }
   };
 }
-function create_if_block_302(ctx) {
+function create_if_block_303(ctx) {
   let span;
   let t0;
   let t1_value = (
@@ -46344,7 +51604,7 @@ function create_if_block_302(ctx) {
     }
   };
 }
-function create_if_block_292(ctx) {
+function create_if_block_293(ctx) {
   let span;
   let t0;
   let t1_value = getRecurrenceLabel(
@@ -46379,7 +51639,7 @@ function create_if_block_292(ctx) {
     }
   };
 }
-function create_else_block_62(ctx) {
+function create_else_block_63(ctx) {
   let div;
   let t_1;
   return {
@@ -46411,7 +51671,7 @@ function create_else_block_62(ctx) {
     }
   };
 }
-function create_if_block_262(ctx) {
+function create_if_block_263(ctx) {
   let div;
   let raw_value = renderTaskMarkdown(
     /*currentListDescription*/
@@ -46442,7 +51702,7 @@ function create_if_block_262(ctx) {
     }
   };
 }
-function create_if_block_242(ctx) {
+function create_if_block_243(ctx) {
   let div;
   let taskimagestrip;
   let current;
@@ -46504,7 +51764,7 @@ function create_if_block_242(ctx) {
     }
   };
 }
-function create_if_block_224(ctx) {
+function create_if_block_225(ctx) {
   let span;
   return {
     c() {
@@ -46522,7 +51782,7 @@ function create_if_block_224(ctx) {
     }
   };
 }
-function create_each_block_13(ctx) {
+function create_each_block_15(ctx) {
   let div;
   let span0;
   let t0_value = (
@@ -46542,7 +51802,7 @@ function create_each_block_13(ctx) {
   let t4;
   let if_block = (
     /*centerAlignTasks*/
-    ctx[81] && create_if_block_224(ctx)
+    ctx[81] && create_if_block_225(ctx)
   );
   return {
     c() {
@@ -46597,7 +51857,7 @@ function create_each_block_13(ctx) {
       ) {
         if (if_block) {
         } else {
-          if_block = create_if_block_224(ctx2);
+          if_block = create_if_block_225(ctx2);
           if_block.c();
           if_block.m(div, t4);
         }
@@ -46624,7 +51884,7 @@ function create_each_block_13(ctx) {
     }
   };
 }
-function create_each_block7(ctx) {
+function create_each_block9(ctx) {
   let div;
   let span0;
   let t0_value = (
@@ -46682,7 +51942,7 @@ function create_each_block7(ctx) {
     }
   };
 }
-function create_else_block_53(ctx) {
+function create_else_block_54(ctx) {
   let img;
   let img_src_value;
   return {
@@ -46711,7 +51971,7 @@ function create_else_block_53(ctx) {
     }
   };
 }
-function create_if_block_193(ctx) {
+function create_if_block_194(ctx) {
   let html_tag;
   let raw_value = (
     /*resolved*/
@@ -46742,7 +52002,7 @@ function create_if_block_193(ctx) {
     }
   };
 }
-function create_if_block_94(ctx) {
+function create_if_block_95(ctx) {
   let div6;
   let div5;
   let t0;
@@ -46781,30 +52041,30 @@ function create_if_block_94(ctx) {
   let dispose;
   let if_block0 = (
     /*showSaveToast*/
-    ctx[72] && create_if_block_154(ctx)
+    ctx[72] && create_if_block_155(ctx)
   );
   function select_block_type_18(ctx2, dirty) {
     if (
       /*isSvgQuickEditorInstalled*/
       ctx2[97]()
     )
-      return create_if_block_135;
-    return create_else_block_44;
+      return create_if_block_136;
+    return create_else_block_45;
   }
   let current_block_type = select_block_type_18(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block1 = current_block_type(ctx);
-  let if_block2 = show_if && create_if_block_125(ctx);
+  let if_block2 = show_if && create_if_block_126(ctx);
   let if_block3 = (
     /*lightboxData*/
-    ctx[64].cleanPath && create_if_block_115(ctx)
+    ctx[64].cleanPath && create_if_block_118(ctx)
   );
   function select_block_type_20(ctx2, dirty) {
     if (
       /*lightboxData*/
       ctx2[64].isInline
     )
-      return create_if_block_104;
-    return create_else_block_25;
+      return create_if_block_105;
+    return create_else_block_27;
   }
   let current_block_type_1 = select_block_type_20(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block4 = current_block_type_1(ctx);
@@ -46961,7 +52221,7 @@ function create_if_block_94(ctx) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
         } else {
-          if_block0 = create_if_block_154(ctx2);
+          if_block0 = create_if_block_155(ctx2);
           if_block0.c();
           if_block0.m(div5, t0);
         }
@@ -46992,7 +52252,7 @@ function create_if_block_94(ctx) {
         if (if_block3) {
           if_block3.p(ctx2, dirty);
         } else {
-          if_block3 = create_if_block_115(ctx2);
+          if_block3 = create_if_block_118(ctx2);
           if_block3.c();
           if_block3.m(div2, t8);
         }
@@ -47028,7 +52288,7 @@ function create_if_block_94(ctx) {
     }
   };
 }
-function create_if_block_154(ctx) {
+function create_if_block_155(ctx) {
   let div;
   let svg;
   let path;
@@ -47080,7 +52340,7 @@ function create_if_block_154(ctx) {
     }
   };
 }
-function create_else_block_44(ctx) {
+function create_else_block_45(ctx) {
   let button;
   let svg;
   let path;
@@ -47146,7 +52406,7 @@ function create_else_block_44(ctx) {
     }
   };
 }
-function create_if_block_135(ctx) {
+function create_if_block_136(ctx) {
   let div2;
   let div0;
   let div0_title_value;
@@ -47155,8 +52415,8 @@ function create_if_block_135(ctx) {
   let show_if;
   function select_block_type_19(ctx2, dirty) {
     if (isChinese())
-      return create_if_block_144;
-    return create_else_block_35;
+      return create_if_block_145;
+    return create_else_block_37;
   }
   let current_block_type = select_block_type_19(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -47189,7 +52449,7 @@ function create_if_block_135(ctx) {
     }
   };
 }
-function create_else_block_35(ctx) {
+function create_else_block_37(ctx) {
   let div0;
   let t2;
   let div1;
@@ -47287,7 +52547,7 @@ function create_else_block_35(ctx) {
     }
   };
 }
-function create_if_block_144(ctx) {
+function create_if_block_145(ctx) {
   let div0;
   let t2;
   let div1;
@@ -47385,7 +52645,7 @@ function create_if_block_144(ctx) {
     }
   };
 }
-function create_if_block_125(ctx) {
+function create_if_block_126(ctx) {
   let button;
   let button_title_value;
   let mounted;
@@ -47415,7 +52675,7 @@ function create_if_block_125(ctx) {
     }
   };
 }
-function create_if_block_115(ctx) {
+function create_if_block_118(ctx) {
   let button0;
   let t1;
   let button1;
@@ -47466,7 +52726,7 @@ function create_if_block_115(ctx) {
     }
   };
 }
-function create_else_block_25(ctx) {
+function create_else_block_27(ctx) {
   let img;
   let img_src_value;
   return {
@@ -47495,7 +52755,7 @@ function create_else_block_25(ctx) {
     }
   };
 }
-function create_if_block_104(ctx) {
+function create_if_block_105(ctx) {
   let div;
   let raw_value = (
     /*lightboxData*/
@@ -47646,7 +52906,7 @@ function create_if_block_87(ctx) {
     }
   };
 }
-function create_if_block_413(ctx) {
+function create_if_block_415(ctx) {
   var _a;
   let div5;
   let div4;
@@ -47673,8 +52933,8 @@ function create_if_block_413(ctx) {
       /*svgLinkedTaskCount*/
       ctx2[67] > 0
     )
-      return create_if_block_513;
-    return create_else_block_111;
+      return create_if_block_515;
+    return create_else_block_115;
   }
   let current_block_type = select_block_type_21(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block1 = current_block_type(ctx);
@@ -47831,7 +53091,7 @@ function create_if_block_710(ctx) {
     }
   };
 }
-function create_else_block_111(ctx) {
+function create_else_block_115(ctx) {
   let span;
   return {
     c() {
@@ -47850,7 +53110,7 @@ function create_else_block_111(ctx) {
     }
   };
 }
-function create_if_block_513(ctx) {
+function create_if_block_515(ctx) {
   let span;
   let t0;
   let t1_value = (
@@ -47868,7 +53128,7 @@ function create_if_block_513(ctx) {
   let t4;
   let if_block = (
     /*svgLinkedTaskTitles*/
-    ctx[68][0] && create_if_block_613(ctx)
+    ctx[68][0] && create_if_block_615(ctx)
   );
   return {
     c() {
@@ -47905,7 +53165,7 @@ function create_if_block_513(ctx) {
         if (if_block) {
           if_block.p(ctx2, dirty);
         } else {
-          if_block = create_if_block_613(ctx2);
+          if_block = create_if_block_615(ctx2);
           if_block.c();
           if_block.m(span, t2);
         }
@@ -47927,7 +53187,7 @@ function create_if_block_513(ctx) {
     }
   };
 }
-function create_if_block_613(ctx) {
+function create_if_block_615(ctx) {
   let t0;
   let t1_value = (
     /*svgLinkedTaskTitles*/
@@ -47973,7 +53233,7 @@ function create_if_block_613(ctx) {
     }
   };
 }
-function create_if_block_116(ctx) {
+function create_if_block_119(ctx) {
   let div6;
   let div5;
   let div0;
@@ -48022,14 +53282,14 @@ function create_if_block_116(ctx) {
   let dispose;
   function select_block_type_22(ctx2, dirty) {
     if (isChinese())
-      return create_if_block_313;
-    return create_else_block8;
+      return create_if_block_316;
+    return create_else_block10;
   }
   let current_block_type = select_block_type_22(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block0 = current_block_type(ctx);
   let if_block1 = (
     /*nameCopiedHint*/
-    ctx[70] && create_if_block_214(ctx)
+    ctx[70] && create_if_block_217(ctx)
   );
   return {
     c() {
@@ -48234,7 +53494,7 @@ function create_if_block_116(ctx) {
       ) {
         if (if_block1) {
         } else {
-          if_block1 = create_if_block_214(ctx2);
+          if_block1 = create_if_block_217(ctx2);
           if_block1.c();
           if_block1.m(div5, t16);
         }
@@ -48255,7 +53515,7 @@ function create_if_block_116(ctx) {
     }
   };
 }
-function create_else_block8(ctx) {
+function create_else_block10(ctx) {
   let t0;
   let b0;
   let t2;
@@ -48325,7 +53585,7 @@ function create_else_block8(ctx) {
     }
   };
 }
-function create_if_block_313(ctx) {
+function create_if_block_316(ctx) {
   let t0;
   let b0;
   let t2;
@@ -48395,7 +53655,7 @@ function create_if_block_313(ctx) {
     }
   };
 }
-function create_if_block_214(ctx) {
+function create_if_block_217(ctx) {
   let div;
   let svg;
   let polyline;
@@ -48446,7 +53706,7 @@ function create_if_block_214(ctx) {
     }
   };
 }
-function create_if_block9(ctx) {
+function create_if_block11(ctx) {
   let div80;
   let div79;
   let div1;
@@ -48541,7 +53801,7 @@ function create_if_block9(ctx) {
     }
   };
 }
-function create_fragment10(ctx) {
+function create_fragment12(ctx) {
   let div;
   let current_block_type_index;
   let if_block0;
@@ -48572,11 +53832,11 @@ function create_fragment10(ctx) {
     (ctx[55] || /*popoverType*/
     ctx[56] === "guide" || /*popoverType*/
     ctx[56] === "list-desc" && /*currentListDescription*/
-    ctx[76]) && create_if_block_164(ctx)
+    ctx[76]) && create_if_block_165(ctx)
   );
   let if_block2 = (
     /*lightboxData*/
-    ctx[64] && create_if_block_94(ctx)
+    ctx[64] && create_if_block_95(ctx)
   );
   let if_block3 = (
     /*showSvgSaveConfirmModal*/
@@ -48584,15 +53844,15 @@ function create_fragment10(ctx) {
   );
   let if_block4 = (
     /*showSvgDeleteConfirmModal*/
-    ctx[66] && create_if_block_413(ctx)
+    ctx[66] && create_if_block_415(ctx)
   );
   let if_block5 = (
     /*showPluginDownloadModal*/
-    ctx[69] && create_if_block_116(ctx)
+    ctx[69] && create_if_block_119(ctx)
   );
   let if_block6 = (
     /*showHintsModal*/
-    ctx[63] && create_if_block9(ctx)
+    ctx[63] && create_if_block11(ctx)
   );
   return {
     c() {
@@ -48813,7 +54073,7 @@ function create_fragment10(ctx) {
             transition_in(if_block1, 1);
           }
         } else {
-          if_block1 = create_if_block_164(ctx2);
+          if_block1 = create_if_block_165(ctx2);
           if_block1.c();
           transition_in(if_block1, 1);
           if_block1.m(div, t1);
@@ -48832,7 +54092,7 @@ function create_fragment10(ctx) {
         if (if_block2) {
           if_block2.p(ctx2, dirty);
         } else {
-          if_block2 = create_if_block_94(ctx2);
+          if_block2 = create_if_block_95(ctx2);
           if_block2.c();
           if_block2.m(div, t2);
         }
@@ -48862,7 +54122,7 @@ function create_fragment10(ctx) {
         if (if_block4) {
           if_block4.p(ctx2, dirty);
         } else {
-          if_block4 = create_if_block_413(ctx2);
+          if_block4 = create_if_block_415(ctx2);
           if_block4.c();
           if_block4.m(div, t4);
         }
@@ -48877,7 +54137,7 @@ function create_fragment10(ctx) {
         if (if_block5) {
           if_block5.p(ctx2, dirty);
         } else {
-          if_block5 = create_if_block_116(ctx2);
+          if_block5 = create_if_block_119(ctx2);
           if_block5.c();
           if_block5.m(div, t5);
         }
@@ -48892,7 +54152,7 @@ function create_fragment10(ctx) {
         if (if_block6) {
           if_block6.p(ctx2, dirty);
         } else {
-          if_block6 = create_if_block9(ctx2);
+          if_block6 = create_if_block11(ctx2);
           if_block6.c();
           if_block6.m(div, null);
         }
@@ -49138,7 +54398,7 @@ var dndzone_function = (draggedEl2) => {
   }
 };
 var func_9 = (s) => s.done;
-function instance10($$self, $$props, $$invalidate) {
+function instance12($$self, $$props, $$invalidate) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S;
   let actualApp;
   let currentListFoldState;
@@ -49809,7 +55069,7 @@ function instance10($$self, $$props, $$invalidate) {
       appAny.setting.openTabById("community-plugins");
     }
     copyPluginName();
-    const NoticeCtor = window.Notice || import_obsidian20.Notice;
+    const NoticeCtor = window.Notice || import_obsidian23.Notice;
     new NoticeCtor(isChinese() ? "\u5DF2\u6253\u5F00\u793E\u533A\u63D2\u4EF6\u8BBE\u7F6E\uFF0C\u5E76\u5DF2\u590D\u5236\u300CSVG Quick Editor\u300D\u5230\u526A\u8D34\u677F\uFF0C\u8BF7\u70B9\u51FB\u201C\u6D4F\u89C8\u201D\u76F4\u63A5\u7C98\u8D34\u641C\u7D22\uFF01" : "Opened Community Plugins settings and copied 'SVG Quick Editor' to clipboard. Click 'Browse' and paste to search!");
     $$invalidate(69, showPluginDownloadModal = false);
   }
@@ -50062,7 +55322,7 @@ function instance10($$self, $$props, $$invalidate) {
     await cleanupSvgEmbedsInNotes(cleanPath);
     $$invalidate(66, showSvgDeleteConfirmModal = false);
     closeSvgLightbox();
-    const NoticeCtor = window.Notice || import_obsidian20.Notice;
+    const NoticeCtor = window.Notice || import_obsidian23.Notice;
     if (svgLinkedTaskCount > 0) {
       new NoticeCtor(isChinese() ? `SVG \u5DF2\u5220\u9664\u5E76\u89E3\u7ED1\u4EFB\u52A1: ${filename}` : `Deleted SVG and unlinked: ${filename}`);
     } else {
@@ -50403,7 +55663,7 @@ function instance10($$self, $$props, $$invalidate) {
   let hasComboModifierOrKey = false;
   let hoveredTitleTarget = null;
   function isControlKey(e) {
-    return import_obsidian20.Platform.isMacOS ? e.key === "Meta" || e.key === "Control" : e.key === "Control";
+    return import_obsidian23.Platform.isMacOS ? e.key === "Meta" || e.key === "Control" : e.key === "Control";
   }
   function isQuickPeekModifierPressed(e) {
     if (!enableCtrlHoverQuickPeek) {
@@ -50412,7 +55672,7 @@ function instance10($$self, $$props, $$invalidate) {
     if (hasComboModifierOrKey || e.shiftKey || e.altKey) {
       return false;
     }
-    if (import_obsidian20.Platform.isMacOS) {
+    if (import_obsidian23.Platform.isMacOS) {
       return e.metaKey || e.ctrlKey;
     }
     return e.ctrlKey && !e.metaKey;
@@ -50456,7 +55716,7 @@ function instance10($$self, $$props, $$invalidate) {
       if (e.repeat)
         return;
       if (e.key === "ArrowLeft") {
-        const activeType = (_c2 = (_b2 = (_a2 = plugin == null ? void 0 : plugin.app) == null ? void 0 : _a2.workspace) == null ? void 0 : _b2.getActiveViewOfType(import_obsidian20.ItemView)) == null ? void 0 : _c2.getViewType();
+        const activeType = (_c2 = (_b2 = (_a2 = plugin == null ? void 0 : plugin.app) == null ? void 0 : _a2.workspace) == null ? void 0 : _b2.getActiveViewOfType(import_obsidian23.ItemView)) == null ? void 0 : _c2.getViewType();
         const isInsideMain = mainContainerEl && (mainContainerEl.contains(document.activeElement) || activeType === VIEW_TYPE_MAIN);
         if (isInsideMain) {
           e.preventDefault();
@@ -50465,7 +55725,7 @@ function instance10($$self, $$props, $$invalidate) {
           return;
         }
       } else if (e.key === "ArrowRight") {
-        const activeType = (_f2 = (_e2 = (_d2 = plugin == null ? void 0 : plugin.app) == null ? void 0 : _d2.workspace) == null ? void 0 : _e2.getActiveViewOfType(import_obsidian20.ItemView)) == null ? void 0 : _f2.getViewType();
+        const activeType = (_f2 = (_e2 = (_d2 = plugin == null ? void 0 : plugin.app) == null ? void 0 : _d2.workspace) == null ? void 0 : _e2.getActiveViewOfType(import_obsidian23.ItemView)) == null ? void 0 : _f2.getViewType();
         const isInsideMain = mainContainerEl && (mainContainerEl.contains(document.activeElement) || activeType === VIEW_TYPE_MAIN);
         if (isInsideMain) {
           e.preventDefault();
@@ -50479,22 +55739,22 @@ function instance10($$self, $$props, $$invalidate) {
     const isEditableTarget = Boolean(activeEl && (activeEl instanceof HTMLInputElement || activeEl instanceof HTMLTextAreaElement || activeEl.isContentEditable || activeEl.closest(".cm-editor, .fluent-md-live-editor")));
     if (enableTaskFoldMode && !e.repeat && !e.isComposing && e.keyCode !== 229 && !isEditableTarget) {
       const hasBlockingOverlay = Boolean(document.querySelector(".modal-container") || lightboxData || showHintsModal || openFocusedGroupId || isEditingCategoryName || editingWeightTaskId);
-      const activeType = (_i2 = (_h2 = (_g2 = plugin == null ? void 0 : plugin.app) == null ? void 0 : _g2.workspace) == null ? void 0 : _h2.getActiveViewOfType(import_obsidian20.ItemView)) == null ? void 0 : _i2.getViewType();
+      const activeType = (_i2 = (_h2 = (_g2 = plugin == null ? void 0 : plugin.app) == null ? void 0 : _g2.workspace) == null ? void 0 : _h2.getActiveViewOfType(import_obsidian23.ItemView)) == null ? void 0 : _i2.getViewType();
       const isInsideMain = Boolean(mainContainerEl && (mainContainerEl.contains(activeEl) || activeType === VIEW_TYPE_MAIN));
       if (isInsideMain && !hasBlockingOverlay) {
-        if (matchesKeyboardShortcut(e, taskFoldCollapseAllShortcut, import_obsidian20.Platform.isMacOS)) {
+        if (matchesKeyboardShortcut(e, taskFoldCollapseAllShortcut, import_obsidian23.Platform.isMacOS)) {
           e.preventDefault();
           e.stopPropagation();
           foldAllTasks();
           return;
         }
-        if (matchesKeyboardShortcut(e, taskFoldExpandAllShortcut, import_obsidian20.Platform.isMacOS)) {
+        if (matchesKeyboardShortcut(e, taskFoldExpandAllShortcut, import_obsidian23.Platform.isMacOS)) {
           e.preventDefault();
           e.stopPropagation();
           expandAllTasks();
           return;
         }
-        if (matchesKeyboardShortcut(e, taskFoldResetShortcut, import_obsidian20.Platform.isMacOS)) {
+        if (matchesKeyboardShortcut(e, taskFoldResetShortcut, import_obsidian23.Platform.isMacOS)) {
           e.preventDefault();
           e.stopPropagation();
           restoreNormalLayout();
@@ -50503,9 +55763,9 @@ function instance10($$self, $$props, $$invalidate) {
       }
     }
     const isF = e.key === "f" || e.key === "F" || e.code === "KeyF";
-    const isMod = import_obsidian20.Platform.isMacOS ? e.metaKey || e.ctrlKey : e.ctrlKey && !e.metaKey;
+    const isMod = import_obsidian23.Platform.isMacOS ? e.metaKey || e.ctrlKey : e.ctrlKey && !e.metaKey;
     if (isMod && !e.shiftKey && !e.altKey && isF) {
-      const activeType = (_l2 = (_k2 = (_j2 = plugin == null ? void 0 : plugin.app) == null ? void 0 : _j2.workspace) == null ? void 0 : _k2.getActiveViewOfType(import_obsidian20.ItemView)) == null ? void 0 : _l2.getViewType();
+      const activeType = (_l2 = (_k2 = (_j2 = plugin == null ? void 0 : plugin.app) == null ? void 0 : _j2.workspace) == null ? void 0 : _k2.getActiveViewOfType(import_obsidian23.ItemView)) == null ? void 0 : _l2.getViewType();
       const isInsideMain = mainContainerEl && (mainContainerEl.contains(document.activeElement) || activeType === VIEW_TYPE_MAIN);
       if (isInsideMain) {
         e.preventDefault();
@@ -50651,7 +55911,7 @@ function instance10($$self, $$props, $$invalidate) {
           void Logger.log("[TaskMainView] openLinkText failed:", err);
         }
       } else {
-        new import_obsidian20.Notice(`Cannot find note in vault matching "${noteLink}"`);
+        new import_obsidian23.Notice(`Cannot find note in vault matching "${noteLink}"`);
       }
     }
   }
@@ -50775,7 +56035,7 @@ function instance10($$self, $$props, $$invalidate) {
     e.stopPropagation();
     e.preventDefault();
     const triggerEl = e.currentTarget;
-    const menu = new import_obsidian20.Menu();
+    const menu = new import_obsidian23.Menu();
     for (const badge of overflowBadges) {
       if (badge.type === "why") {
         const whyIdx = (_a2 = badge.index) != null ? _a2 : 0;
@@ -51274,7 +56534,7 @@ function instance10($$self, $$props, $$invalidate) {
       EventBus.emit("category:selected" /* CATEGORY_SELECTED */, { category: newCat });
     } catch (err) {
       console.error("[Fluent Tasks] Failed to rename list:", err);
-      new import_obsidian20.Notice(`Failed to rename list: ${(err == null ? void 0 : err.message) || err}`);
+      new import_obsidian23.Notice(`Failed to rename list: ${(err == null ? void 0 : err.message) || err}`);
     } finally {
       isCommittingCategoryRename = false;
       $$invalidate(37, isEditingCategoryName = false);
@@ -51739,7 +56999,7 @@ function instance10($$self, $$props, $$invalidate) {
       source: "main-view"
     });
     if (showNotice) {
-      new import_obsidian20.Notice(task.starred ? `Starred task: "${task.title}"` : `Removed star from: "${task.title}"`);
+      new import_obsidian23.Notice(task.starred ? `Starred task: "${task.title}"` : `Removed star from: "${task.title}"`);
     }
   }
   async function toggleStarByTaskId(taskId) {
@@ -51828,7 +57088,7 @@ function instance10($$self, $$props, $$invalidate) {
     if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.isContentEditable)) {
       return;
     }
-    const activeType = (_c2 = (_b2 = (_a2 = plugin == null ? void 0 : plugin.app) == null ? void 0 : _a2.workspace) == null ? void 0 : _b2.getActiveViewOfType(import_obsidian20.ItemView)) == null ? void 0 : _c2.getViewType();
+    const activeType = (_c2 = (_b2 = (_a2 = plugin == null ? void 0 : plugin.app) == null ? void 0 : _a2.workspace) == null ? void 0 : _b2.getActiveViewOfType(import_obsidian23.ItemView)) == null ? void 0 : _c2.getViewType();
     const isInsideMain = mainContainerEl && (mainContainerEl.contains(activeEl) || activeType === VIEW_TYPE_MAIN);
     if (!isInsideMain)
       return;
@@ -51927,7 +57187,7 @@ function instance10($$self, $$props, $$invalidate) {
       e.preventDefault();
       e.stopPropagation();
     }
-    new import_obsidian20.Notice(t("main_view_search_all_tasks_hint") || "\u5982\u679C\u60F3\u8981\u641C\u7D22\u5168\u90E8\u4EFB\u52A1 (All tasks)\uFF0C\u8BF7\u5728 Obsidian\u3010\u8BBE\u7F6E -> \u5FEB\u6377\u952E\u3011\u4E2D\u4E3A\u672C\u63D2\u4EF6\u547D\u4EE4\u3010Search all tasks\u3011\u7ED1\u5B9A\u5FEB\u6377\u952E\u3002");
+    new import_obsidian23.Notice(t("main_view_search_all_tasks_hint") || "\u5982\u679C\u60F3\u8981\u641C\u7D22\u5168\u90E8\u4EFB\u52A1 (All tasks)\uFF0C\u8BF7\u5728 Obsidian\u3010\u8BBE\u7F6E -> \u5FEB\u6377\u952E\u3011\u4E2D\u4E3A\u672C\u63D2\u4EF6\u547D\u4EE4\u3010Search all tasks\u3011\u7ED1\u5B9A\u5FEB\u6377\u952E\u3002");
     searchInputEl == null ? void 0 : searchInputEl.focus();
   }
   async function openSearch() {
@@ -52382,7 +57642,7 @@ function instance10($$self, $$props, $$invalidate) {
         preDragIncompleteTasks = [];
         preDragCompletedTasks = [];
         killDndGhostElement();
-        const NoticeCtor = window.Notice || import_obsidian20.Notice;
+        const NoticeCtor = window.Notice || import_obsidian23.Notice;
         new NoticeCtor(
           isChinese() ? "\u26A0\uFE0F \u6743\u91CD\u6A21\u5F0F\u9650\u5236\uFF1A\u6570\u5B57\u8F83\u5C0F\u7684\u4EFB\u52A1\u4E0D\u80FD\u6392\u5728\u8F83\u5927\u4EFB\u52A1\u4E0A\u65B9\uFF01" : "\u26A0\uFE0F Weight mode: Smaller weight task cannot be placed above a larger weight task!",
           4e3
@@ -52435,7 +57695,7 @@ function instance10($$self, $$props, $$invalidate) {
         $$invalidate(12, completedTasks = [...completedTasks]);
         await dataService.updateTask(actualSource, task);
         EventBus.emit("task:updated" /* TASK_UPDATED */, { task, categoryFilepath: actualSource });
-        new import_obsidian20.Notice(isChinese() ? `\u5DF2\u661F\u6807\u4EFB\u52A1: "${task.title}"` : `Starred task: "${task.title}"`);
+        new import_obsidian23.Notice(isChinese() ? `\u5DF2\u661F\u6807\u4EFB\u52A1: "${task.title}"` : `Starred task: "${task.title}"`);
       }
       setTimeout(() => removeDndGhostShield(), ANTI_FLICKER_DURATION_MS);
       return;
@@ -52451,7 +57711,7 @@ function instance10($$self, $$props, $$invalidate) {
       sourcePath: actualSource,
       targetPath: targetCat.filepath
     });
-    new import_obsidian20.Notice(isChinese() ? `\u5DF2\u5C06\u4EFB\u52A1\u79FB\u52A8\u81F3 "${targetCat.name}"` : `Moved task to "${targetCat.name}"`);
+    new import_obsidian23.Notice(isChinese() ? `\u5DF2\u5C06\u4EFB\u52A1\u79FB\u52A8\u81F3 "${targetCat.name}"` : `Moved task to "${targetCat.name}"`);
     setTimeout(() => removeDndGhostShield(), ANTI_FLICKER_DURATION_MS);
   }
   let activeContextMenuCleanup = null;
@@ -52462,7 +57722,7 @@ function instance10($$self, $$props, $$invalidate) {
     if (activeContextMenuCleanup) {
       activeContextMenuCleanup();
     }
-    const menu = new import_obsidian20.Menu();
+    const menu = new import_obsidian23.Menu();
     const executeAddStep = () => {
       openStepsModal(task);
     };
@@ -52568,6 +57828,28 @@ function instance10($$self, $$props, $$invalidate) {
         }
       });
     }
+    const executeRestoreHistory = () => {
+      if (!(plugin == null ? void 0 : plugin.app) || !currentCategory)
+        return;
+      new TaskHistoryModal(
+        plugin.app,
+        plugin,
+        dataService,
+        task,
+        actualSource || currentCategory.filepath,
+        () => {
+          if ((currentCategory == null ? void 0 : currentCategory.filepath) === STARRED_CATEGORY_PATH) {
+            void loadTasks();
+          }
+        }
+      ).open();
+    };
+    const restoreHistoryLabel = t("restore_history_menu") || "Restore history";
+    menu.addItem((item) => {
+      item.setTitle(`${restoreHistoryLabel} (H)`).setIcon("history").onClick(() => {
+        executeRestoreHistory();
+      });
+    });
     const executeDelete = async () => {
       const catPath = currentCategory.filepath === STARRED_CATEGORY_PATH && task.sourceFilepath ? task.sourceFilepath : currentCategory.filepath;
       await promptDeleteTaskWithLinkedNote(plugin.app, task, catPath, dataService, () => {
@@ -52619,6 +57901,12 @@ function instance10($$self, $$props, $$invalidate) {
           menu.hide();
           executeMoveTo();
         }
+      } else if (key === "h") {
+        ke.preventDefault();
+        ke.stopPropagation();
+        cleanupMenuKeydown();
+        menu.hide();
+        executeRestoreHistory();
       } else if (key === "d") {
         ke.preventDefault();
         ke.stopPropagation();
@@ -52645,7 +57933,7 @@ function instance10($$self, $$props, $$invalidate) {
       selectedTaskIds.clear();
       $$invalidate(52, selectedTaskIds);
     } else {
-      new import_obsidian20.Notice(t("multi_select_mode_enabled"));
+      new import_obsidian23.Notice(t("multi_select_mode_enabled"));
     }
   }
   function openBackupModal() {
@@ -52714,7 +58002,7 @@ function instance10($$self, $$props, $$invalidate) {
     $$invalidate(11, incompleteTasks = [...incompleteTasks]);
     $$invalidate(12, completedTasks = [...completedTasks]);
     await dataService.saveTasks(currentCategory.filepath, [...incompleteTasks, ...completedTasks]);
-    new import_obsidian20.Notice(shouldStar ? t("batch_starred_tasks", selected.length) : t("batch_unstarred_tasks", selected.length));
+    new import_obsidian23.Notice(shouldStar ? t("batch_starred_tasks", selected.length) : t("batch_unstarred_tasks", selected.length));
   }
   async function handleBatchDelete() {
     if (!currentCategory || selectedTaskIds.size === 0)
@@ -52747,7 +58035,7 @@ function instance10($$self, $$props, $$invalidate) {
   function openHeaderMoreMenu(e) {
     e.preventDefault();
     e.stopPropagation();
-    const menu = new import_obsidian20.Menu();
+    const menu = new import_obsidian23.Menu();
     menu.addItem((item) => {
       item.setTitle(t("rename_list_menu_item") || "Rename list (F2)").setIcon("edit-3").onClick(() => {
         startRenameCategory();
@@ -52953,7 +58241,7 @@ function instance10($$self, $$props, $$invalidate) {
       handleSelectFocusedCategory(item.category);
     }
   };
-  const func3 = (c) => c.filepath === (currentCategory == null ? void 0 : currentCategory.filepath);
+  const func4 = (c) => c.filepath === (currentCategory == null ? void 0 : currentCategory.filepath);
   const mouseenter_handler_2 = (idx) => {
     if (!isDraggingFocusedGroupChild)
       $$invalidate(34, focusedGroupHighlightIdx = idx);
@@ -52967,9 +58255,9 @@ function instance10($$self, $$props, $$invalidate) {
   }
   const keydown_handler_4 = (e) => e.key === "Enter" && selectAllTasks();
   const keydown_handler_5 = (e) => e.key === "Enter" && selectIncompleteTasks();
-  const func_13 = (t2) => selectedTaskIds.has(t2.id);
+  const func_14 = (t2) => selectedTaskIds.has(t2.id);
   const keydown_handler_6 = (e) => e.key === "Enter" && selectCompletedTasks();
-  const func_22 = (t2) => selectedTaskIds.has(t2.id);
+  const func_23 = (t2) => selectedTaskIds.has(t2.id);
   const click_handler_4 = () => selectedTaskIds.size > 0 && handleBatchStar();
   const keydown_handler_7 = (e) => e.key === "Enter" && selectedTaskIds.size > 0 && handleBatchStar();
   const click_handler_52 = () => selectedTaskIds.size > 0 && handleBatchDelete();
@@ -53014,10 +58302,10 @@ function instance10($$self, $$props, $$invalidate) {
       $$invalidate(48, taskResultsContainerEl);
     });
   }
-  const func_32 = (imgRef) => removeNewTaskImage(imgRef);
-  const func_4 = (imgRef) => cutNewTaskImage(imgRef);
-  const func_5 = (imgRef, isHovered) => handleNewTaskImageHover(imgRef, isHovered);
-  const func_62 = (newImages) => {
+  const func_33 = (imgRef) => removeNewTaskImage(imgRef);
+  const func_42 = (imgRef) => cutNewTaskImage(imgRef);
+  const func_52 = (imgRef, isHovered) => handleNewTaskImageHover(imgRef, isHovered);
+  const func_63 = (newImages) => {
     $$invalidate(23, newTaskImages = newImages);
   };
   function textarea_input_handler() {
@@ -53048,7 +58336,7 @@ function instance10($$self, $$props, $$invalidate) {
   };
   const click_handler_122 = (task) => toggleComplete(task);
   const keydown_handler_12 = (task, e) => e.key === "Enter" && toggleComplete(task);
-  const func_72 = () => dismissPopover();
+  const func_73 = () => dismissPopover();
   const mouseenter_handler_4 = (task, badge, e) => showPopover(e, task, "why", badge.index);
   const mouseenter_handler_5 = (task, badge, e) => showPopover(e, task, "svg", badge.index);
   const click_handler_13 = (badge, task, e) => badge.svgContent && openSvgLightbox(e, badge.svgContent, task.title);
@@ -53457,15 +58745,15 @@ function instance10($$self, $$props, $$invalidate) {
     keydown_handler_2,
     click_handler_2,
     keydown_handler_3,
-    func3,
+    func4,
     mouseenter_handler_2,
     click_handler_32,
     div1_binding,
     keydown_handler_4,
     keydown_handler_5,
-    func_13,
+    func_14,
     keydown_handler_6,
-    func_22,
+    func_23,
     click_handler_4,
     keydown_handler_7,
     click_handler_52,
@@ -53482,10 +58770,10 @@ function instance10($$self, $$props, $$invalidate) {
     mouseenter_handler_3,
     click_handler_8,
     div_binding,
-    func_32,
-    func_4,
-    func_5,
-    func_62,
+    func_33,
+    func_42,
+    func_52,
+    func_63,
     textarea_input_handler,
     textarea_binding,
     focus_handler,
@@ -53496,7 +58784,7 @@ function instance10($$self, $$props, $$invalidate) {
     keydown_handler_11,
     click_handler_122,
     keydown_handler_12,
-    func_72,
+    func_73,
     mouseenter_handler_4,
     mouseenter_handler_5,
     click_handler_13,
@@ -53582,8 +58870,8 @@ var TaskMainView = class extends SvelteComponent {
     init(
       this,
       options,
-      instance10,
-      create_fragment10,
+      instance12,
+      create_fragment12,
       safe_not_equal,
       {
         dataService: 168,
@@ -53693,7 +58981,7 @@ var TaskMainView = class extends SvelteComponent {
 var TaskMainView_default = TaskMainView;
 
 // src/TaskDetailView.svelte
-var import_obsidian21 = require("obsidian");
+var import_obsidian24 = require("obsidian");
 
 // src/utils/detailSearchUtils.ts
 var BLOCK_BOUNDARY_TAG_RE = /^<\/?(?:p|div|h[1-6]|li|ul|ol|blockquote|pre|hr|br|table|tr|td|th)\b/i;
@@ -53933,7 +59221,7 @@ var { Map: Map_13 } = globals;
 function add_css5(target) {
   append_styles(target, "svelte-399gjs", ".step-content-col.svelte-399gjs{flex:1;display:flex;flex-direction:column;min-width:0;gap:4px}.add-step-card.svelte-399gjs{display:flex;flex-direction:column;gap:6px}.title-right-actions.svelte-399gjs{display:flex;align-items:center;gap:8px;flex-shrink:0;margin-left:auto}.step-left-controls.svelte-399gjs{display:flex;align-items:center;gap:6px;flex-shrink:0}");
 }
-function get_each_context_33(ctx, list, i) {
+function get_each_context_34(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[350] = list[i];
   child_ctx[341] = i;
@@ -53954,7 +59242,7 @@ function get_if_ctx_12(ctx) {
   child_ctx[346] = constants_0;
   return child_ctx;
 }
-function get_each_context_23(ctx, list, i) {
+function get_each_context_24(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[347] = list[i];
   child_ctx[341] = i;
@@ -53994,24 +59282,24 @@ function get_if_ctx3(ctx) {
   child_ctx[343] = constants_1;
   return child_ctx;
 }
-function get_each_context_14(ctx, list, i) {
+function get_each_context_16(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[344] = list[i];
   child_ctx[341] = i;
   return child_ctx;
 }
-function get_each_context8(ctx, list, i) {
+function get_each_context10(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[339] = list[i];
   child_ctx[341] = i;
   return child_ctx;
 }
-function get_each_context_43(ctx, list, i) {
+function get_each_context_44(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[352] = list[i];
   return child_ctx;
 }
-function get_each_context_53(ctx, list, i) {
+function get_each_context_54(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[355] = list[i][0];
   child_ctx[356] = list[i][1];
@@ -54095,7 +59383,7 @@ function create_else_block_222(ctx) {
     }
   };
 }
-function create_if_block10(ctx) {
+function create_if_block12(ctx) {
   let div3;
   let div2;
   let span0;
@@ -54237,10 +59525,10 @@ function create_if_block10(ctx) {
   );
   let if_block7 = (
     /*newStepImages*/
-    ctx[18].length > 0 && create_if_block_414(ctx)
+    ctx[18].length > 0 && create_if_block_416(ctx)
   );
   let if_block8 = show_if_1 && create_if_block_403(ctx);
-  const if_block_creators_1 = [create_if_block_363, create_if_block_383, create_else_block_113];
+  const if_block_creators_1 = [create_if_block_363, create_if_block_383, create_else_block_116];
   const if_blocks_1 = [];
   function select_block_type_10(ctx2, dirty) {
     var _a;
@@ -54256,33 +59544,33 @@ function create_if_block10(ctx) {
   }
   current_block_type_index_1 = select_block_type_10(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   if_block9 = if_blocks_1[current_block_type_index_1] = if_block_creators_1[current_block_type_index_1](ctx);
-  let if_block10 = show_if && create_if_block_283(ctx);
+  let if_block10 = show_if && create_if_block_284(ctx);
   let if_block11 = (
     /*showScheduleSection*/
-    ctx[21] && create_if_block_243(ctx)
+    ctx[21] && create_if_block_244(ctx)
   );
   function select_block_type_15(ctx2, dirty) {
     if (
       /*scheduleBadge*/
       ctx2[53].letter
     )
-      return create_if_block_225;
+      return create_if_block_226;
     if (
       /*task*/
       ctx2[7].recurrence
     )
-      return create_if_block_235;
-    return create_else_block_73;
+      return create_if_block_236;
+    return create_else_block_74;
   }
   let current_block_type_2 = select_block_type_15(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block12 = current_block_type_2(ctx);
   let if_block13 = (
     /*showAddMetaModal*/
-    ctx[39] && create_if_block_215(ctx)
+    ctx[39] && create_if_block_218(ctx)
   );
   let if_block14 = (
     /*showMetaSaveConfirmModal*/
-    ctx[40] && create_if_block_118(ctx)
+    ctx[40] && create_if_block_120(ctx)
   );
   return {
     c() {
@@ -54941,7 +60229,7 @@ function create_if_block10(ctx) {
             transition_in(if_block7, 1);
           }
         } else {
-          if_block7 = create_if_block_414(ctx2);
+          if_block7 = create_if_block_416(ctx2);
           if_block7.c();
           transition_in(if_block7, 1);
           if_block7.m(div6, t8);
@@ -55103,7 +60391,7 @@ function create_if_block10(ctx) {
         if (if_block10) {
           if_block10.p(ctx2, dirty);
         } else {
-          if_block10 = create_if_block_283(ctx2);
+          if_block10 = create_if_block_284(ctx2);
           if_block10.c();
           if_block10.m(div9, null);
         }
@@ -55118,7 +60406,7 @@ function create_if_block10(ctx) {
         if (if_block11) {
           if_block11.p(ctx2, dirty);
         } else {
-          if_block11 = create_if_block_243(ctx2);
+          if_block11 = create_if_block_244(ctx2);
           if_block11.c();
           if_block11.m(t14.parentNode, t14);
         }
@@ -55191,7 +60479,7 @@ function create_if_block10(ctx) {
         if (if_block13) {
           if_block13.p(ctx2, dirty);
         } else {
-          if_block13 = create_if_block_215(ctx2);
+          if_block13 = create_if_block_218(ctx2);
           if_block13.c();
           if_block13.m(t21.parentNode, t21);
         }
@@ -55206,7 +60494,7 @@ function create_if_block10(ctx) {
         if (if_block14) {
           if_block14.p(ctx2, dirty);
         } else {
-          if_block14 = create_if_block_118(ctx2);
+          if_block14 = create_if_block_120(ctx2);
           if_block14.c();
           if_block14.m(if_block14_anchor.parentNode, if_block14_anchor);
         }
@@ -55486,7 +60774,7 @@ function create_else_block_192(ctx) {
       ) || /*task*/
       ctx2[7].title || "").trim();
     if (show_if)
-      return create_if_block_614;
+      return create_if_block_616;
     return create_else_block_20;
   }
   let current_block_type = select_block_type_3(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
@@ -55806,7 +61094,7 @@ function create_else_block_20(ctx) {
     }
   };
 }
-function create_if_block_614(ctx) {
+function create_if_block_616(ctx) {
   let html_tag;
   let raw_value = (
     /*isSearchActive*/
@@ -56657,7 +61945,7 @@ function create_else_block_163(ctx) {
     }
   };
 }
-function create_if_block_514(ctx) {
+function create_if_block_516(ctx) {
   let svg;
   let circle;
   let polyline;
@@ -56952,7 +62240,7 @@ function create_if_block_443(ctx) {
 function create_if_block_503(ctx) {
   let taskimagestrip;
   let current;
-  function func_72(...args) {
+  function func_73(...args) {
     return (
       /*func_7*/
       ctx[192](
@@ -57007,7 +62295,7 @@ function create_if_block_503(ctx) {
         /*centerAlignTasks*/
         ctx[1]
       ),
-      onDelete: func_72,
+      onDelete: func_73,
       onCut: func_8,
       onReorder: func_92,
       onHover: func_10
@@ -57040,7 +62328,7 @@ function create_if_block_503(ctx) {
         ctx[1];
       if (dirty[0] & /*task*/
       128)
-        taskimagestrip_changes.onDelete = func_72;
+        taskimagestrip_changes.onDelete = func_73;
       if (dirty[0] & /*task*/
       128)
         taskimagestrip_changes.onCut = func_8;
@@ -57190,7 +62478,7 @@ function create_if_block_483(ctx) {
       )
     );
   }
-  function func_13() {
+  function func_132() {
     return (
       /*func_13*/
       ctx[202](
@@ -57234,7 +62522,7 @@ function create_if_block_483(ctx) {
     extraClass: "detail-step-live-editor",
     onFocus: func_11,
     onInput: func_122,
-    onBlur: func_13,
+    onBlur: func_132,
     onSubmit: func_14,
     onEscape: (
       /*func_15*/
@@ -57281,7 +62569,7 @@ function create_if_block_483(ctx) {
         livemarkdowneditor_changes.onInput = func_122;
       if (dirty[0] & /*task*/
       128)
-        livemarkdowneditor_changes.onBlur = func_13;
+        livemarkdowneditor_changes.onBlur = func_132;
       if (dirty[0] & /*task, focusedTarget*/
       524416 | dirty[1] & /*stepLiveEditors*/
       64)
@@ -57793,7 +63081,7 @@ function create_each_block_92(key_1, ctx) {
       /*step*/
       ctx2[364].done
     )
-      return create_if_block_514;
+      return create_if_block_516;
     return create_else_block_163;
   }
   let current_block_type = select_block_type_6(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
@@ -58124,7 +63412,7 @@ function create_each_block_92(key_1, ctx) {
     }
   };
 }
-function create_if_block_414(ctx) {
+function create_if_block_416(ctx) {
   let taskimagestrip;
   let current;
   taskimagestrip = new TaskImageStrip_default({
@@ -58288,7 +63576,7 @@ function create_if_block_403(ctx) {
     }
   };
 }
-function create_else_block_113(ctx) {
+function create_else_block_116(ctx) {
   let div;
   let show_if;
   let mounted;
@@ -58302,7 +63590,7 @@ function create_else_block_113(ctx) {
       (ctx2[7].note || "").trim();
     if (show_if)
       return create_if_block_393;
-    return create_else_block_124;
+    return create_else_block_125;
   }
   let current_block_type = select_block_type_11(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -58592,7 +63880,7 @@ function create_if_block_363(ctx) {
     }
   };
 }
-function create_else_block_124(ctx) {
+function create_else_block_125(ctx) {
   let span;
   let t_1_value = (
     /*minimalPlaceholders*/
@@ -58712,7 +64000,7 @@ function create_if_block_373(ctx) {
     }
   };
 }
-function create_if_block_283(ctx) {
+function create_if_block_284(ctx) {
   let div;
   let show_if_1 = getTaskWhys(
     /*task*/
@@ -58728,16 +64016,16 @@ function create_if_block_283(ctx) {
   );
   let t1;
   let t2;
-  let if_block0 = show_if_1 && create_if_block_343(ctx);
-  let if_block1 = show_if && create_if_block_334(ctx);
+  let if_block0 = show_if_1 && create_if_block_344(ctx);
+  let if_block1 = show_if && create_if_block_335(ctx);
   let if_block2 = (
     /*task*/
     ctx[7].svgs && /*task*/
-    ctx[7].svgs.length > 0 && create_if_block_324(ctx)
+    ctx[7].svgs.length > 0 && create_if_block_325(ctx)
   );
   let if_block3 = (
     /*task*/
-    ctx[7].customMeta && create_if_block_293(ctx)
+    ctx[7].customMeta && create_if_block_294(ctx)
   );
   return {
     c() {
@@ -58786,7 +64074,7 @@ function create_if_block_283(ctx) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
         } else {
-          if_block0 = create_if_block_343(ctx2);
+          if_block0 = create_if_block_344(ctx2);
           if_block0.c();
           if_block0.m(div, t0);
         }
@@ -58805,7 +64093,7 @@ function create_if_block_283(ctx) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
         } else {
-          if_block1 = create_if_block_334(ctx2);
+          if_block1 = create_if_block_335(ctx2);
           if_block1.c();
           if_block1.m(div, t1);
         }
@@ -58821,7 +64109,7 @@ function create_if_block_283(ctx) {
         if (if_block2) {
           if_block2.p(ctx2, dirty);
         } else {
-          if_block2 = create_if_block_324(ctx2);
+          if_block2 = create_if_block_325(ctx2);
           if_block2.c();
           if_block2.m(div, t2);
         }
@@ -58836,7 +64124,7 @@ function create_if_block_283(ctx) {
         if (if_block3) {
           if_block3.p(ctx2, dirty);
         } else {
-          if_block3 = create_if_block_293(ctx2);
+          if_block3 = create_if_block_294(ctx2);
           if_block3.c();
           if_block3.m(div, null);
         }
@@ -58869,7 +64157,7 @@ function create_if_block_283(ctx) {
     }
   };
 }
-function create_if_block_343(ctx) {
+function create_if_block_344(ctx) {
   let each_1_anchor;
   let each_value_8 = ensure_array_like(getTaskWhys(
     /*task*/
@@ -58928,7 +64216,7 @@ function create_if_block_343(ctx) {
     }
   };
 }
-function create_else_block_103(ctx) {
+function create_else_block_104(ctx) {
   let t_1_value = (
     /*whyItem*/
     ctx[339] + ""
@@ -59020,7 +64308,7 @@ function create_each_block_82(ctx) {
       ] !== void 0
     )
       return create_if_block_353;
-    return create_else_block_103;
+    return create_else_block_104;
   }
   let current_block_type = select_block_type_12(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -59120,7 +64408,7 @@ function create_each_block_82(ctx) {
     }
   };
 }
-function create_if_block_334(ctx) {
+function create_if_block_335(ctx) {
   let each_1_anchor;
   let each_value_7 = ensure_array_like(
     /*getTaskNoteLinks*/
@@ -59313,7 +64601,7 @@ function create_each_block_72(ctx) {
     }
   };
 }
-function create_if_block_324(ctx) {
+function create_if_block_325(ctx) {
   let each_1_anchor;
   let each_value_6 = ensure_array_like(
     /*task*/
@@ -59518,7 +64806,7 @@ function create_each_block_63(ctx) {
     }
   };
 }
-function create_if_block_293(ctx) {
+function create_if_block_294(ctx) {
   let each_1_anchor;
   let each_value_5 = ensure_array_like(Object.entries(
     /*task*/
@@ -59526,7 +64814,7 @@ function create_if_block_293(ctx) {
   ));
   let each_blocks = [];
   for (let i = 0; i < each_value_5.length; i += 1) {
-    each_blocks[i] = create_each_block_53(get_each_context_53(ctx, each_value_5, i));
+    each_blocks[i] = create_each_block_54(get_each_context_54(ctx, each_value_5, i));
   }
   return {
     c() {
@@ -59554,11 +64842,11 @@ function create_if_block_293(ctx) {
         ));
         let i;
         for (i = 0; i < each_value_5.length; i += 1) {
-          const child_ctx = get_each_context_53(ctx2, each_value_5, i);
+          const child_ctx = get_each_context_54(ctx2, each_value_5, i);
           if (each_blocks[i]) {
             each_blocks[i].p(child_ctx, dirty);
           } else {
-            each_blocks[i] = create_each_block_53(child_ctx);
+            each_blocks[i] = create_each_block_54(child_ctx);
             each_blocks[i].c();
             each_blocks[i].m(each_1_anchor.parentNode, each_1_anchor);
           }
@@ -59577,7 +64865,7 @@ function create_if_block_293(ctx) {
     }
   };
 }
-function create_else_block_93(ctx) {
+function create_else_block_94(ctx) {
   let t_1_value = (
     /*k*/
     ctx[355] + ""
@@ -59603,7 +64891,7 @@ function create_else_block_93(ctx) {
     }
   };
 }
-function create_if_block_314(ctx) {
+function create_if_block_317(ctx) {
   let html_tag;
   let raw_value = (
     /*searchResult*/
@@ -59640,7 +64928,7 @@ function create_if_block_314(ctx) {
     }
   };
 }
-function create_else_block_83(ctx) {
+function create_else_block_84(ctx) {
   let t_1_value = (
     /*v*/
     ctx[356] + ""
@@ -59666,7 +64954,7 @@ function create_else_block_83(ctx) {
     }
   };
 }
-function create_if_block_303(ctx) {
+function create_if_block_304(ctx) {
   let html_tag;
   let raw_value = (
     /*searchResult*/
@@ -59703,7 +64991,7 @@ function create_if_block_303(ctx) {
     }
   };
 }
-function create_each_block_53(ctx) {
+function create_each_block_54(ctx) {
   let div;
   let span0;
   let t0;
@@ -59726,8 +65014,8 @@ function create_each_block_53(ctx) {
         ctx2[355]
       ] !== void 0
     )
-      return create_if_block_314;
-    return create_else_block_93;
+      return create_if_block_317;
+    return create_else_block_94;
   }
   let current_block_type = select_block_type_13(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block0 = current_block_type(ctx);
@@ -59741,8 +65029,8 @@ function create_each_block_53(ctx) {
         ctx2[355]
       ] !== void 0
     )
-      return create_if_block_303;
-    return create_else_block_83;
+      return create_if_block_304;
+    return create_else_block_84;
   }
   let current_block_type_1 = select_block_type_14(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block1 = current_block_type_1(ctx);
@@ -59854,7 +65142,7 @@ function create_each_block_53(ctx) {
     }
   };
 }
-function create_if_block_243(ctx) {
+function create_if_block_244(ctx) {
   let div6;
   let div2;
   let div0;
@@ -59887,15 +65175,15 @@ function create_if_block_243(ctx) {
   let dispose;
   let if_block0 = (
     /*task*/
-    ctx[7].dueDate && create_if_block_273(ctx)
+    ctx[7].dueDate && create_if_block_274(ctx)
   );
   let if_block1 = (
     /*task*/
-    ctx[7].recurrence && create_if_block_263(ctx)
+    ctx[7].recurrence && create_if_block_264(ctx)
   );
   let if_block2 = (
     /*showRepeatPicker*/
-    ctx[22] && create_if_block_253(ctx)
+    ctx[22] && create_if_block_254(ctx)
   );
   return {
     c() {
@@ -60012,7 +65300,7 @@ function create_if_block_243(ctx) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
         } else {
-          if_block0 = create_if_block_273(ctx2);
+          if_block0 = create_if_block_274(ctx2);
           if_block0.c();
           if_block0.m(div2, null);
         }
@@ -60039,7 +65327,7 @@ function create_if_block_243(ctx) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
         } else {
-          if_block1 = create_if_block_263(ctx2);
+          if_block1 = create_if_block_264(ctx2);
           if_block1.c();
           if_block1.m(div5, null);
         }
@@ -60054,7 +65342,7 @@ function create_if_block_243(ctx) {
         if (if_block2) {
           if_block2.p(ctx2, dirty);
         } else {
-          if_block2 = create_if_block_253(ctx2);
+          if_block2 = create_if_block_254(ctx2);
           if_block2.c();
           if_block2.m(div6, null);
         }
@@ -60078,7 +65366,7 @@ function create_if_block_243(ctx) {
     }
   };
 }
-function create_if_block_273(ctx) {
+function create_if_block_274(ctx) {
   let span;
   let mounted;
   let dispose;
@@ -60121,7 +65409,7 @@ function create_if_block_273(ctx) {
     }
   };
 }
-function create_if_block_263(ctx) {
+function create_if_block_264(ctx) {
   let span;
   let mounted;
   let dispose;
@@ -60160,7 +65448,7 @@ function create_if_block_263(ctx) {
     }
   };
 }
-function create_if_block_253(ctx) {
+function create_if_block_254(ctx) {
   let div4;
   let div0;
   let button0;
@@ -60184,7 +65472,7 @@ function create_if_block_253(ctx) {
   let each_value_4 = ensure_array_like([1, 2, 3, 4, 5, 6, 0]);
   let each_blocks = [];
   for (let i = 0; i < 7; i += 1) {
-    each_blocks[i] = create_each_block_43(get_each_context_43(ctx, each_value_4, i));
+    each_blocks[i] = create_each_block_44(get_each_context_44(ctx, each_value_4, i));
   }
   return {
     c() {
@@ -60342,11 +65630,11 @@ function create_if_block_253(ctx) {
         each_value_4 = ensure_array_like([1, 2, 3, 4, 5, 6, 0]);
         let i;
         for (i = 0; i < 7; i += 1) {
-          const child_ctx = get_each_context_43(ctx2, each_value_4, i);
+          const child_ctx = get_each_context_44(ctx2, each_value_4, i);
           if (each_blocks[i]) {
             each_blocks[i].p(child_ctx, dirty);
           } else {
-            each_blocks[i] = create_each_block_43(child_ctx);
+            each_blocks[i] = create_each_block_44(child_ctx);
             each_blocks[i].c();
             each_blocks[i].m(div1, null);
           }
@@ -60371,7 +65659,7 @@ function create_if_block_253(ctx) {
     }
   };
 }
-function create_each_block_43(ctx) {
+function create_each_block_44(ctx) {
   let button;
   let mounted;
   let dispose;
@@ -60436,7 +65724,7 @@ function create_each_block_43(ctx) {
     }
   };
 }
-function create_else_block_73(ctx) {
+function create_else_block_74(ctx) {
   let svg;
   let rect;
   let line0;
@@ -60491,7 +65779,7 @@ function create_else_block_73(ctx) {
     }
   };
 }
-function create_if_block_235(ctx) {
+function create_if_block_236(ctx) {
   let svg;
   let polyline0;
   let path0;
@@ -60532,7 +65820,7 @@ function create_if_block_235(ctx) {
     }
   };
 }
-function create_if_block_225(ctx) {
+function create_if_block_226(ctx) {
   let span;
   let t_1_value = (
     /*scheduleBadge*/
@@ -60562,7 +65850,7 @@ function create_if_block_225(ctx) {
     }
   };
 }
-function create_if_block_215(ctx) {
+function create_if_block_218(ctx) {
   let div6;
   let div5;
   let div1;
@@ -60621,22 +65909,22 @@ function create_if_block_215(ctx) {
       /*metaFormType*/
       ctx2[41] === "why"
     )
-      return create_if_block_315;
+      return create_if_block_318;
     if (
       /*metaFormType*/
       ctx2[41] === "note_link"
     )
-      return create_if_block_615;
+      return create_if_block_617;
     if (
       /*metaFormType*/
       ctx2[41] === "svg"
     )
-      return create_if_block_126;
+      return create_if_block_127;
     if (
       /*metaFormType*/
       ctx2[41] === "custom"
     )
-      return create_if_block_194;
+      return create_if_block_195;
   }
   let current_block_type = select_block_type_16(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type && current_block_type(ctx);
@@ -60918,7 +66206,7 @@ function create_if_block_215(ctx) {
     }
   };
 }
-function create_if_block_194(ctx) {
+function create_if_block_195(ctx) {
   let div;
   let span;
   let t0;
@@ -60940,8 +66228,8 @@ function create_if_block_194(ctx) {
       /*metaCustomEntries*/
       ctx2[48].length === 0
     )
-      return create_if_block_216;
-    return create_else_block_63;
+      return create_if_block_219;
+    return create_else_block_64;
   }
   let current_block_type = select_block_type_23(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block0 = current_block_type(ctx);
@@ -60949,7 +66237,7 @@ function create_if_block_194(ctx) {
     /*selectedCustomIndex*/
     ctx[49] >= 0 && /*selectedCustomIndex*/
     ctx[49] < /*metaCustomEntries*/
-    ctx[48].length && create_if_block_204(ctx)
+    ctx[48].length && create_if_block_205(ctx)
   );
   return {
     c() {
@@ -61020,7 +66308,7 @@ function create_if_block_194(ctx) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
         } else {
-          if_block1 = create_if_block_204(ctx2);
+          if_block1 = create_if_block_205(ctx2);
           if_block1.c();
           if_block1.m(if_block1_anchor.parentNode, if_block1_anchor);
         }
@@ -61044,7 +66332,7 @@ function create_if_block_194(ctx) {
     }
   };
 }
-function create_if_block_126(ctx) {
+function create_if_block_127(ctx) {
   let div;
   let span;
   let t0;
@@ -61066,8 +66354,8 @@ function create_if_block_126(ctx) {
       /*metaSvgList*/
       ctx2[44].length === 0
     )
-      return create_if_block_165;
-    return create_else_block_45;
+      return create_if_block_166;
+    return create_else_block_46;
   }
   let current_block_type = select_block_type_20(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block0 = current_block_type(ctx);
@@ -61075,7 +66363,7 @@ function create_if_block_126(ctx) {
     /*selectedSvgIndex*/
     ctx[45] >= 0 && /*selectedSvgIndex*/
     ctx[45] < /*metaSvgList*/
-    ctx[44].length && create_if_block_136(get_if_ctx_12(ctx))
+    ctx[44].length && create_if_block_137(get_if_ctx_12(ctx))
   );
   return {
     c() {
@@ -61146,7 +66434,7 @@ function create_if_block_126(ctx) {
         if (if_block1) {
           if_block1.p(get_if_ctx_12(ctx2), dirty);
         } else {
-          if_block1 = create_if_block_136(get_if_ctx_12(ctx2));
+          if_block1 = create_if_block_137(get_if_ctx_12(ctx2));
           if_block1.c();
           if_block1.m(if_block1_anchor.parentNode, if_block1_anchor);
         }
@@ -61170,7 +66458,7 @@ function create_if_block_126(ctx) {
     }
   };
 }
-function create_if_block_615(ctx) {
+function create_if_block_617(ctx) {
   let div;
   let span;
   let t0;
@@ -61192,8 +66480,8 @@ function create_if_block_615(ctx) {
       /*metaNoteLinks*/
       ctx2[46].length === 0
     )
-      return create_if_block_117;
-    return create_else_block_26;
+      return create_if_block_1110;
+    return create_else_block_28;
   }
   let current_block_type = select_block_type_18(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block0 = current_block_type(ctx);
@@ -61296,7 +66584,7 @@ function create_if_block_615(ctx) {
     }
   };
 }
-function create_if_block_315(ctx) {
+function create_if_block_318(ctx) {
   let div;
   let span;
   let t0;
@@ -61318,8 +66606,8 @@ function create_if_block_315(ctx) {
       /*metaWhyList*/
       ctx2[42].length === 0
     )
-      return create_if_block_515;
-    return create_else_block9;
+      return create_if_block_517;
+    return create_else_block11;
   }
   let current_block_type = select_block_type_17(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block0 = current_block_type(ctx);
@@ -61327,7 +66615,7 @@ function create_if_block_315(ctx) {
     /*selectedWhyIndex*/
     ctx[43] >= 0 && /*selectedWhyIndex*/
     ctx[43] < /*metaWhyList*/
-    ctx[42].length && create_if_block_415(ctx)
+    ctx[42].length && create_if_block_417(ctx)
   );
   return {
     c() {
@@ -61398,7 +66686,7 @@ function create_if_block_315(ctx) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
         } else {
-          if_block1 = create_if_block_415(ctx2);
+          if_block1 = create_if_block_417(ctx2);
           if_block1.c();
           if_block1.m(if_block1_anchor.parentNode, if_block1_anchor);
         }
@@ -61422,7 +66710,7 @@ function create_if_block_315(ctx) {
     }
   };
 }
-function create_else_block_63(ctx) {
+function create_else_block_64(ctx) {
   let div;
   let each_value_3 = ensure_array_like(
     /*metaCustomEntries*/
@@ -61430,7 +66718,7 @@ function create_else_block_63(ctx) {
   );
   let each_blocks = [];
   for (let i = 0; i < each_value_3.length; i += 1) {
-    each_blocks[i] = create_each_block_33(get_each_context_33(ctx, each_value_3, i));
+    each_blocks[i] = create_each_block_34(get_each_context_34(ctx, each_value_3, i));
   }
   return {
     c() {
@@ -61459,11 +66747,11 @@ function create_else_block_63(ctx) {
         );
         let i;
         for (i = 0; i < each_value_3.length; i += 1) {
-          const child_ctx = get_each_context_33(ctx2, each_value_3, i);
+          const child_ctx = get_each_context_34(ctx2, each_value_3, i);
           if (each_blocks[i]) {
             each_blocks[i].p(child_ctx, dirty);
           } else {
-            each_blocks[i] = create_each_block_33(child_ctx);
+            each_blocks[i] = create_each_block_34(child_ctx);
             each_blocks[i].c();
             each_blocks[i].m(div, null);
           }
@@ -61482,7 +66770,7 @@ function create_else_block_63(ctx) {
     }
   };
 }
-function create_if_block_216(ctx) {
+function create_if_block_219(ctx) {
   let div;
   return {
     c() {
@@ -61501,7 +66789,7 @@ function create_if_block_216(ctx) {
     }
   };
 }
-function create_each_block_33(ctx) {
+function create_each_block_34(ctx) {
   let div;
   let span0;
   let t0_value = (
@@ -61612,7 +66900,7 @@ function create_each_block_33(ctx) {
     }
   };
 }
-function create_if_block_204(ctx) {
+function create_if_block_205(ctx) {
   let div4;
   let div0;
   let t0;
@@ -61786,7 +67074,7 @@ function create_if_block_204(ctx) {
     }
   };
 }
-function create_else_block_45(ctx) {
+function create_else_block_46(ctx) {
   let div;
   let each_value_2 = ensure_array_like(
     /*metaSvgList*/
@@ -61794,7 +67082,7 @@ function create_else_block_45(ctx) {
   );
   let each_blocks = [];
   for (let i = 0; i < each_value_2.length; i += 1) {
-    each_blocks[i] = create_each_block_23(get_each_context_23(ctx, each_value_2, i));
+    each_blocks[i] = create_each_block_24(get_each_context_24(ctx, each_value_2, i));
   }
   return {
     c() {
@@ -61823,11 +67111,11 @@ function create_else_block_45(ctx) {
         );
         let i;
         for (i = 0; i < each_value_2.length; i += 1) {
-          const child_ctx = get_each_context_23(ctx2, each_value_2, i);
+          const child_ctx = get_each_context_24(ctx2, each_value_2, i);
           if (each_blocks[i]) {
             each_blocks[i].p(child_ctx, dirty);
           } else {
-            each_blocks[i] = create_each_block_23(child_ctx);
+            each_blocks[i] = create_each_block_24(child_ctx);
             each_blocks[i].c();
             each_blocks[i].m(div, null);
           }
@@ -61846,7 +67134,7 @@ function create_else_block_45(ctx) {
     }
   };
 }
-function create_if_block_165(ctx) {
+function create_if_block_166(ctx) {
   let div;
   return {
     c() {
@@ -61865,7 +67153,7 @@ function create_if_block_165(ctx) {
     }
   };
 }
-function create_else_block_54(ctx) {
+function create_else_block_55(ctx) {
   let svg;
   let rect;
   let circle;
@@ -61903,7 +67191,7 @@ function create_else_block_54(ctx) {
     }
   };
 }
-function create_if_block_184(ctx) {
+function create_if_block_185(ctx) {
   let img;
   let img_src_value;
   return {
@@ -61932,7 +67220,7 @@ function create_if_block_184(ctx) {
     }
   };
 }
-function create_if_block_175(ctx) {
+function create_if_block_176(ctx) {
   let div;
   let raw_value = (
     /*resolvedThumb*/
@@ -61961,7 +67249,7 @@ function create_if_block_175(ctx) {
     }
   };
 }
-function create_each_block_23(ctx) {
+function create_each_block_24(ctx) {
   let div1;
   let span0;
   let t2;
@@ -61993,13 +67281,13 @@ function create_each_block_23(ctx) {
       /*resolvedThumb*/
       ctx2[348].isInline
     )
-      return create_if_block_175;
+      return create_if_block_176;
     if (
       /*resolvedThumb*/
       ctx2[348].srcUrl
     )
-      return create_if_block_184;
-    return create_else_block_54;
+      return create_if_block_185;
+    return create_else_block_55;
   }
   let current_block_type = select_block_type_21(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -62143,7 +67431,7 @@ function create_each_block_23(ctx) {
     }
   };
 }
-function create_if_block_136(ctx) {
+function create_if_block_137(ctx) {
   let div4;
   let div0;
   let t0;
@@ -62168,13 +67456,13 @@ function create_if_block_136(ctx) {
       /*activeResolved*/
       ctx2[346].isInline
     )
-      return create_if_block_145;
+      return create_if_block_146;
     if (
       /*activeResolved*/
       ctx2[346].srcUrl
     )
-      return create_if_block_155;
-    return create_else_block_36;
+      return create_if_block_156;
+    return create_else_block_38;
   }
   let current_block_type = select_block_type_22(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -62319,7 +67607,7 @@ function create_if_block_136(ctx) {
     }
   };
 }
-function create_else_block_36(ctx) {
+function create_else_block_38(ctx) {
   let div;
   return {
     c() {
@@ -62338,7 +67626,7 @@ function create_else_block_36(ctx) {
     }
   };
 }
-function create_if_block_155(ctx) {
+function create_if_block_156(ctx) {
   let img;
   let img_src_value;
   return {
@@ -62367,7 +67655,7 @@ function create_if_block_155(ctx) {
     }
   };
 }
-function create_if_block_145(ctx) {
+function create_if_block_146(ctx) {
   let div;
   let raw_value = (
     /*activeResolved*/
@@ -62396,7 +67684,7 @@ function create_if_block_145(ctx) {
     }
   };
 }
-function create_else_block_26(ctx) {
+function create_else_block_28(ctx) {
   let div;
   let each_value_1 = ensure_array_like(
     /*metaNoteLinks*/
@@ -62404,7 +67692,7 @@ function create_else_block_26(ctx) {
   );
   let each_blocks = [];
   for (let i = 0; i < each_value_1.length; i += 1) {
-    each_blocks[i] = create_each_block_14(get_each_context_14(ctx, each_value_1, i));
+    each_blocks[i] = create_each_block_16(get_each_context_16(ctx, each_value_1, i));
   }
   return {
     c() {
@@ -62433,11 +67721,11 @@ function create_else_block_26(ctx) {
         );
         let i;
         for (i = 0; i < each_value_1.length; i += 1) {
-          const child_ctx = get_each_context_14(ctx2, each_value_1, i);
+          const child_ctx = get_each_context_16(ctx2, each_value_1, i);
           if (each_blocks[i]) {
             each_blocks[i].p(child_ctx, dirty);
           } else {
-            each_blocks[i] = create_each_block_14(child_ctx);
+            each_blocks[i] = create_each_block_16(child_ctx);
             each_blocks[i].c();
             each_blocks[i].m(div, null);
           }
@@ -62456,7 +67744,7 @@ function create_else_block_26(ctx) {
     }
   };
 }
-function create_if_block_117(ctx) {
+function create_if_block_1110(ctx) {
   let div;
   return {
     c() {
@@ -62475,7 +67763,7 @@ function create_if_block_117(ctx) {
     }
   };
 }
-function create_each_block_14(ctx) {
+function create_each_block_16(ctx) {
   let div;
   let span0;
   let t2;
@@ -62624,14 +67912,14 @@ function create_if_block_711(ctx) {
       /*activeHintFile*/
       ctx2[343]
     )
-      return create_if_block_95;
+      return create_if_block_96;
     if (show_if == null)
       show_if = !!/*activeNoteLink*/
       (ctx2[342] && /*activeNoteLink*/
       ctx2[342].trim());
     if (show_if)
-      return create_if_block_105;
-    return create_else_block_114;
+      return create_if_block_106;
+    return create_else_block_117;
   }
   let current_block_type = select_block_type_19(ctx, [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block0 = current_block_type(ctx);
@@ -62775,7 +68063,7 @@ function create_if_block_711(ctx) {
     }
   };
 }
-function create_else_block_114(ctx) {
+function create_else_block_117(ctx) {
   let t_1;
   return {
     c() {
@@ -62792,7 +68080,7 @@ function create_else_block_114(ctx) {
     }
   };
 }
-function create_if_block_105(ctx) {
+function create_if_block_106(ctx) {
   let span;
   return {
     c() {
@@ -62811,7 +68099,7 @@ function create_if_block_105(ctx) {
     }
   };
 }
-function create_if_block_95(ctx) {
+function create_if_block_96(ctx) {
   let span;
   let t0;
   let t1_value = (
@@ -62889,7 +68177,7 @@ function create_if_block_88(ctx) {
     }
   };
 }
-function create_else_block9(ctx) {
+function create_else_block11(ctx) {
   let div;
   let each_value = ensure_array_like(
     /*metaWhyList*/
@@ -62897,7 +68185,7 @@ function create_else_block9(ctx) {
   );
   let each_blocks = [];
   for (let i = 0; i < each_value.length; i += 1) {
-    each_blocks[i] = create_each_block8(get_each_context8(ctx, each_value, i));
+    each_blocks[i] = create_each_block10(get_each_context10(ctx, each_value, i));
   }
   return {
     c() {
@@ -62926,11 +68214,11 @@ function create_else_block9(ctx) {
         );
         let i;
         for (i = 0; i < each_value.length; i += 1) {
-          const child_ctx = get_each_context8(ctx2, each_value, i);
+          const child_ctx = get_each_context10(ctx2, each_value, i);
           if (each_blocks[i]) {
             each_blocks[i].p(child_ctx, dirty);
           } else {
-            each_blocks[i] = create_each_block8(child_ctx);
+            each_blocks[i] = create_each_block10(child_ctx);
             each_blocks[i].c();
             each_blocks[i].m(div, null);
           }
@@ -62949,7 +68237,7 @@ function create_else_block9(ctx) {
     }
   };
 }
-function create_if_block_515(ctx) {
+function create_if_block_517(ctx) {
   let div;
   return {
     c() {
@@ -62968,7 +68256,7 @@ function create_if_block_515(ctx) {
     }
   };
 }
-function create_each_block8(ctx) {
+function create_each_block10(ctx) {
   let div;
   let span0;
   let t2;
@@ -63088,7 +68376,7 @@ function create_each_block8(ctx) {
     }
   };
 }
-function create_if_block_415(ctx) {
+function create_if_block_417(ctx) {
   let div1;
   let div0;
   let t0;
@@ -63180,7 +68468,7 @@ function create_if_block_415(ctx) {
     }
   };
 }
-function create_if_block_118(ctx) {
+function create_if_block_120(ctx) {
   let div4;
   let div3;
   let div0;
@@ -63283,14 +68571,14 @@ function create_if_block_118(ctx) {
     }
   };
 }
-function create_fragment11(ctx) {
+function create_fragment13(ctx) {
   let div;
   let current_block_type_index;
   let if_block;
   let current;
   let mounted;
   let dispose;
-  const if_block_creators = [create_if_block10, create_else_block_222];
+  const if_block_creators = [create_if_block12, create_else_block_222];
   const if_blocks = [];
   function select_block_type(ctx2, dirty) {
     if (
@@ -63497,7 +68785,7 @@ function getTaskWhys(t2) {
   }
   return [];
 }
-function instance11($$self, $$props, $$invalidate) {
+function instance13($$self, $$props, $$invalidate) {
   var _a, _b, _c, _d, _e, _f, _g, _h;
   let activeLayoutConfig;
   let activeApplyLayout;
@@ -63615,7 +68903,7 @@ function instance11($$self, $$props, $$invalidate) {
       if (!success) {
         throw new Error("Clipboard copy failed");
       }
-      new import_obsidian21.Notice(t("copy_task_info_success") || "Copied all task info to clipboard / \u5DF2\u590D\u5236\u5168\u90E8\u4FE1\u606F\u81F3\u526A\u8D34\u677F");
+      new import_obsidian24.Notice(t("copy_task_info_success") || "Copied all task info to clipboard / \u5DF2\u590D\u5236\u5168\u90E8\u4FE1\u606F\u81F3\u526A\u8D34\u677F");
       $$invalidate(31, copiedInfoRecently = true);
       if (copiedInfoTimer)
         clearTimeout(copiedInfoTimer);
@@ -63627,7 +68915,7 @@ function instance11($$self, $$props, $$invalidate) {
       );
     } catch (err) {
       Logger.error("Failed to copy task info to clipboard", err);
-      new import_obsidian21.Notice("Failed to copy / \u590D\u5236\u5931\u8D25");
+      new import_obsidian24.Notice("Failed to copy / \u590D\u5236\u5931\u8D25");
     }
   }
   function getScheduleBadge(t2) {
@@ -64758,7 +70046,7 @@ function instance11($$self, $$props, $$invalidate) {
         $$invalidate(7, task);
         await immediateSave();
         await LinkedNoteService.openLinkedNoteFile(plugin.app, res.file);
-        new import_obsidian21.Notice(t("task_note_recreated", res.file.basename));
+        new import_obsidian24.Notice(t("task_note_recreated", res.file.basename));
         if (isModal) {
           closePanel();
         }
@@ -64769,7 +70057,7 @@ function instance11($$self, $$props, $$invalidate) {
       $$invalidate(7, task);
       await immediateSave();
       await LinkedNoteService.openLinkedNoteFile(plugin.app, res.file);
-      new import_obsidian21.Notice(t("task_note_created", res.file.basename));
+      new import_obsidian24.Notice(t("task_note_created", res.file.basename));
       if (isModal) {
         closePanel();
       }
@@ -64780,7 +70068,7 @@ function instance11($$self, $$props, $$invalidate) {
       return;
     e.preventDefault();
     e.stopPropagation();
-    const menu = new import_obsidian21.Menu();
+    const menu = new import_obsidian24.Menu();
     menu.addItem((item) => {
       item.setTitle(t("open_task_note")).setIcon("file-text").onClick(() => {
         void handleTaskNoteClick(e);
@@ -64796,7 +70084,7 @@ function instance11($$self, $$props, $$invalidate) {
         }
         $$invalidate(7, task);
         await immediateSave();
-        new import_obsidian21.Notice(t("unlink_task_note_success"));
+        new import_obsidian24.Notice(t("unlink_task_note_success"));
       });
     });
     menu.showAtMouseEvent(e);
@@ -65276,7 +70564,7 @@ function instance11($$self, $$props, $$invalidate) {
     const file = LinkedNoteService.resolveLinkedNoteFile(plugin.app, val, categoryFilepath);
     if (file) {
       await LinkedNoteService.openLinkedNoteFile(plugin.app, file);
-      new import_obsidian21.Notice(`Opened note: ${file.basename}`);
+      new import_obsidian24.Notice(`Opened note: ${file.basename}`);
     } else {
       const clean = LinkedNoteService.sanitizeLinkpath(val);
       if (clean && !clean.includes(":")) {
@@ -65287,7 +70575,7 @@ function instance11($$self, $$props, $$invalidate) {
           void Logger.log("[TaskDetail] openLinkText failed:", e);
         }
       }
-      new import_obsidian21.Notice(`Cannot find note in vault matching "${val.trim()}"`);
+      new import_obsidian24.Notice(`Cannot find note in vault matching "${val.trim()}"`);
     }
   }
   async function saveMetadata() {
@@ -65475,22 +70763,22 @@ function instance11($$self, $$props, $$invalidate) {
     if (!file && plugin.app.vault) {
       file = plugin.app.vault.getAbstractFileByPath(cleanPath);
     }
-    return file instanceof import_obsidian21.TFile ? file : null;
+    return file instanceof import_obsidian24.TFile ? file : null;
   }
   async function trashSourceFile(file) {
     var _a2;
     if (!file) {
-      new import_obsidian21.Notice("\u5185\u8054 SVG \u65E0\u7269\u7406\u6E90\u6587\u4EF6\uFF0C\u4EC5\u4ECE\u4EFB\u52A1\u5143\u6570\u636E\u4E2D\u79FB\u9664");
+      new import_obsidian24.Notice("\u5185\u8054 SVG \u65E0\u7269\u7406\u6E90\u6587\u4EF6\uFF0C\u4EC5\u4ECE\u4EFB\u52A1\u5143\u6570\u636E\u4E2D\u79FB\u9664");
       return;
     }
     if (!((_a2 = plugin == null ? void 0 : plugin.app) == null ? void 0 : _a2.fileManager))
       return;
     try {
       await plugin.app.fileManager.trashFile(file);
-      new import_obsidian21.Notice(`\u5DF2\u5C06\u6E90\u6587\u4EF6\u79FB\u81F3\u5E9F\u7EB8\u7BD3: ${file.name}`);
+      new import_obsidian24.Notice(`\u5DF2\u5C06\u6E90\u6587\u4EF6\u79FB\u81F3\u5E9F\u7EB8\u7BD3: ${file.name}`);
     } catch (err) {
       console.error("Failed to trash file:", err);
-      new import_obsidian21.Notice(`\u79FB\u81F3\u5E9F\u7EB8\u7BD3\u5931\u8D25: ${(err == null ? void 0 : err.message) || err}`);
+      new import_obsidian24.Notice(`\u79FB\u81F3\u5E9F\u7EB8\u7BD3\u5931\u8D25: ${(err == null ? void 0 : err.message) || err}`);
     }
   }
   async function deleteSvgWithSourceFile(idx) {
@@ -65547,7 +70835,7 @@ function instance11($$self, $$props, $$invalidate) {
     });
     $$invalidate(7, task = null);
     $$invalidate(8, categoryFilepath = "");
-    new import_obsidian21.Notice("\u5DF2\u76F4\u63A5\u5220\u9664\u4EFB\u52A1\u53CA\u6E90\u6587\u4EF6\u81F3\u5E9F\u7EB8\u7BD3");
+    new import_obsidian24.Notice("\u5DF2\u76F4\u63A5\u5220\u9664\u4EFB\u52A1\u53CA\u6E90\u6587\u4EF6\u81F3\u5E9F\u7EB8\u7BD3");
   }
   function handleOpenSvgFile(resolved) {
     if (!resolved.isInline && resolved.cleanPath && (plugin == null ? void 0 : plugin.app)) {
@@ -65618,10 +70906,10 @@ function instance11($$self, $$props, $$invalidate) {
     bubble.call(this, $$self, event);
   }
   const keydown_handler = (e) => e.key === "Enter" && toggleComplete();
-  const func3 = (imgRef) => removeImageFromTitle(imgRef);
-  const func_13 = (imgRef) => removeImageFromTitle(imgRef);
-  const func_22 = (newImages) => reorderImagesInTitle(newImages);
-  const func_32 = (imgRef, isHovered) => {
+  const func4 = (imgRef) => removeImageFromTitle(imgRef);
+  const func_14 = (imgRef) => removeImageFromTitle(imgRef);
+  const func_23 = (newImages) => reorderImagesInTitle(newImages);
+  const func_33 = (imgRef, isHovered) => {
     if (isHovered) {
       $$invalidate(20, hoveredImageRef = { imageRef: imgRef, isTitle: true });
     } else if ((hoveredImageRef == null ? void 0 : hoveredImageRef.imageRef) === imgRef) {
@@ -65638,7 +70926,7 @@ function instance11($$self, $$props, $$invalidate) {
     task.title = this.value;
     $$invalidate(7, task);
   }
-  const func_4 = (val) => {
+  const func_42 = (val) => {
     if (task) {
       const prevImgCount = getTitleImages(task).length;
       $$invalidate(7, task.title = val, task);
@@ -65648,7 +70936,7 @@ function instance11($$self, $$props, $$invalidate) {
       scheduleSave();
     }
   };
-  const func_5 = () => {
+  const func_52 = () => {
     if (task && isTaskEmpty(task)) {
       void checkAndDeleteEmptyTask();
       return;
@@ -65656,7 +70944,7 @@ function instance11($$self, $$props, $$invalidate) {
     $$invalidate(32, titleCommittedBySubmit = true);
     titleLiveEditor == null ? void 0 : titleLiveEditor.blur();
   };
-  const func_62 = () => {
+  const func_63 = () => {
     $$invalidate(32, titleCommittedBySubmit = true);
     void flushSaveSync();
   };
@@ -65687,7 +70975,7 @@ function instance11($$self, $$props, $$invalidate) {
   const keydown_handler_5 = (step, e) => e.key === "Enter" && toggleStepDone(step.id);
   const click_handler_10 = (step) => toggleStepCollapse(step.id);
   const keydown_handler_6 = (step, e) => e.key === "Enter" && toggleStepCollapse(step.id);
-  const func_72 = (step, imgRef) => removeImageFromStep(step.id, imgRef);
+  const func_73 = (step, imgRef) => removeImageFromStep(step.id, imgRef);
   const func_8 = (step, imgRef) => removeImageFromStep(step.id, imgRef);
   const func_92 = (step, newImages) => reorderImagesInStep(step.id, newImages);
   const func_10 = (step, imgRef, isHovered) => {
@@ -65726,7 +71014,7 @@ function instance11($$self, $$props, $$invalidate) {
   };
   const func_122 = (step, val) => updateStepText(step.id, val);
   const func_132 = (step) => handleStepBlur(step.id);
-  const func_14 = (step) => {
+  const func_142 = (step) => {
     var _a2;
     if (step.id) {
       if (isStepEmpty(step)) {
@@ -65791,7 +71079,7 @@ function instance11($$self, $$props, $$invalidate) {
   const func_20 = (imgRef) => removeImageFromNote(imgRef);
   const func_21 = (imgRef) => removeImageFromNote(imgRef);
   const func_222 = (newImages) => reorderImagesInNote(newImages);
-  const func_23 = (imgRef, isHovered) => {
+  const func_232 = (imgRef, isHovered) => {
     if (isHovered) {
       $$invalidate(20, hoveredImageRef = { imageRef: imgRef, isNote: true });
     } else if ((hoveredImageRef == null ? void 0 : hoveredImageRef.imageRef) === imgRef) {
@@ -66244,15 +71532,15 @@ function instance11($$self, $$props, $$invalidate) {
     click_handler_52,
     click_handler,
     keydown_handler,
-    func3,
-    func_13,
-    func_22,
-    func_32,
+    func4,
+    func_14,
+    func_23,
+    func_33,
     textarea_binding,
     textarea_input_handler,
-    func_4,
-    func_5,
-    func_62,
+    func_42,
+    func_52,
+    func_63,
     livemarkdowneditor_binding,
     click_handler_7,
     keydown_handler_1,
@@ -66267,7 +71555,7 @@ function instance11($$self, $$props, $$invalidate) {
     keydown_handler_5,
     click_handler_10,
     keydown_handler_6,
-    func_72,
+    func_73,
     func_8,
     func_92,
     func_10,
@@ -66278,7 +71566,7 @@ function instance11($$self, $$props, $$invalidate) {
     func_11,
     func_122,
     func_132,
-    func_14,
+    func_142,
     func_15,
     livemarkdowneditor_binding_1,
     click_handler_11,
@@ -66298,7 +71586,7 @@ function instance11($$self, $$props, $$invalidate) {
     func_20,
     func_21,
     func_222,
-    func_23,
+    func_232,
     textarea_binding_2,
     textarea_input_handler_2,
     focus_handler_2,
@@ -66371,8 +71659,8 @@ var TaskDetailView = class extends SvelteComponent {
     init(
       this,
       options,
-      instance11,
-      create_fragment11,
+      instance13,
+      create_fragment13,
       safe_not_equal,
       {
         dataService: 141,
@@ -66401,13 +71689,13 @@ var TaskDetailView = class extends SvelteComponent {
 var TaskDetailView_default = TaskDetailView;
 
 // src/UndoToastContainer.svelte
-var import_obsidian22 = require("obsidian");
-function get_each_context9(ctx, list, i) {
+var import_obsidian25 = require("obsidian");
+function get_each_context11(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[18] = list[i];
   return child_ctx;
 }
-function create_if_block11(ctx) {
+function create_if_block13(ctx) {
   let div;
   let each_blocks = [];
   let each_1_lookup = /* @__PURE__ */ new Map();
@@ -66420,9 +71708,9 @@ function create_if_block11(ctx) {
     ctx2[18].id
   );
   for (let i = 0; i < each_value.length; i += 1) {
-    let child_ctx = get_each_context9(ctx, each_value, i);
+    let child_ctx = get_each_context11(ctx, each_value, i);
     let key = get_key(child_ctx);
-    each_1_lookup.set(key, each_blocks[i] = create_each_block9(key, child_ctx));
+    each_1_lookup.set(key, each_blocks[i] = create_each_block11(key, child_ctx));
   }
   return {
     c() {
@@ -66447,7 +71735,7 @@ function create_if_block11(ctx) {
           /*undoToasts*/
           ctx2[0]
         );
-        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value, each_1_lookup, div, destroy_block, create_each_block9, null, get_each_context9);
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value, each_1_lookup, div, destroy_block, create_each_block11, null, get_each_context11);
       }
     },
     d(detaching) {
@@ -66460,7 +71748,7 @@ function create_if_block11(ctx) {
     }
   };
 }
-function create_each_block9(key_1, ctx) {
+function create_each_block11(key_1, ctx) {
   let div3;
   let div0;
   let span0;
@@ -66630,11 +71918,11 @@ function create_each_block9(key_1, ctx) {
     }
   };
 }
-function create_fragment12(ctx) {
+function create_fragment14(ctx) {
   let if_block_anchor;
   let if_block = (
     /*undoToasts*/
-    ctx[0].length > 0 && create_if_block11(ctx)
+    ctx[0].length > 0 && create_if_block13(ctx)
   );
   return {
     c() {
@@ -66655,7 +71943,7 @@ function create_fragment12(ctx) {
         if (if_block) {
           if_block.p(ctx2, dirty);
         } else {
-          if_block = create_if_block11(ctx2);
+          if_block = create_if_block13(ctx2);
           if_block.c();
           if_block.m(if_block_anchor.parentNode, if_block_anchor);
         }
@@ -66689,7 +71977,7 @@ function pauseToastTimer(toast) {
     toast.remainingMs = Math.max(500, toast.expiresAt - Date.now());
   }
 }
-function instance12($$self, $$props, $$invalidate) {
+function instance14($$self, $$props, $$invalidate) {
   let { plugin } = $$props;
   let { dataService } = $$props;
   let undoToasts = [];
@@ -66782,10 +72070,10 @@ function instance12($$self, $$props, $$invalidate) {
       try {
         await restoreTrashedImages(plugin.app, trashedImages);
         await dataService.restoreCategory(categoryName, categoryFilepath, fileContent, groupName, index);
-        new import_obsidian22.Notice(`Restored list: "${formatToastTitle(categoryName)}"`);
+        new import_obsidian25.Notice(`Restored list: "${formatToastTitle(categoryName)}"`);
       } catch (err) {
         console.error("Failed to restore list:", err);
-        new import_obsidian22.Notice("Failed to undo list deletion.");
+        new import_obsidian25.Notice("Failed to undo list deletion.");
       }
       return;
     }
@@ -66809,10 +72097,10 @@ function instance12($$self, $$props, $$invalidate) {
           categoryFilepath,
           isExternal: true
         });
-        new import_obsidian22.Notice(`Restored step: "${formatToastTitle(step.text)}"`);
+        new import_obsidian25.Notice(`Restored step: "${formatToastTitle(step.text)}"`);
       } catch (err) {
         console.error("Failed to restore step:", err);
-        new import_obsidian22.Notice("Failed to undo step deletion.");
+        new import_obsidian25.Notice("Failed to undo step deletion.");
       }
       return;
     }
@@ -66871,10 +72159,10 @@ function instance12($$self, $$props, $$invalidate) {
             }
           }
         }
-        new import_obsidian22.Notice(newRestores.length === 1 ? `Restored: "${formatToastTitle(newRestores[0].title)}"` : `Restored ${newRestores.length} tasks`);
+        new import_obsidian25.Notice(newRestores.length === 1 ? `Restored: "${formatToastTitle(newRestores[0].title)}"` : `Restored ${newRestores.length} tasks`);
       } catch (err) {
         console.error("Failed to restore task(s):", err);
-        new import_obsidian22.Notice("Failed to undo task deletion.");
+        new import_obsidian25.Notice("Failed to undo task deletion.");
       }
     }
   }
@@ -66940,18 +72228,18 @@ function instance12($$self, $$props, $$invalidate) {
 var UndoToastContainer = class extends SvelteComponent {
   constructor(options) {
     super();
-    init(this, options, instance12, create_fragment12, safe_not_equal, { plugin: 4, dataService: 5 });
+    init(this, options, instance14, create_fragment14, safe_not_equal, { plugin: 4, dataService: 5 });
   }
 };
 var UndoToastContainer_default = UndoToastContainer;
 
 // src/components/HistoryToastContainer.svelte
-function get_each_context10(ctx, list, i) {
+function get_each_context12(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[2] = list[i];
   return child_ctx;
 }
-function create_if_block12(ctx) {
+function create_if_block14(ctx) {
   let div;
   let each_blocks = [];
   let each_1_lookup = /* @__PURE__ */ new Map();
@@ -66964,9 +72252,9 @@ function create_if_block12(ctx) {
     ctx2[2].id
   );
   for (let i = 0; i < each_value.length; i += 1) {
-    let child_ctx = get_each_context10(ctx, each_value, i);
+    let child_ctx = get_each_context12(ctx, each_value, i);
     let key = get_key(child_ctx);
-    each_1_lookup.set(key, each_blocks[i] = create_each_block10(key, child_ctx));
+    each_1_lookup.set(key, each_blocks[i] = create_each_block12(key, child_ctx));
   }
   return {
     c() {
@@ -66993,7 +72281,7 @@ function create_if_block12(ctx) {
           /*toasts*/
           ctx2[0]
         );
-        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value, each_1_lookup, div, destroy_block, create_each_block10, null, get_each_context10);
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value, each_1_lookup, div, destroy_block, create_each_block12, null, get_each_context12);
       }
     },
     d(detaching) {
@@ -67006,7 +72294,7 @@ function create_if_block12(ctx) {
     }
   };
 }
-function create_else_block10(ctx) {
+function create_else_block12(ctx) {
   let svg;
   let path0;
   let path1;
@@ -67038,7 +72326,7 @@ function create_else_block10(ctx) {
     }
   };
 }
-function create_if_block_119(ctx) {
+function create_if_block_121(ctx) {
   let svg;
   let path0;
   let path1;
@@ -67070,7 +72358,7 @@ function create_if_block_119(ctx) {
     }
   };
 }
-function create_each_block10(key_1, ctx) {
+function create_each_block12(key_1, ctx) {
   let div4;
   let div0;
   let t0;
@@ -67096,8 +72384,8 @@ function create_each_block10(key_1, ctx) {
       /*toast*/
       ctx2[2].type === "undo"
     )
-      return create_if_block_119;
-    return create_else_block10;
+      return create_if_block_121;
+    return create_else_block12;
   }
   let current_block_type = select_block_type(ctx, -1);
   let if_block = current_block_type(ctx);
@@ -67203,11 +72491,11 @@ function create_each_block10(key_1, ctx) {
     }
   };
 }
-function create_fragment13(ctx) {
+function create_fragment15(ctx) {
   let if_block_anchor;
   let if_block = (
     /*toasts*/
-    ctx[0].length > 0 && create_if_block12(ctx)
+    ctx[0].length > 0 && create_if_block14(ctx)
   );
   return {
     c() {
@@ -67228,7 +72516,7 @@ function create_fragment13(ctx) {
         if (if_block) {
           if_block.p(ctx2, dirty);
         } else {
-          if_block = create_if_block12(ctx2);
+          if_block = create_if_block14(ctx2);
           if_block.c();
           if_block.m(if_block_anchor.parentNode, if_block_anchor);
         }
@@ -67248,7 +72536,7 @@ function create_fragment13(ctx) {
     }
   };
 }
-function instance13($$self, $$props, $$invalidate) {
+function instance15($$self, $$props, $$invalidate) {
   let toasts = [];
   function showToast(params) {
     const id = `ht-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -67272,7 +72560,7 @@ function instance13($$self, $$props, $$invalidate) {
 var HistoryToastContainer = class extends SvelteComponent {
   constructor(options) {
     super();
-    init(this, options, instance13, create_fragment13, safe_not_equal, { showToast: 1 });
+    init(this, options, instance15, create_fragment15, safe_not_equal, { showToast: 1 });
   }
   get showToast() {
     return this.$$.ctx[1];
@@ -67281,7 +72569,7 @@ var HistoryToastContainer = class extends SvelteComponent {
 var HistoryToastContainer_default = HistoryToastContainer;
 
 // src/services/HistoryService.ts
-var import_obsidian23 = require("obsidian");
+var import_obsidian26 = require("obsidian");
 function deepCloneTask(task) {
   return JSON.parse(JSON.stringify(task));
 }
@@ -67429,6 +72717,12 @@ var _HistoryService = class _HistoryService {
           redo: `Restored schedule on "${titleSnippet}"`
         };
       }
+      case "restore": {
+        return {
+          undo: `Reverted history restore on "${titleSnippet}"`,
+          redo: `Reapplied history restore on "${titleSnippet}"`
+        };
+      }
       default: {
         return {
           undo: `Reverted changes on "${titleSnippet}"`,
@@ -67449,16 +72743,16 @@ var _HistoryService = class _HistoryService {
     }
     return merged.length > 0 ? merged : void 0;
   }
-  recordTaskUpdate(categoryFilepath, beforeTask, afterTask, trashedImages) {
+  recordTaskUpdate(categoryFilepath, beforeTask, afterTask, trashedImages, fieldOverride) {
     if (this.isUndoingOrRedoing)
       return;
-    const field = this.detectField(beforeTask, afterTask);
+    const field = fieldOverride != null ? fieldOverride : this.detectField(beforeTask, afterTask);
     if (field === "general" && JSON.stringify(beforeTask) === JSON.stringify(afterTask)) {
       return;
     }
     const now2 = Date.now();
     const lastAction = this.undoStack[this.undoStack.length - 1];
-    if (lastAction && lastAction.type === "task_update" && lastAction.taskId === afterTask.id && lastAction.categoryFilepath === categoryFilepath && lastAction.field === field && now2 - lastAction.timestamp < _HistoryService.MERGE_WINDOW_MS) {
+    if (field !== "restore" && lastAction && lastAction.type === "task_update" && lastAction.taskId === afterTask.id && lastAction.categoryFilepath === categoryFilepath && lastAction.field === field && now2 - lastAction.timestamp < _HistoryService.MERGE_WINDOW_MS) {
       lastAction.afterTask = deepCloneTask(afterTask);
       lastAction.trashedImages = this.mergeTrashedImages(lastAction.trashedImages, trashedImages);
       lastAction.timestamp = now2;
@@ -67615,7 +72909,7 @@ var _HistoryService = class _HistoryService {
       return true;
     } catch (err) {
       console.error("[FluentTasks] Error executing undo:", err);
-      new import_obsidian23.Notice("Failed to undo action.");
+      new import_obsidian26.Notice("Failed to undo action.");
       return false;
     } finally {
       this.isUndoingOrRedoing = false;
@@ -67685,7 +72979,7 @@ var _HistoryService = class _HistoryService {
       return true;
     } catch (err) {
       console.error("[FluentTasks] Error executing redo:", err);
-      new import_obsidian23.Notice("Failed to redo action.");
+      new import_obsidian26.Notice("Failed to redo action.");
       return false;
     } finally {
       this.isUndoingOrRedoing = false;
@@ -67702,7 +72996,7 @@ _HistoryService.MERGE_WINDOW_MS = 2500;
 var HistoryService = _HistoryService;
 
 // src/settings.ts
-var import_obsidian24 = require("obsidian");
+var import_obsidian27 = require("obsidian");
 var DEFAULT_SETTINGS = {
   accentColor: "#8b5cf6",
   openDetailInModal: false,
@@ -67766,7 +73060,7 @@ var DEFAULT_SETTINGS = {
   focusedLists: [],
   taskSeparatorWidth: 90
 };
-var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
+var FluentTasksSettingTab = class extends import_obsidian27.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.openGroups = /* @__PURE__ */ new Set(["appearance-reading", "markdown-theme"]);
@@ -67789,7 +73083,7 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
   }
   addShortcutRecorderSetting(parent, name, desc, currentValue, defaultValue, onSave) {
     let inputElRef = null;
-    new import_obsidian24.Setting(parent).setName(name).setDesc(desc).addText((text2) => {
+    new import_obsidian27.Setting(parent).setName(name).setDesc(desc).addText((text2) => {
       text2.setPlaceholder(`Click & press (e.g. ${defaultValue})`).setValue(currentValue);
       const inputEl = text2.inputEl;
       inputElRef = inputEl;
@@ -67839,7 +73133,7 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
       "Reading layout & zen UI",
       "Layout modes, hover-reveal controls, dividers, and placeholders"
     );
-    new import_obsidian24.Setting(readingEl).setName("Task list: Default reading layout").setDesc("Default reading layout preset for task lists (customizable inside Layout studio). Individual lists can remember their own override from the list menu or Layout studio.").addDropdown((dropdown) => {
+    new import_obsidian27.Setting(readingEl).setName("Task list: Default reading layout").setDesc("Default reading layout preset for task lists (customizable inside Layout studio). Individual lists can remember their own override from the list menu or Layout studio.").addDropdown((dropdown) => {
       const presets = getAllLayoutPresets(this.plugin.settings);
       for (const preset of presets) {
         const suffix = preset.id === "reading" ? " (Default)" : "";
@@ -67855,10 +73149,10 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
       this.plugin.settings.listReadingLayouts = {};
       await this.plugin.saveSettings();
     }));
-    new import_obsidian24.Setting(readingEl).setName("Task list: Layout studio").setDesc("Open the full-screen layout editor with live preview, column width controls, and customizable presets.").addButton((button) => button.setButtonText("Open layout studio").setCta().onClick(() => {
+    new import_obsidian27.Setting(readingEl).setName("Task list: Layout studio").setDesc("Open the full-screen layout editor with live preview, column width controls, and customizable presets.").addButton((button) => button.setButtonText("Open layout studio").setCta().onClick(() => {
       this.plugin.openLayoutModal(this.plugin.lastSelectedCategoryFilepath);
     }));
-    new import_obsidian24.Setting(readingEl).setName("Zen mode: Hover-reveal controls").setDesc("Dim secondary action buttons, footer bars, and empty add-step or add-note bars in Task detail and SideSteps until hovered or focused.").addToggle((toggle) => {
+    new import_obsidian27.Setting(readingEl).setName("Zen mode: Hover-reveal controls").setDesc("Dim secondary action buttons, footer bars, and empty add-step or add-note bars in Task detail and SideSteps until hovered or focused.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.zenHoverRevealChrome) != null ? _a2 : true).onChange(async (value) => {
         this.plugin.settings.zenHoverRevealChrome = value;
@@ -67866,7 +73160,7 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
         this.plugin.applySettings();
       });
     });
-    new import_obsidian24.Setting(readingEl).setName("Zen mode: Hover-reveal main list controls").setDesc("Keep task titles and separator lines clearly visible while dimming surrounding controls (checkbox circles, priority weights, badges, top bar, add-task bar, and Completed header) until hovered or focused.").addToggle((toggle) => {
+    new import_obsidian27.Setting(readingEl).setName("Zen mode: Hover-reveal main list controls").setDesc("Keep task titles and separator lines clearly visible while dimming individual surrounding controls (checkbox circles across main list/detail/SideSteps, priority weights, badges, top bar, add-task bar, and Completed header) until that specific control is hovered or focused.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.zenMainListHoverReveal) != null ? _a2 : false).onChange(async (value) => {
         this.plugin.settings.zenMainListHoverReveal = value;
@@ -67874,7 +73168,7 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
         this.plugin.applySettings();
       });
     });
-    new import_obsidian24.Setting(readingEl).setName(t("setting_task_separator_width_title") || "Task List: Separator Line Width").setDesc(t("setting_task_separator_width_desc") || "Adjust the horizontal width percentage of the subtle hairline gradient separator between tasks (0% to 100%, 0% hides the line, default: 90%).").addSlider((slider) => {
+    new import_obsidian27.Setting(readingEl).setName(t("setting_task_separator_width_title") || "Task List: Separator Line Width").setDesc(t("setting_task_separator_width_desc") || "Adjust the horizontal width percentage of the subtle hairline gradient separator between tasks (0% to 100%, 0% hides the line, default: 90%).").addSlider((slider) => {
       var _a2;
       return slider.setLimits(0, 100, 5).setValue((_a2 = resolveTaskLayoutConfig(this.plugin.settings).config.separatorWidth) != null ? _a2 : 90).setDynamicTooltip().onChange(async (value) => {
         var _a3;
@@ -67904,7 +73198,7 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
         this.plugin.applySettings();
       });
     });
-    new import_obsidian24.Setting(readingEl).setName(t("setting_minimal_placeholders_title") || "Task List: Minimal Input Placeholders").setDesc(t("setting_minimal_placeholders_desc") || "Strip shortcut hints in parentheses (e.g. Press Enter to add, Ctrl+V to paste image) from task, step, and note placeholders, keeping concise action labels with reduced opacity.").addToggle((toggle) => {
+    new import_obsidian27.Setting(readingEl).setName(t("setting_minimal_placeholders_title") || "Task List: Minimal Input Placeholders").setDesc(t("setting_minimal_placeholders_desc") || "Strip shortcut hints in parentheses (e.g. Press Enter to add, Ctrl+V to paste image) from task, step, and note placeholders, keeping concise action labels with reduced opacity.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.minimalPlaceholders) != null ? _a2 : false).onChange(async (value) => {
         this.plugin.settings.minimalPlaceholders = value;
@@ -67912,15 +73206,15 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
         this.plugin.applySettings();
       });
     });
-    new import_obsidian24.Setting(readingEl).setName(t("setting_wrap_titles_title") || "Task List: Wrap Task Titles").setDesc(t("setting_wrap_titles_desc") || "Wrap long task titles across multiple lines in the task list instead of truncating with ellipsis.").addToggle((toggle) => {
+    new import_obsidian27.Setting(readingEl).setName(t("setting_wrap_titles_title") || "Task List: Wrap Task Titles").setDesc(t("setting_wrap_titles_desc") || "Wrap long task titles across multiple lines in the task list instead of truncating with ellipsis.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.wrapTaskTitles) != null ? _a2 : true).onChange(async (value) => {
         this.plugin.settings.wrapTaskTitles = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(readingEl).setName("Task fold mode").setHeading();
-    new import_obsidian24.Setting(readingEl).setName("Task List: Enable fold mode shortcuts").setDesc("Lists stay in the normal layout by default. Press Fold All or Expand All inside Fluent Tasks to enter Fold mode on the active list, and press Restore Normal Layout to exit.").addToggle((toggle) => {
+    new import_obsidian27.Setting(readingEl).setName("Task fold mode").setHeading();
+    new import_obsidian27.Setting(readingEl).setName("Task List: Enable fold mode shortcuts").setDesc("Lists stay in the normal layout by default. Press Fold All or Expand All inside Fluent Tasks to enter Fold mode on the active list, and press Restore Normal Layout to exit.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.enableTaskFoldMode) != null ? _a2 : true).onChange(async (value) => {
         this.plugin.settings.enableTaskFoldMode = value;
@@ -67929,9 +73223,9 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
     }).addExtraButton((button) => button.setIcon("rotate-ccw").setTooltip("Restore all lists to normal layout").onClick(async () => {
       this.plugin.settings.listFoldStates = {};
       await this.plugin.saveSettings();
-      new import_obsidian24.Notice("Restored all lists to normal layout");
+      new import_obsidian27.Notice("Restored all lists to normal layout");
     }));
-    new import_obsidian24.Setting(readingEl).setName("Fold mode: Expand SideSteps inline").setDesc("When a task is expanded in Fold mode, display its subtasks (SideSteps) directly below the title and temporarily hide the redundant step counter badge.").addToggle((toggle) => {
+    new import_obsidian27.Setting(readingEl).setName("Fold mode: Expand SideSteps inline").setDesc("When a task is expanded in Fold mode, display its subtasks (SideSteps) directly below the title and temporarily hide the redundant step counter badge.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.taskFoldShowSteps) != null ? _a2 : true).onChange(async (value) => {
         this.plugin.settings.taskFoldShowSteps = value;
@@ -67977,21 +73271,21 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
       "Markdown & color theme",
       "Live Preview rendering, dark mode guard, presets, and studio"
     );
-    new import_obsidian24.Setting(markdownEl).setName("Appearance: Render Markdown in tasks").setDesc("Render Markdown headings, inline code pills, bold highlights, and lists in task cards and detail/step views (clicking a detail or step field switches to raw text editing).").addToggle((toggle) => {
+    new import_obsidian27.Setting(markdownEl).setName("Appearance: Render Markdown in tasks").setDesc("Render Markdown headings, inline code pills, bold highlights, and lists in task cards and detail/step views (clicking a detail or step field switches to raw text editing).").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.enableMarkdownRendering) != null ? _a2 : true).onChange(async (value) => {
         this.plugin.settings.enableMarkdownRendering = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(markdownEl).setName("Appearance: Dark mode only").setDesc("Recommended to prevent low contrast of light-blue Markdown text on light Obsidian themes.").addToggle((toggle) => {
+    new import_obsidian27.Setting(markdownEl).setName("Appearance: Dark mode only").setDesc("Recommended to prevent low contrast of light-blue Markdown text on light Obsidian themes.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.markdownDarkModeOnly) != null ? _a2 : true).onChange(async (value) => {
         this.plugin.settings.markdownDarkModeOnly = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(markdownEl).setName("Appearance: Markdown theme").setDesc("Preset palette used for rendered Markdown headings, inline code pills, and list markers.").addDropdown((dropdown) => {
+    new import_obsidian27.Setting(markdownEl).setName("Appearance: Markdown theme").setDesc("Preset palette used for rendered Markdown headings, inline code pills, and list markers.").addDropdown((dropdown) => {
       var _a2;
       for (const opt of MARKDOWN_THEME_OPTIONS) {
         dropdown.addOption(opt.id, opt.label);
@@ -68004,7 +73298,7 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
       this.plugin.settings.markdownCustomColors = {};
       await this.plugin.saveSettings();
     }));
-    new import_obsidian24.Setting(markdownEl).setName("Appearance: Color theme studio").setDesc("Open the full-screen color theme editor with live Markdown style preview and per-token pickers.").addButton((button) => button.setButtonText("Open color theme").setCta().onClick(() => {
+    new import_obsidian27.Setting(markdownEl).setName("Appearance: Color theme studio").setDesc("Open the full-screen color theme editor with live Markdown style preview and per-token pickers.").addButton((button) => button.setButtonText("Open color theme").setCta().onClick(() => {
       this.plugin.openColorThemeModal();
     }));
     const appearanceEl = this.createSettingsGroup(
@@ -68013,7 +73307,7 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
       t("settings_section_appearance") || "Appearance & Accent",
       "Accent color, list title header, focused pills, stars, and weights"
     );
-    const colorSetting = new import_obsidian24.Setting(appearanceEl).setName(t("setting_accent_color_title") || "Appearance: Accent Color").setDesc(t("setting_accent_color_desc") || "Choose the primary accent color for the plugin (e.g., active borders, stars).").addColorPicker((color) => color.setValue(this.plugin.settings.accentColor).onChange(async (value) => {
+    const colorSetting = new import_obsidian27.Setting(appearanceEl).setName(t("setting_accent_color_title") || "Appearance: Accent Color").setDesc(t("setting_accent_color_desc") || "Choose the primary accent color for the plugin (e.g., active borders, stars).").addColorPicker((color) => color.setValue(this.plugin.settings.accentColor).onChange(async (value) => {
       this.plugin.settings.accentColor = value;
       await this.plugin.saveSettings();
       this.plugin.applySettings();
@@ -68027,28 +73321,28 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
         this.plugin.applySettings();
       });
     }
-    new import_obsidian24.Setting(appearanceEl).setName(t("setting_list_title_size_title") || "Appearance: List Title Font Size").setDesc(t("setting_list_title_size_desc") || "Choose the font size of the active list title in the main view (default: Medium 22px).").addDropdown((dropdown) => {
+    new import_obsidian27.Setting(appearanceEl).setName(t("setting_list_title_size_title") || "Appearance: List Title Font Size").setDesc(t("setting_list_title_size_desc") || "Choose the font size of the active list title in the main view (default: Medium 22px).").addDropdown((dropdown) => {
       var _a2;
       return dropdown.addOption("small", "Small (18px)").addOption("medium", "Medium (22px)").addOption("large", "Large (28px - Classic)").setValue((_a2 = this.plugin.settings.mainListTitleSize) != null ? _a2 : "medium").onChange(async (value) => {
         this.plugin.settings.mainListTitleSize = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(appearanceEl).setName(t("setting_show_list_title_header_title") || "Appearance: Show List Title in Top Header").setDesc(t("setting_show_list_title_header_desc") || "Display the active list title in the pane's top navigation bar (replacing 'Tasks') with accent color, hiding the large in-body title to maximize vertical reading space.").addToggle((toggle) => {
+    new import_obsidian27.Setting(appearanceEl).setName(t("setting_show_list_title_header_title") || "Appearance: Show List Title in Top Header").setDesc(t("setting_show_list_title_header_desc") || "Display the active list title in the pane's top navigation bar (replacing 'Tasks') with accent color, hiding the large in-body title to maximize vertical reading space.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.showListTitleInHeader) != null ? _a2 : false).onChange(async (value) => {
         this.plugin.settings.showListTitleInHeader = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(appearanceEl).setName(t("setting_focused_lists_title") || "Appearance: Focused Lists").setDesc(t("setting_focused_lists_desc") || "Display focused list shortcuts and a quick selector next to the list title in the header. Disabled by default.").addToggle((toggle) => {
+    new import_obsidian27.Setting(appearanceEl).setName(t("setting_focused_lists_title") || "Appearance: Focused Lists").setDesc(t("setting_focused_lists_desc") || "Display focused list shortcuts and a quick selector next to the list title in the header. Disabled by default.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.enableFocusedLists) != null ? _a2 : false).onChange(async (value) => {
         this.plugin.settings.enableFocusedLists = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(appearanceEl).setName(t("setting_hidden_star_title") || "Task List: Hidden Star Mode").setDesc(t("setting_hidden_star_desc") || "Hide the star (favorite) icon on tasks in the task list and modals, while still allowing starring via task context menu (first item) or hover hotkey. Disabled by default.").addToggle((toggle) => {
+    new import_obsidian27.Setting(appearanceEl).setName(t("setting_hidden_star_title") || "Task List: Hidden Star Mode").setDesc(t("setting_hidden_star_desc") || "Hide the star (favorite) icon on tasks in the task list and modals, while still allowing starring via task context menu (first item) or hover hotkey. Disabled by default.").addToggle((toggle) => {
       var _a2, _b2;
       return toggle.setValue((_b2 = (_a2 = this.plugin.settings.hiddenStarMode) != null ? _a2 : this.plugin.settings.disableStars) != null ? _b2 : false).onChange(async (value) => {
         this.plugin.settings.hiddenStarMode = value;
@@ -68056,7 +73350,7 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(appearanceEl).setName(t("setting_task_weight_title") || "Task List: Task Weight Mode").setDesc(t("setting_task_weight_desc") || "Enable 1-9 priority score ranking for tasks (9 is highest, default is 5). When enabled, tasks are dynamically prioritized by weight. Use mouse wheel or click the badge to edit the weight directly.").addToggle((toggle) => {
+    new import_obsidian27.Setting(appearanceEl).setName(t("setting_task_weight_title") || "Task List: Task Weight Mode").setDesc(t("setting_task_weight_desc") || "Enable 1-9 priority score ranking for tasks (9 is highest, default is 5). When enabled, tasks are dynamically prioritized by weight. Use mouse wheel or click the badge to edit the weight directly.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.enableTaskWeightMode) != null ? _a2 : false).onChange(async (value) => {
         this.plugin.settings.enableTaskWeightMode = value;
@@ -68069,7 +73363,7 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
       t("settings_section_task_detail") || "Task Details & Subtasks",
       "Floating modal, full-screen behavior, step collapse, and badges"
     );
-    new import_obsidian24.Setting(detailEl).setName(t("setting_open_detail_modal_title") || "Task Details: Open in Floating Modal").setDesc(t("setting_open_detail_modal_desc") || "Open task details in a centered floating modal instead of expanding the right sidebar panel.").addToggle((toggle) => {
+    new import_obsidian27.Setting(detailEl).setName(t("setting_open_detail_modal_title") || "Task Details: Open in Floating Modal").setDesc(t("setting_open_detail_modal_desc") || "Open task details in a centered floating modal instead of expanding the right sidebar panel.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.openDetailInModal) != null ? _a2 : false).onChange(async (value) => {
         this.plugin.settings.openDetailInModal = value;
@@ -68083,7 +73377,7 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
         }
       });
     });
-    new import_obsidian24.Setting(detailEl).setName(t("setting_fullscreen_detail_modal_title") || "Task Details: Full-Screen Modal").setDesc(t("setting_fullscreen_detail_modal_desc") || "Open floating task details modal in full-screen mode (similar to Subtasks modal). When disabled, displays as a centered window card.").addToggle((toggle) => {
+    new import_obsidian27.Setting(detailEl).setName(t("setting_fullscreen_detail_modal_title") || "Task Details: Full-Screen Modal").setDesc(t("setting_fullscreen_detail_modal_desc") || "Open floating task details modal in full-screen mode (similar to Subtasks modal). When disabled, displays as a centered window card.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.fullscreenDetailModal) != null ? _a2 : true).onChange(async (value) => {
         this.plugin.settings.fullscreenDetailModal = value;
@@ -68093,21 +73387,21 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
         }
       });
     });
-    new import_obsidian24.Setting(detailEl).setName(t("setting_collapse_completed_steps_title") || "Task Details: Collapse Completed Subtasks in Floating Modal").setDesc(t("setting_collapse_completed_steps_desc") || "When enabled, completed checklist steps in the floating details modal automatically collapse into a compact single-line preview that can be clicked to expand. When disabled, completed steps remain fully expanded.").addToggle((toggle) => {
+    new import_obsidian27.Setting(detailEl).setName(t("setting_collapse_completed_steps_title") || "Task Details: Collapse Completed Subtasks in Floating Modal").setDesc(t("setting_collapse_completed_steps_desc") || "When enabled, completed checklist steps in the floating details modal automatically collapse into a compact single-line preview that can be clicked to expand. When disabled, completed steps remain fully expanded.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.collapseCompletedSteps) != null ? _a2 : true).onChange(async (value) => {
         this.plugin.settings.collapseCompletedSteps = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(detailEl).setName(t("setting_show_steps_progress_title") || "Task Details: Show Subtasks Progress Badge").setDesc(t("setting_show_steps_progress_desc") || "Display step completion progress badge (e.g. 0/3 steps completed) at the bottom of the subtasks floating modal. Disabled by default.").addToggle((toggle) => {
+    new import_obsidian27.Setting(detailEl).setName(t("setting_show_steps_progress_title") || "Task Details: Show Subtasks Progress Badge").setDesc(t("setting_show_steps_progress_desc") || "Display step completion progress badge (e.g. 0/3 steps completed) at the bottom of the subtasks floating modal. Disabled by default.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.showStepsProgressPill) != null ? _a2 : false).onChange(async (value) => {
         this.plugin.settings.showStepsProgressPill = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(detailEl).setName(t("setting_hide_detail_badge_title") || "Task Details: Hide Detail Note Badge").setDesc(t("setting_hide_detail_badge_desc") || "Hide the detail note badge (hoverable icon displaying task note preview) on task items in the task list and modals. Disabled by default.").addToggle((toggle) => {
+    new import_obsidian27.Setting(detailEl).setName(t("setting_hide_detail_badge_title") || "Task Details: Hide Detail Note Badge").setDesc(t("setting_hide_detail_badge_desc") || "Hide the detail note badge (hoverable icon displaying task note preview) on task items in the task list and modals. Disabled by default.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.hideDetailBadge) != null ? _a2 : false).onChange(async (value) => {
         this.plugin.settings.hideDetailBadge = value;
@@ -68115,7 +73409,7 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
         this.plugin.applySettings();
       });
     });
-    new import_obsidian24.Setting(detailEl).setName("Task Details: Ctrl+Hover Quick Peek").setDesc("Hold Ctrl (Cmd on macOS) while hovering a task title to pop up a sticky quick-peek card with full title, steps, and notes. Disabled by default to prevent accidental popups.").addToggle((toggle) => {
+    new import_obsidian27.Setting(detailEl).setName("Task Details: Ctrl+Hover Quick Peek").setDesc("Hold Ctrl (Cmd on macOS) while hovering a task title to pop up a sticky quick-peek card with full title, steps, and notes. Disabled by default to prevent accidental popups.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.enableCtrlHoverQuickPeek) != null ? _a2 : false).onChange(async (value) => {
         this.plugin.settings.enableCtrlHoverQuickPeek = value;
@@ -68128,7 +73422,7 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
       t("settings_section_quick_list") || "Quick List Board Modal",
       "Board layout mode, card width, spacing, search, and selection behavior"
     );
-    new import_obsidian24.Setting(quickListEl).setName("Quick List: Layout Mode").setDesc("Select layout mode for the Quick List modal: Grid (Auto Bin-Packing), Table (Custom Blueprint Grid), or Classic List.").addDropdown((dropdown) => {
+    new import_obsidian27.Setting(quickListEl).setName("Quick List: Layout Mode").setDesc("Select layout mode for the Quick List modal: Grid (Auto Bin-Packing), Table (Custom Blueprint Grid), or Classic List.").addDropdown((dropdown) => {
       var _a2;
       return dropdown.addOption("grid", "Grid Board (Auto)").addOption("table", "Table Board (Custom)").addOption("list", "Classic Single-Column List").setValue((_a2 = this.plugin.settings.quickListLayoutMode) != null ? _a2 : this.plugin.settings.quickListGridLayout ? "grid" : "list").onChange(async (value) => {
         const mode = value;
@@ -68137,49 +73431,49 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(quickListEl).setName(t("setting_quick_list_card_width_title") || "Quick List: Max Card Width").setDesc(t("setting_quick_list_card_width_desc") || "Maximum width (in px) for cards in the Quick List grid board layout. Prevents excessive horizontal empty space on large displays (default: 380px).").addSlider((slider) => {
+    new import_obsidian27.Setting(quickListEl).setName(t("setting_quick_list_card_width_title") || "Quick List: Max Card Width").setDesc(t("setting_quick_list_card_width_desc") || "Maximum width (in px) for cards in the Quick List grid board layout. Prevents excessive horizontal empty space on large displays (default: 380px).").addSlider((slider) => {
       var _a2;
       return slider.setLimits(220, 600, 10).setValue((_a2 = this.plugin.settings.quickListMaxCardWidth) != null ? _a2 : 380).setDynamicTooltip().onChange(async (value) => {
         this.plugin.settings.quickListMaxCardWidth = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(quickListEl).setName(t("setting_quick_list_col_gap_title") || "Quick List: Min Column Gap").setDesc(t("setting_quick_list_col_gap_desc") || "Minimum horizontal gap (in px) between columns in the Quick List grid board layout (default: 14px).").addSlider((slider) => {
+    new import_obsidian27.Setting(quickListEl).setName(t("setting_quick_list_col_gap_title") || "Quick List: Min Column Gap").setDesc(t("setting_quick_list_col_gap_desc") || "Minimum horizontal gap (in px) between columns in the Quick List grid board layout (default: 14px).").addSlider((slider) => {
       var _a2;
       return slider.setLimits(8, 64, 2).setValue((_a2 = this.plugin.settings.quickListMinColGap) != null ? _a2 : 14).setDynamicTooltip().onChange(async (value) => {
         this.plugin.settings.quickListMinColGap = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(quickListEl).setName(t("setting_quick_list_row_gap_title") || "Quick List: Min Row Gap").setDesc(t("setting_quick_list_row_gap_desc") || "Minimum vertical gap (in px) between stacked cards within the same column (default: 10px).").addSlider((slider) => {
+    new import_obsidian27.Setting(quickListEl).setName(t("setting_quick_list_row_gap_title") || "Quick List: Min Row Gap").setDesc(t("setting_quick_list_row_gap_desc") || "Minimum vertical gap (in px) between stacked cards within the same column (default: 10px).").addSlider((slider) => {
       var _a2;
       return slider.setLimits(6, 48, 2).setValue((_a2 = this.plugin.settings.quickListMinRowGap) != null ? _a2 : 10).setDynamicTooltip().onChange(async (value) => {
         this.plugin.settings.quickListMinRowGap = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(quickListEl).setName(t("setting_quick_list_focus_center_title") || "Quick List: Focus Center List on Open").setDesc(t("setting_quick_list_focus_center_desc") || "Automatically focus the visually centered list when opening the Quick List board instead of the top-left list, enabling immediate multi-directional arrow navigation.").addToggle((toggle) => {
+    new import_obsidian27.Setting(quickListEl).setName(t("setting_quick_list_focus_center_title") || "Quick List: Focus Center List on Open").setDesc(t("setting_quick_list_focus_center_desc") || "Automatically focus the visually centered list when opening the Quick List board instead of the top-left list, enabling immediate multi-directional arrow navigation.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.quickListFocusCenter) != null ? _a2 : false).onChange(async (value) => {
         this.plugin.settings.quickListFocusCenter = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(quickListEl).setName(t("setting_quick_list_search_mode_title") || "Quick List: Search Mode").setDesc(t("setting_quick_list_search_mode_desc") || "Choose whether the search bar in the Quick List modal searches lists or tasks by default.").addDropdown((dropdown) => {
+    new import_obsidian27.Setting(quickListEl).setName(t("setting_quick_list_search_mode_title") || "Quick List: Search Mode").setDesc(t("setting_quick_list_search_mode_desc") || "Choose whether the search bar in the Quick List modal searches lists or tasks by default.").addDropdown((dropdown) => {
       var _a2;
       return dropdown.addOption("list", "Search Lists").addOption("task", "Search Tasks").setValue((_a2 = this.plugin.settings.quickListSearchMode) != null ? _a2 : "list").onChange(async (value) => {
         this.plugin.settings.quickListSearchMode = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(quickListEl).setName(t("setting_quick_list_title_align_title") || "Quick List: Title Alignment").setDesc(t("setting_quick_list_title_align_desc") || "Choose whether list and group titles in the Quick List modal are centered or aligned to the left.").addDropdown((dropdown) => {
+    new import_obsidian27.Setting(quickListEl).setName(t("setting_quick_list_title_align_title") || "Quick List: Title Alignment").setDesc(t("setting_quick_list_title_align_desc") || "Choose whether list and group titles in the Quick List modal are centered or aligned to the left.").addDropdown((dropdown) => {
       var _a2;
       return dropdown.addOption("center", "Center (Default)").addOption("left", "Left").setValue((_a2 = this.plugin.settings.quickListTitleAlignment) != null ? _a2 : "center").onChange(async (value) => {
         this.plugin.settings.quickListTitleAlignment = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(quickListEl).setName(t("setting_quick_task_action_title") || "Quick List: Quick Task Modal Action").setDesc(t("setting_quick_task_action_desc") || "Choose whether selecting a task/list in the Quick Task Modal manages it directly in the popup or navigates and reveals it in the main workspace.").addDropdown((dropdown) => {
+    new import_obsidian27.Setting(quickListEl).setName(t("setting_quick_task_action_title") || "Quick List: Quick Task Modal Action").setDesc(t("setting_quick_task_action_desc") || "Choose whether selecting a task/list in the Quick Task Modal manages it directly in the popup or navigates and reveals it in the main workspace.").addDropdown((dropdown) => {
       var _a2;
       return dropdown.addOption("direct", "Direct In-Modal Management (Toggle & Add in popup)").addOption("navigate", "Navigate Workspace (Open list & details in workspace)").setValue((_a2 = this.plugin.settings.quickModalAction) != null ? _a2 : "direct").onChange(async (value) => {
         this.plugin.settings.quickModalAction = value;
@@ -68192,7 +73486,7 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
       t("settings_section_sidebar") || "Sidebar Behavior",
       "Left sidebar visibility, drag expansion, and auto-collapse timing"
     );
-    new import_obsidian24.Setting(sidebarEl).setName(t("setting_hide_left_sidebar_title") || "Sidebar: Hide Left Sidebar (Floating UI Mode)").setDesc(t("setting_hide_left_sidebar_desc") || "Hide the left sidebar list view completely. Navigate lists using the Quick List Floating UI (modal). Recommended to bind a hotkey for quick access.").addToggle((toggle) => {
+    new import_obsidian27.Setting(sidebarEl).setName(t("setting_hide_left_sidebar_title") || "Sidebar: Hide Left Sidebar (Floating UI Mode)").setDesc(t("setting_hide_left_sidebar_desc") || "Hide the left sidebar list view completely. Navigate lists using the Quick List Floating UI (modal). Recommended to bind a hotkey for quick access.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.hideLeftSidebar) != null ? _a2 : false).onChange(async (value) => {
         this.plugin.settings.hideLeftSidebar = value;
@@ -68201,25 +73495,25 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
         await this.plugin.handleHideLeftSidebarChanged(value);
       });
     });
-    new import_obsidian24.Setting(sidebarEl).setName(t("setting_auto_expand_sidebar_on_drag_title") || "Sidebar: Auto-Expand on Task Drag").setDesc(t("setting_auto_expand_sidebar_on_drag_desc") || "Temporarily expand the left sidebar when dragging a task to easily move it to other lists, and auto-collapse on release (if it was collapsed). If the sidebar is already open with Fluent Tasks, it only reveals the list.").addToggle((toggle) => {
+    new import_obsidian27.Setting(sidebarEl).setName(t("setting_auto_expand_sidebar_on_drag_title") || "Sidebar: Auto-Expand on Task Drag").setDesc(t("setting_auto_expand_sidebar_on_drag_desc") || "Temporarily expand the left sidebar when dragging a task to easily move it to other lists, and auto-collapse on release (if it was collapsed). If the sidebar is already open with Fluent Tasks, it only reveals the list.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.autoExpandSidebarOnDrag) != null ? _a2 : false).onChange(async (value) => {
         this.plugin.settings.autoExpandSidebarOnDrag = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(sidebarEl).setName("Sidebar: Only Expand Near Left Edge on Drag").setDesc("When dragging a task, only expand the left sidebar if the cursor is dragged near the far left edge of the screen, instead of expanding immediately. Keeps in-list task reordering clean and distraction-free.").addToggle((toggle) => {
+    new import_obsidian27.Setting(sidebarEl).setName("Sidebar: Only Expand Near Left Edge on Drag").setDesc("When dragging a task, only expand the left sidebar if the cursor is dragged near the far left edge of the screen, instead of expanding immediately. Keeps in-list task reordering clean and distraction-free.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.dragToEdgeToExpandSidebar) != null ? _a2 : false).onChange(async (value) => {
         this.plugin.settings.dragToEdgeToExpandSidebar = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(sidebarEl).setName(t("setting_auto_expand_focus_title") || "Sidebar: Auto-Expand on Tab Focus").setDesc(t("setting_auto_expand_focus_desc") || "Automatically expand the left sidebar list panel when switching to Fluent Tasks tab (via Ctrl+Tab, Ctrl+Shift+Tab, or clicking the tab).").addToggle((toggle) => toggle.setValue(this.plugin.settings.autoExpandSidebar).onChange(async (value) => {
+    new import_obsidian27.Setting(sidebarEl).setName(t("setting_auto_expand_focus_title") || "Sidebar: Auto-Expand on Tab Focus").setDesc(t("setting_auto_expand_focus_desc") || "Automatically expand the left sidebar list panel when switching to Fluent Tasks tab (via Ctrl+Tab, Ctrl+Shift+Tab, or clicking the tab).").addToggle((toggle) => toggle.setValue(this.plugin.settings.autoExpandSidebar).onChange(async (value) => {
       this.plugin.settings.autoExpandSidebar = value;
       await this.plugin.saveSettings();
     }));
-    new import_obsidian24.Setting(sidebarEl).setName(t("setting_auto_collapse_switch_title") || "Sidebar: Auto-Collapse on Tab Switch").setDesc(t("setting_auto_collapse_switch_desc") || "Automatically collapse the sidebar when switching away to other tabs (notes, settings) if the sidebar is currently displaying Fluent Tasks.").addToggle((toggle) => {
+    new import_obsidian27.Setting(sidebarEl).setName(t("setting_auto_collapse_switch_title") || "Sidebar: Auto-Collapse on Tab Switch").setDesc(t("setting_auto_collapse_switch_desc") || "Automatically collapse the sidebar when switching away to other tabs (notes, settings) if the sidebar is currently displaying Fluent Tasks.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.autoCollapseSidebarOnSwitch) != null ? _a2 : true).onChange(async (value) => {
         this.plugin.settings.autoCollapseSidebarOnSwitch = value;
@@ -68232,7 +73526,7 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
       t("settings_section_system") || "System & Workflow",
       "AI archive directive, external links, search filter, undo timer, and ribbon"
     );
-    new import_obsidian24.Setting(systemEl).setName(t("setting_inject_ai_directive_title") || "AI Directive for Completed Tasks (Archive Guardrail)").setDesc(t("setting_inject_ai_directive_desc") || "Automatically group completed tasks at the bottom of the Markdown file and inject an AI agent directive block above them, instructing external AI assistants to treat completed items as archived/disabled drafts rather than active specifications. Enabled by default.").addToggle((toggle) => {
+    new import_obsidian27.Setting(systemEl).setName(t("setting_inject_ai_directive_title") || "AI Directive for Completed Tasks (Archive Guardrail)").setDesc(t("setting_inject_ai_directive_desc") || "Automatically group completed tasks at the bottom of the Markdown file and inject an AI agent directive block above them, instructing external AI assistants to treat completed items as archived/disabled drafts rather than active specifications. Enabled by default.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.injectAiArchiveDirective) != null ? _a2 : true).onChange(async (value) => {
         this.plugin.settings.injectAiArchiveDirective = value;
@@ -68240,25 +73534,25 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(systemEl).setName("System: Open external TodoData list links in Fluent Tasks").setDesc("When enabled (off by default), external links opening top-level TodoData list markdown files (e.g. obsidian://open) redirect to the Fluent Tasks view instead of the raw Markdown editor, without interrupting in-app search results.").addToggle((toggle) => {
+    new import_obsidian27.Setting(systemEl).setName("System: Open external TodoData list links in Fluent Tasks").setDesc("When enabled (off by default), external links opening top-level TodoData list markdown files (e.g. obsidian://open) redirect to the Fluent Tasks view instead of the raw Markdown editor, without interrupting in-app search results.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.openListFilesInPluginView) != null ? _a2 : false).onChange(async (value) => {
         this.plugin.settings.openListFilesInPluginView = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(systemEl).setName(t("setting_search_hide_completed_title") || "System: Search Hide Completed Tasks").setDesc(t("setting_search_hide_completed_desc") || "When searching, hide completed tasks by default. Can also be toggled directly in the search modal.").addToggle((toggle) => toggle.setValue(this.plugin.settings.searchHideCompleted).onChange(async (value) => {
+    new import_obsidian27.Setting(systemEl).setName(t("setting_search_hide_completed_title") || "System: Search Hide Completed Tasks").setDesc(t("setting_search_hide_completed_desc") || "When searching, hide completed tasks by default. Can also be toggled directly in the search modal.").addToggle((toggle) => toggle.setValue(this.plugin.settings.searchHideCompleted).onChange(async (value) => {
       this.plugin.settings.searchHideCompleted = value;
       await this.plugin.saveSettings();
     }));
-    new import_obsidian24.Setting(systemEl).setName(t("setting_undo_duration_title") || "System: Deletion Undo Duration").setDesc(t("setting_undo_duration_desc") || "Duration in seconds that the floating undo toast remains visible after deleting a task, step, or list (default: 2.5s).").addSlider((slider) => {
+    new import_obsidian27.Setting(systemEl).setName(t("setting_undo_duration_title") || "System: Deletion Undo Duration").setDesc(t("setting_undo_duration_desc") || "Duration in seconds that the floating undo toast remains visible after deleting a task, step, or list (default: 2.5s).").addSlider((slider) => {
       var _a2;
       return slider.setLimits(0.1, 10, 0.1).setValue((_a2 = this.plugin.settings.undoDurationSeconds) != null ? _a2 : 2.5).setDynamicTooltip().onChange(async (value) => {
         this.plugin.settings.undoDurationSeconds = value;
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian24.Setting(systemEl).setName(t("setting_hide_ribbon_title") || "System: Hide Ribbon Icon").setDesc(t("setting_hide_ribbon_desc") || "Hide the Fluent Tasks icon in the left ribbon.").addToggle((toggle) => {
+    new import_obsidian27.Setting(systemEl).setName(t("setting_hide_ribbon_title") || "System: Hide Ribbon Icon").setDesc(t("setting_hide_ribbon_desc") || "Hide the Fluent Tasks icon in the left ribbon.").addToggle((toggle) => {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.hideRibbonIcon) != null ? _a2 : false).onChange(async (value) => {
         this.plugin.settings.hideRibbonIcon = value;
@@ -68270,26 +73564,26 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
 };
 
 // src/modals/QuickTaskModal.ts
-var import_obsidian26 = require("obsidian");
+var import_obsidian29 = require("obsidian");
 
 // src/modals/QuickTaskModalView.svelte
-var import_obsidian25 = require("obsidian");
-function get_each_context11(ctx, list, i) {
+var import_obsidian28 = require("obsidian");
+function get_each_context13(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[195] = list[i];
   return child_ctx;
 }
-function get_each_context_34(ctx, list, i) {
+function get_each_context_35(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[204] = list[i];
   return child_ctx;
 }
-function get_each_context_44(ctx, list, i) {
+function get_each_context_45(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[201] = list[i];
   return child_ctx;
 }
-function get_each_context_54(ctx, list, i) {
+function get_each_context_55(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[204] = list[i];
   return child_ctx;
@@ -68299,12 +73593,12 @@ function get_each_context_64(ctx, list, i) {
   child_ctx[201] = list[i];
   return child_ctx;
 }
-function get_each_context_15(ctx, list, i) {
+function get_each_context_17(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[198] = list[i];
   return child_ctx;
 }
-function get_each_context_24(ctx, list, i) {
+function get_each_context_25(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[201] = list[i];
   return child_ctx;
@@ -68352,7 +73646,7 @@ function create_if_block_425(ctx) {
     }
   };
 }
-function create_if_block_416(ctx) {
+function create_if_block_418(ctx) {
   let button;
   let mounted;
   let dispose;
@@ -68525,7 +73819,7 @@ function create_if_block_404(ctx) {
     }
   };
 }
-function create_else_block_94(ctx) {
+function create_else_block_95(ctx) {
   var _a;
   let div;
   let span;
@@ -68541,7 +73835,7 @@ function create_else_block_94(ctx) {
       ctx2[213].id
     )
       return create_if_block_394;
-    return create_else_block_104;
+    return create_else_block_105;
   }
   let current_block_type = select_block_type_3(ctx, [-1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block0 = current_block_type(ctx);
@@ -68793,7 +74087,7 @@ function create_else_block_94(ctx) {
     }
   };
 }
-function create_if_block_335(ctx) {
+function create_if_block_336(ctx) {
   let div1;
   let div0;
   let span;
@@ -68823,7 +74117,7 @@ function create_if_block_335(ctx) {
       ctx2[213].id
     )
       return create_if_block_374;
-    return create_else_block_84;
+    return create_else_block_85;
   }
   let current_block_type = select_block_type_1(ctx, [-1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block0 = current_block_type(ctx);
@@ -68869,7 +74163,7 @@ function create_if_block_335(ctx) {
   let if_block1 = (
     /*item*/
     ctx[213].isExpanded && /*item*/
-    ctx[213].items && create_if_block_344(ctx)
+    ctx[213].items && create_if_block_345(ctx)
   );
   return {
     c() {
@@ -68964,7 +74258,7 @@ function create_if_block_335(ctx) {
         if (if_block1) {
           if_block1.p(ctx, dirty);
         } else {
-          if_block1 = create_if_block_344(ctx);
+          if_block1 = create_if_block_345(ctx);
           if_block1.c();
           if_block1.m(div1, t3);
         }
@@ -69021,7 +74315,7 @@ function create_if_block_335(ctx) {
     }
   };
 }
-function create_else_block_104(ctx) {
+function create_else_block_105(ctx) {
   let span;
   let t_1_value = (
     /*item*/
@@ -69144,7 +74438,7 @@ function create_if_block_384(ctx) {
     }
   };
 }
-function create_else_block_84(ctx) {
+function create_else_block_85(ctx) {
   let span;
   let t_1_value = (
     /*item*/
@@ -69249,7 +74543,7 @@ function create_if_block_374(ctx) {
     }
   };
 }
-function create_if_block_344(ctx) {
+function create_if_block_345(ctx) {
   let div;
   let each_blocks = [];
   let each_1_lookup = /* @__PURE__ */ new Map();
@@ -69304,7 +74598,7 @@ function create_if_block_344(ctx) {
     }
   };
 }
-function create_else_block_74(ctx) {
+function create_else_block_75(ctx) {
   let span;
   let t_1_value = (
     /*child*/
@@ -69443,7 +74737,7 @@ function create_each_block_83(key_1, ctx) {
       ctx2[216].id
     )
       return create_if_block_364;
-    return create_else_block_74;
+    return create_else_block_75;
   }
   let current_block_type = select_block_type_2(ctx, [-1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block0 = current_block_type(ctx);
@@ -69706,8 +75000,8 @@ function create_each_block_73(key_1, ctx) {
       /*item*/
       ctx2[213].type === "group"
     )
-      return create_if_block_335;
-    return create_else_block_94;
+      return create_if_block_336;
+    return create_else_block_95;
   }
   let current_block_type = select_block_type(ctx, [-1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -69747,7 +75041,7 @@ function create_each_block_73(key_1, ctx) {
     }
   };
 }
-function create_else_block_64(ctx) {
+function create_else_block_65(ctx) {
   let div2;
   let div0;
   let t2;
@@ -69803,7 +75097,7 @@ function create_else_block_64(ctx) {
     }
   };
 }
-function create_if_block_325(ctx) {
+function create_if_block_326(ctx) {
   let div;
   let input;
   let mounted;
@@ -69865,7 +75159,7 @@ function create_if_block_325(ctx) {
     }
   };
 }
-function create_if_block_316(ctx) {
+function create_if_block_319(ctx) {
   let div;
   let input;
   let mounted;
@@ -69927,7 +75221,7 @@ function create_if_block_316(ctx) {
     }
   };
 }
-function create_else_block_55(ctx) {
+function create_else_block_56(ctx) {
   let t_1;
   return {
     c() {
@@ -69944,7 +75238,7 @@ function create_else_block_55(ctx) {
     }
   };
 }
-function create_if_block_304(ctx) {
+function create_if_block_305(ctx) {
   let t0_value = (
     /*selectedCategory*/
     ctx[9].name + ""
@@ -69990,7 +75284,7 @@ function create_if_block_304(ctx) {
     }
   };
 }
-function create_if_block_294(ctx) {
+function create_if_block_295(ctx) {
   let t0;
   let t1_value = (
     /*searchResults*/
@@ -70024,7 +75318,7 @@ function create_if_block_294(ctx) {
     }
   };
 }
-function create_if_block_284(ctx) {
+function create_if_block_285(ctx) {
   let div;
   let textarea;
   let textarea_placeholder_value;
@@ -70112,7 +75406,7 @@ function create_if_block_284(ctx) {
     }
   };
 }
-function create_else_block_27(ctx) {
+function create_else_block_29(ctx) {
   let div;
   let each_blocks = [];
   let each_1_lookup = /* @__PURE__ */ new Map();
@@ -70127,13 +75421,13 @@ function create_else_block_27(ctx) {
     ctx2[204].id
   );
   for (let i = 0; i < each_value_5.length; i += 1) {
-    let child_ctx = get_each_context_54(ctx, each_value_5, i);
+    let child_ctx = get_each_context_55(ctx, each_value_5, i);
     let key = get_key(child_ctx);
-    each_1_lookup.set(key, each_blocks[i] = create_each_block_54(key, child_ctx));
+    each_1_lookup.set(key, each_blocks[i] = create_each_block_55(key, child_ctx));
   }
   let if_block = (
     /*completedTasks*/
-    ctx[5].length > 0 && create_if_block_137(ctx)
+    ctx[5].length > 0 && create_if_block_138(ctx)
   );
   return {
     c() {
@@ -70168,7 +75462,7 @@ function create_else_block_27(ctx) {
           /*incompleteTasks*/
           ctx2[4]
         );
-        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_5, each_1_lookup, div, destroy_block, create_each_block_54, null, get_each_context_54);
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_5, each_1_lookup, div, destroy_block, create_each_block_55, null, get_each_context_55);
       }
       if (
         /*completedTasks*/
@@ -70177,7 +75471,7 @@ function create_else_block_27(ctx) {
         if (if_block) {
           if_block.p(ctx2, dirty);
         } else {
-          if_block = create_if_block_137(ctx2);
+          if_block = create_if_block_138(ctx2);
           if_block.c();
           if_block.m(if_block_anchor.parentNode, if_block_anchor);
         }
@@ -70200,7 +75494,7 @@ function create_else_block_27(ctx) {
     }
   };
 }
-function create_if_block_127(ctx) {
+function create_if_block_128(ctx) {
   let div;
   return {
     c() {
@@ -70219,15 +75513,15 @@ function create_if_block_127(ctx) {
     }
   };
 }
-function create_if_block_516(ctx) {
+function create_if_block_518(ctx) {
   let if_block_anchor;
   function select_block_type_7(ctx2, dirty) {
     if (
       /*searchResults*/
       ctx2[7].length === 0
     )
-      return create_if_block_616;
-    return create_else_block11;
+      return create_if_block_618;
+    return create_else_block13;
   }
   let current_block_type = select_block_type_7(ctx, [-1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -70260,7 +75554,7 @@ function create_if_block_516(ctx) {
     }
   };
 }
-function create_if_block_254(ctx) {
+function create_if_block_255(ctx) {
   let div;
   let t_1;
   let show_if = !/*hideDetailBadge*/
@@ -70270,9 +75564,9 @@ function create_if_block_254(ctx) {
   let if_block0 = (
     /*task*/
     ctx[204].steps && /*task*/
-    ctx[204].steps.length > 0 && create_if_block_274(ctx)
+    ctx[204].steps.length > 0 && create_if_block_275(ctx)
   );
-  let if_block1 = show_if && create_if_block_264(ctx);
+  let if_block1 = show_if && create_if_block_265(ctx);
   return {
     c() {
       div = element("div");
@@ -70300,7 +75594,7 @@ function create_if_block_254(ctx) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
         } else {
-          if_block0 = create_if_block_274(ctx2);
+          if_block0 = create_if_block_275(ctx2);
           if_block0.c();
           if_block0.m(div, t_1);
         }
@@ -70318,7 +75612,7 @@ function create_if_block_254(ctx) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
         } else {
-          if_block1 = create_if_block_264(ctx2);
+          if_block1 = create_if_block_265(ctx2);
           if_block1.c();
           if_block1.m(div, null);
         }
@@ -70338,11 +75632,11 @@ function create_if_block_254(ctx) {
     }
   };
 }
-function create_if_block_274(ctx) {
+function create_if_block_275(ctx) {
   let span;
   let t0_value = (
     /*task*/
-    ctx[204].steps.filter(func2).length + ""
+    ctx[204].steps.filter(func3).length + ""
   );
   let t0;
   let t1;
@@ -70383,7 +75677,7 @@ function create_if_block_274(ctx) {
       attr(span, "role", "button");
       attr(span, "tabindex", "0");
       attr(span, "title", span_title_value = "Subtasks (" + /*task*/
-      ctx[204].steps.filter(func_12).length + "/" + /*task*/
+      ctx[204].steps.filter(func_13).length + "/" + /*task*/
       ctx[204].steps.length + ")");
     },
     m(target, anchor) {
@@ -70409,7 +75703,7 @@ function create_if_block_274(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*incompleteTasks*/
       16 && t0_value !== (t0_value = /*task*/
-      ctx[204].steps.filter(func2).length + ""))
+      ctx[204].steps.filter(func3).length + ""))
         set_data(t0, t0_value);
       if (dirty[0] & /*incompleteTasks*/
       16 && t2_value !== (t2_value = /*task*/
@@ -70417,7 +75711,7 @@ function create_if_block_274(ctx) {
         set_data(t2, t2_value);
       if (dirty[0] & /*incompleteTasks*/
       16 && span_title_value !== (span_title_value = "Subtasks (" + /*task*/
-      ctx[204].steps.filter(func_12).length + "/" + /*task*/
+      ctx[204].steps.filter(func_13).length + "/" + /*task*/
       ctx[204].steps.length + ")")) {
         attr(span, "title", span_title_value);
       }
@@ -70431,7 +75725,7 @@ function create_if_block_274(ctx) {
     }
   };
 }
-function create_if_block_264(ctx) {
+function create_if_block_265(ctx) {
   let span;
   let mounted;
   let dispose;
@@ -70491,7 +75785,7 @@ function create_if_block_264(ctx) {
     }
   };
 }
-function create_if_block_244(ctx) {
+function create_if_block_245(ctx) {
   let span1;
   let svg;
   let path;
@@ -70551,7 +75845,7 @@ function create_if_block_244(ctx) {
     }
   };
 }
-function create_if_block_236(ctx) {
+function create_if_block_237(ctx) {
   let span;
   let mounted;
   let dispose;
@@ -70600,7 +75894,7 @@ function create_if_block_236(ctx) {
     }
   };
 }
-function create_else_block_46(ctx) {
+function create_else_block_47(ctx) {
   let svg;
   let path0;
   let path1;
@@ -70632,7 +75926,7 @@ function create_else_block_46(ctx) {
     }
   };
 }
-function create_if_block_226(ctx) {
+function create_if_block_227(ctx) {
   let svg;
   let path;
   let polyline0;
@@ -70692,8 +75986,8 @@ function create_each_block_64(ctx) {
       /*badge*/
       ctx2[201].isDedicated
     )
-      return create_if_block_226;
-    return create_else_block_46;
+      return create_if_block_227;
+    return create_else_block_47;
   }
   let current_block_type = select_block_type_9(ctx, [-1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -70812,7 +76106,7 @@ function create_each_block_64(ctx) {
     }
   };
 }
-function create_if_block_217(ctx) {
+function create_if_block_2110(ctx) {
   let span;
   let t_1_value = (
     /*task*/
@@ -70877,7 +76171,7 @@ function create_if_block_217(ctx) {
     }
   };
 }
-function create_each_block_54(key_1, ctx) {
+function create_each_block_55(key_1, ctx) {
   var _a;
   let div;
   let input;
@@ -70915,15 +76209,15 @@ function create_each_block_54(key_1, ctx) {
       )
     );
   }
-  let if_block0 = show_if && create_if_block_254(ctx);
+  let if_block0 = show_if && create_if_block_255(ctx);
   let if_block1 = (
     /*selectedCategory*/
     ((_a = ctx[9]) == null ? void 0 : _a.filepath) === STARRED_CATEGORY_PATH && /*task*/
-    ctx[204].sourceCategoryName && create_if_block_244(ctx)
+    ctx[204].sourceCategoryName && create_if_block_245(ctx)
   );
   let if_block2 = (
     /*task*/
-    ctx[204].why && create_if_block_236(ctx)
+    ctx[204].why && create_if_block_237(ctx)
   );
   let each_value_6 = ensure_array_like(
     /*getQuickTaskNoteBadges*/
@@ -70937,7 +76231,7 @@ function create_each_block_54(key_1, ctx) {
     each_blocks[i] = create_each_block_64(get_each_context_64(ctx, each_value_6, i));
   }
   let if_block3 = !/*hiddenStarMode*/
-  ctx[25] && create_if_block_217(ctx);
+  ctx[25] && create_if_block_2110(ctx);
   function dragstart_handler_3(...args) {
     return (
       /*dragstart_handler_3*/
@@ -71100,7 +76394,7 @@ function create_each_block_54(key_1, ctx) {
         if (if_block0) {
           if_block0.p(ctx, dirty);
         } else {
-          if_block0 = create_if_block_254(ctx);
+          if_block0 = create_if_block_255(ctx);
           if_block0.c();
           if_block0.m(div, t3);
         }
@@ -71116,7 +76410,7 @@ function create_each_block_54(key_1, ctx) {
         if (if_block1) {
           if_block1.p(ctx, dirty);
         } else {
-          if_block1 = create_if_block_244(ctx);
+          if_block1 = create_if_block_245(ctx);
           if_block1.c();
           if_block1.m(div, t4);
         }
@@ -71131,7 +76425,7 @@ function create_each_block_54(key_1, ctx) {
         if (if_block2) {
           if_block2.p(ctx, dirty);
         } else {
-          if_block2 = create_if_block_236(ctx);
+          if_block2 = create_if_block_237(ctx);
           if_block2.c();
           if_block2.m(div, t5);
         }
@@ -71170,7 +76464,7 @@ function create_each_block_54(key_1, ctx) {
         if (if_block3) {
           if_block3.p(ctx, dirty);
         } else {
-          if_block3 = create_if_block_217(ctx);
+          if_block3 = create_if_block_2110(ctx);
           if_block3.c();
           if_block3.m(div, t7);
         }
@@ -71224,7 +76518,7 @@ function create_each_block_54(key_1, ctx) {
     }
   };
 }
-function create_if_block_137(ctx) {
+function create_if_block_138(ctx) {
   let div0;
   let t0;
   let t1_value = (
@@ -71246,9 +76540,9 @@ function create_if_block_137(ctx) {
     ctx2[204].id
   );
   for (let i = 0; i < each_value_3.length; i += 1) {
-    let child_ctx = get_each_context_34(ctx, each_value_3, i);
+    let child_ctx = get_each_context_35(ctx, each_value_3, i);
     let key = get_key(child_ctx);
-    each_1_lookup.set(key, each_blocks[i] = create_each_block_34(key, child_ctx));
+    each_1_lookup.set(key, each_blocks[i] = create_each_block_35(key, child_ctx));
   }
   return {
     c() {
@@ -71290,7 +76584,7 @@ function create_if_block_137(ctx) {
           /*completedTasks*/
           ctx2[5]
         );
-        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_3, each_1_lookup, div1, destroy_block, create_each_block_34, null, get_each_context_34);
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_3, each_1_lookup, div1, destroy_block, create_each_block_35, null, get_each_context_35);
       }
     },
     d(detaching) {
@@ -71305,7 +76599,7 @@ function create_if_block_137(ctx) {
     }
   };
 }
-function create_if_block_185(ctx) {
+function create_if_block_186(ctx) {
   let div;
   let t_1;
   let show_if = !/*hideDetailBadge*/
@@ -71315,9 +76609,9 @@ function create_if_block_185(ctx) {
   let if_block0 = (
     /*task*/
     ctx[204].steps && /*task*/
-    ctx[204].steps.length > 0 && create_if_block_205(ctx)
+    ctx[204].steps.length > 0 && create_if_block_206(ctx)
   );
-  let if_block1 = show_if && create_if_block_195(ctx);
+  let if_block1 = show_if && create_if_block_196(ctx);
   return {
     c() {
       div = element("div");
@@ -71345,7 +76639,7 @@ function create_if_block_185(ctx) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
         } else {
-          if_block0 = create_if_block_205(ctx2);
+          if_block0 = create_if_block_206(ctx2);
           if_block0.c();
           if_block0.m(div, t_1);
         }
@@ -71363,7 +76657,7 @@ function create_if_block_185(ctx) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
         } else {
-          if_block1 = create_if_block_195(ctx2);
+          if_block1 = create_if_block_196(ctx2);
           if_block1.c();
           if_block1.m(div, null);
         }
@@ -71383,11 +76677,11 @@ function create_if_block_185(ctx) {
     }
   };
 }
-function create_if_block_205(ctx) {
+function create_if_block_206(ctx) {
   let span;
   let t0_value = (
     /*task*/
-    ctx[204].steps.filter(func_2).length + ""
+    ctx[204].steps.filter(func_22).length + ""
   );
   let t0;
   let t1;
@@ -71428,7 +76722,7 @@ function create_if_block_205(ctx) {
       attr(span, "role", "button");
       attr(span, "tabindex", "0");
       attr(span, "title", span_title_value = "Subtasks (" + /*task*/
-      ctx[204].steps.filter(func_3).length + "/" + /*task*/
+      ctx[204].steps.filter(func_32).length + "/" + /*task*/
       ctx[204].steps.length + ")");
     },
     m(target, anchor) {
@@ -71454,7 +76748,7 @@ function create_if_block_205(ctx) {
       ctx = new_ctx;
       if (dirty[0] & /*completedTasks*/
       32 && t0_value !== (t0_value = /*task*/
-      ctx[204].steps.filter(func_2).length + ""))
+      ctx[204].steps.filter(func_22).length + ""))
         set_data(t0, t0_value);
       if (dirty[0] & /*completedTasks*/
       32 && t2_value !== (t2_value = /*task*/
@@ -71462,7 +76756,7 @@ function create_if_block_205(ctx) {
         set_data(t2, t2_value);
       if (dirty[0] & /*completedTasks*/
       32 && span_title_value !== (span_title_value = "Subtasks (" + /*task*/
-      ctx[204].steps.filter(func_3).length + "/" + /*task*/
+      ctx[204].steps.filter(func_32).length + "/" + /*task*/
       ctx[204].steps.length + ")")) {
         attr(span, "title", span_title_value);
       }
@@ -71476,7 +76770,7 @@ function create_if_block_205(ctx) {
     }
   };
 }
-function create_if_block_195(ctx) {
+function create_if_block_196(ctx) {
   let span;
   let mounted;
   let dispose;
@@ -71536,7 +76830,7 @@ function create_if_block_195(ctx) {
     }
   };
 }
-function create_if_block_176(ctx) {
+function create_if_block_177(ctx) {
   let span1;
   let svg;
   let path;
@@ -71596,7 +76890,7 @@ function create_if_block_176(ctx) {
     }
   };
 }
-function create_if_block_166(ctx) {
+function create_if_block_167(ctx) {
   let span;
   let mounted;
   let dispose;
@@ -71645,7 +76939,7 @@ function create_if_block_166(ctx) {
     }
   };
 }
-function create_else_block_37(ctx) {
+function create_else_block_39(ctx) {
   let svg;
   let path0;
   let path1;
@@ -71677,7 +76971,7 @@ function create_else_block_37(ctx) {
     }
   };
 }
-function create_if_block_156(ctx) {
+function create_if_block_157(ctx) {
   let svg;
   let path;
   let polyline0;
@@ -71727,7 +77021,7 @@ function create_if_block_156(ctx) {
     }
   };
 }
-function create_each_block_44(ctx) {
+function create_each_block_45(ctx) {
   let span;
   let span_title_value;
   let mounted;
@@ -71737,8 +77031,8 @@ function create_each_block_44(ctx) {
       /*badge*/
       ctx2[201].isDedicated
     )
-      return create_if_block_156;
-    return create_else_block_37;
+      return create_if_block_157;
+    return create_else_block_39;
   }
   let current_block_type = select_block_type_10(ctx, [-1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -71857,7 +77151,7 @@ function create_each_block_44(ctx) {
     }
   };
 }
-function create_if_block_146(ctx) {
+function create_if_block_147(ctx) {
   let span;
   let t_1_value = (
     /*task*/
@@ -71922,7 +77216,7 @@ function create_if_block_146(ctx) {
     }
   };
 }
-function create_each_block_34(key_1, ctx) {
+function create_each_block_35(key_1, ctx) {
   var _a;
   let div;
   let input;
@@ -71960,15 +77254,15 @@ function create_each_block_34(key_1, ctx) {
       )
     );
   }
-  let if_block0 = show_if && create_if_block_185(ctx);
+  let if_block0 = show_if && create_if_block_186(ctx);
   let if_block1 = (
     /*selectedCategory*/
     ((_a = ctx[9]) == null ? void 0 : _a.filepath) === STARRED_CATEGORY_PATH && /*task*/
-    ctx[204].sourceCategoryName && create_if_block_176(ctx)
+    ctx[204].sourceCategoryName && create_if_block_177(ctx)
   );
   let if_block2 = (
     /*task*/
-    ctx[204].why && create_if_block_166(ctx)
+    ctx[204].why && create_if_block_167(ctx)
   );
   let each_value_4 = ensure_array_like(
     /*getQuickTaskNoteBadges*/
@@ -71979,10 +77273,10 @@ function create_each_block_34(key_1, ctx) {
   );
   let each_blocks = [];
   for (let i = 0; i < each_value_4.length; i += 1) {
-    each_blocks[i] = create_each_block_44(get_each_context_44(ctx, each_value_4, i));
+    each_blocks[i] = create_each_block_45(get_each_context_45(ctx, each_value_4, i));
   }
   let if_block3 = !/*hiddenStarMode*/
-  ctx[25] && create_if_block_146(ctx);
+  ctx[25] && create_if_block_147(ctx);
   function dragstart_handler_4(...args) {
     return (
       /*dragstart_handler_4*/
@@ -72145,7 +77439,7 @@ function create_each_block_34(key_1, ctx) {
         if (if_block0) {
           if_block0.p(ctx, dirty);
         } else {
-          if_block0 = create_if_block_185(ctx);
+          if_block0 = create_if_block_186(ctx);
           if_block0.c();
           if_block0.m(div, t3);
         }
@@ -72161,7 +77455,7 @@ function create_each_block_34(key_1, ctx) {
         if (if_block1) {
           if_block1.p(ctx, dirty);
         } else {
-          if_block1 = create_if_block_176(ctx);
+          if_block1 = create_if_block_177(ctx);
           if_block1.c();
           if_block1.m(div, t4);
         }
@@ -72176,7 +77470,7 @@ function create_each_block_34(key_1, ctx) {
         if (if_block2) {
           if_block2.p(ctx, dirty);
         } else {
-          if_block2 = create_if_block_166(ctx);
+          if_block2 = create_if_block_167(ctx);
           if_block2.c();
           if_block2.m(div, t5);
         }
@@ -72196,11 +77490,11 @@ function create_each_block_34(key_1, ctx) {
         );
         let i;
         for (i = 0; i < each_value_4.length; i += 1) {
-          const child_ctx = get_each_context_44(ctx, each_value_4, i);
+          const child_ctx = get_each_context_45(ctx, each_value_4, i);
           if (each_blocks[i]) {
             each_blocks[i].p(child_ctx, dirty);
           } else {
-            each_blocks[i] = create_each_block_44(child_ctx);
+            each_blocks[i] = create_each_block_45(child_ctx);
             each_blocks[i].c();
             each_blocks[i].m(div, t6);
           }
@@ -72215,7 +77509,7 @@ function create_each_block_34(key_1, ctx) {
         if (if_block3) {
           if_block3.p(ctx, dirty);
         } else {
-          if_block3 = create_if_block_146(ctx);
+          if_block3 = create_if_block_147(ctx);
           if_block3.c();
           if_block3.m(div, t7);
         }
@@ -72269,7 +77563,7 @@ function create_each_block_34(key_1, ctx) {
     }
   };
 }
-function create_else_block11(ctx) {
+function create_else_block13(ctx) {
   let div;
   let each_blocks = [];
   let each_1_lookup = /* @__PURE__ */ new Map();
@@ -72282,9 +77576,9 @@ function create_else_block11(ctx) {
     ctx2[198].task.id
   );
   for (let i = 0; i < each_value_1.length; i += 1) {
-    let child_ctx = get_each_context_15(ctx, each_value_1, i);
+    let child_ctx = get_each_context_17(ctx, each_value_1, i);
     let key = get_key(child_ctx);
-    each_1_lookup.set(key, each_blocks[i] = create_each_block_15(key, child_ctx));
+    each_1_lookup.set(key, each_blocks[i] = create_each_block_17(key, child_ctx));
   }
   return {
     c() {
@@ -72311,7 +77605,7 @@ function create_else_block11(ctx) {
           /*searchResults*/
           ctx2[7]
         );
-        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_1, each_1_lookup, div, destroy_block, create_each_block_15, null, get_each_context_15);
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx2, each_value_1, each_1_lookup, div, destroy_block, create_each_block_17, null, get_each_context_17);
       }
     },
     d(detaching) {
@@ -72324,7 +77618,7 @@ function create_else_block11(ctx) {
     }
   };
 }
-function create_if_block_616(ctx) {
+function create_if_block_618(ctx) {
   let div;
   return {
     c() {
@@ -72343,7 +77637,7 @@ function create_if_block_616(ctx) {
     }
   };
 }
-function create_if_block_96(ctx) {
+function create_if_block_97(ctx) {
   let div;
   let t_1;
   let show_if = !/*hideDetailBadge*/
@@ -72353,9 +77647,9 @@ function create_if_block_96(ctx) {
   let if_block0 = (
     /*result*/
     ctx[198].task.steps && /*result*/
-    ctx[198].task.steps.length > 0 && create_if_block_1110(ctx)
+    ctx[198].task.steps.length > 0 && create_if_block_1111(ctx)
   );
-  let if_block1 = show_if && create_if_block_106(ctx);
+  let if_block1 = show_if && create_if_block_107(ctx);
   return {
     c() {
       div = element("div");
@@ -72383,7 +77677,7 @@ function create_if_block_96(ctx) {
         if (if_block0) {
           if_block0.p(ctx2, dirty);
         } else {
-          if_block0 = create_if_block_1110(ctx2);
+          if_block0 = create_if_block_1111(ctx2);
           if_block0.c();
           if_block0.m(div, t_1);
         }
@@ -72401,7 +77695,7 @@ function create_if_block_96(ctx) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
         } else {
-          if_block1 = create_if_block_106(ctx2);
+          if_block1 = create_if_block_107(ctx2);
           if_block1.c();
           if_block1.m(div, null);
         }
@@ -72421,7 +77715,7 @@ function create_if_block_96(ctx) {
     }
   };
 }
-function create_if_block_1110(ctx) {
+function create_if_block_1111(ctx) {
   let span;
   let t_1_value = getStepsRatio(
     /*result*/
@@ -72504,7 +77798,7 @@ function create_if_block_1110(ctx) {
     }
   };
 }
-function create_if_block_106(ctx) {
+function create_if_block_107(ctx) {
   let span;
   let mounted;
   let dispose;
@@ -72564,7 +77858,7 @@ function create_if_block_106(ctx) {
     }
   };
 }
-function create_else_block_115(ctx) {
+function create_else_block_118(ctx) {
   let svg;
   let path0;
   let path1;
@@ -72646,7 +77940,7 @@ function create_if_block_89(ctx) {
     }
   };
 }
-function create_each_block_24(ctx) {
+function create_each_block_25(ctx) {
   let span;
   let span_title_value;
   let mounted;
@@ -72657,7 +77951,7 @@ function create_each_block_24(ctx) {
       ctx2[201].isDedicated
     )
       return create_if_block_89;
-    return create_else_block_115;
+    return create_else_block_118;
   }
   let current_block_type = select_block_type_8(ctx, [-1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block = current_block_type(ctx);
@@ -72841,7 +78135,7 @@ function create_if_block_713(ctx) {
     }
   };
 }
-function create_each_block_15(key_1, ctx) {
+function create_each_block_17(key_1, ctx) {
   let div;
   let input;
   let input_checked_value;
@@ -72886,7 +78180,7 @@ function create_each_block_15(key_1, ctx) {
       )
     );
   }
-  let if_block0 = show_if && create_if_block_96(ctx);
+  let if_block0 = show_if && create_if_block_97(ctx);
   let each_value_2 = ensure_array_like(
     /*getQuickTaskNoteBadges*/
     ctx[59](
@@ -72896,7 +78190,7 @@ function create_each_block_15(key_1, ctx) {
   );
   let each_blocks = [];
   for (let i = 0; i < each_value_2.length; i += 1) {
-    each_blocks[i] = create_each_block_24(get_each_context_24(ctx, each_value_2, i));
+    each_blocks[i] = create_each_block_25(get_each_context_25(ctx, each_value_2, i));
   }
   let if_block1 = !/*hiddenStarMode*/
   ctx[25] && create_if_block_713(ctx);
@@ -73074,7 +78368,7 @@ function create_each_block_15(key_1, ctx) {
         if (if_block0) {
           if_block0.p(ctx, dirty);
         } else {
-          if_block0 = create_if_block_96(ctx);
+          if_block0 = create_if_block_97(ctx);
           if_block0.c();
           if_block0.m(div, t3);
         }
@@ -73098,11 +78392,11 @@ function create_each_block_15(key_1, ctx) {
         );
         let i;
         for (i = 0; i < each_value_2.length; i += 1) {
-          const child_ctx = get_each_context_24(ctx, each_value_2, i);
+          const child_ctx = get_each_context_25(ctx, each_value_2, i);
           if (each_blocks[i]) {
             each_blocks[i].p(child_ctx, dirty);
           } else {
-            each_blocks[i] = create_each_block_24(child_ctx);
+            each_blocks[i] = create_each_block_25(child_ctx);
             each_blocks[i].c();
             each_blocks[i].m(div, t7);
           }
@@ -73160,7 +78454,7 @@ function create_each_block_15(key_1, ctx) {
     }
   };
 }
-function create_if_block13(ctx) {
+function create_if_block15(ctx) {
   let div;
   let show_if;
   let current_block_type_index;
@@ -73169,7 +78463,7 @@ function create_if_block13(ctx) {
   let current;
   let mounted;
   let dispose;
-  const if_block_creators = [create_if_block_120, create_if_block_218, create_if_block_317];
+  const if_block_creators = [create_if_block_129, create_if_block_220, create_if_block_320];
   const if_blocks = [];
   function select_block_type_11(ctx2, dirty) {
     if (dirty[1] & /*popoverType, popoverTask*/
@@ -73373,7 +78667,7 @@ function create_if_block13(ctx) {
     }
   };
 }
-function create_if_block_317(ctx) {
+function create_if_block_320(ctx) {
   let div2;
   let div0;
   let t0;
@@ -73391,7 +78685,7 @@ function create_if_block_317(ctx) {
   let current;
   let mounted;
   let dispose;
-  let if_block = show_if && create_if_block_417(ctx);
+  let if_block = show_if && create_if_block_419(ctx);
   return {
     c() {
       div2 = element("div");
@@ -73449,7 +78743,7 @@ function create_if_block_317(ctx) {
             transition_in(if_block, 1);
           }
         } else {
-          if_block = create_if_block_417(ctx2);
+          if_block = create_if_block_419(ctx2);
           if_block.c();
           transition_in(if_block, 1);
           if_block.m(div2, t1);
@@ -73487,7 +78781,7 @@ function create_if_block_317(ctx) {
     }
   };
 }
-function create_if_block_218(ctx) {
+function create_if_block_220(ctx) {
   let div2;
   let div0;
   let t_1;
@@ -73500,7 +78794,7 @@ function create_if_block_218(ctx) {
   );
   let each_blocks = [];
   for (let i = 0; i < each_value.length; i += 1) {
-    each_blocks[i] = create_each_block11(get_each_context11(ctx, each_value, i));
+    each_blocks[i] = create_each_block13(get_each_context13(ctx, each_value, i));
   }
   return {
     c() {
@@ -73552,11 +78846,11 @@ function create_if_block_218(ctx) {
         );
         let i;
         for (i = 0; i < each_value.length; i += 1) {
-          const child_ctx = get_each_context11(ctx2, each_value, i);
+          const child_ctx = get_each_context13(ctx2, each_value, i);
           if (each_blocks[i]) {
             each_blocks[i].p(child_ctx, dirty);
           } else {
-            each_blocks[i] = create_each_block11(child_ctx);
+            each_blocks[i] = create_each_block13(child_ctx);
             each_blocks[i].c();
             each_blocks[i].m(div1, null);
           }
@@ -73579,7 +78873,7 @@ function create_if_block_218(ctx) {
     }
   };
 }
-function create_if_block_120(ctx) {
+function create_if_block_129(ctx) {
   let div1;
   let t2;
   let div2;
@@ -73621,7 +78915,7 @@ function create_if_block_120(ctx) {
     }
   };
 }
-function create_if_block_417(ctx) {
+function create_if_block_419(ctx) {
   var _a;
   let div;
   let taskimagestrip;
@@ -73685,7 +78979,7 @@ function create_if_block_417(ctx) {
     }
   };
 }
-function create_each_block11(ctx) {
+function create_each_block13(ctx) {
   let div;
   let span0;
   let t0_value = (
@@ -73759,7 +79053,7 @@ function create_each_block11(ctx) {
     }
   };
 }
-function create_fragment14(ctx) {
+function create_fragment16(ctx) {
   let div10;
   let t0;
   let div0;
@@ -73822,7 +79116,7 @@ function create_fragment14(ctx) {
   );
   let if_block1 = (
     /*searchQuery*/
-    ctx[11] && create_if_block_416(ctx)
+    ctx[11] && create_if_block_418(ctx)
   );
   let if_block2 = (
     /*starredCount*/
@@ -73846,13 +79140,13 @@ function create_fragment14(ctx) {
       /*isAddingList*/
       ctx2[17]
     )
-      return create_if_block_316;
+      return create_if_block_319;
     if (
       /*isAddingGroup*/
       ctx2[19]
     )
-      return create_if_block_325;
-    return create_else_block_64;
+      return create_if_block_326;
+    return create_else_block_65;
   }
   let current_block_type = select_block_type_4(ctx, [-1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block3 = current_block_type(ctx);
@@ -73861,40 +79155,40 @@ function create_fragment14(ctx) {
       /*isSearching*/
       ctx2[6]
     )
-      return create_if_block_294;
+      return create_if_block_295;
     if (
       /*selectedCategory*/
       ctx2[9]
     )
-      return create_if_block_304;
-    return create_else_block_55;
+      return create_if_block_305;
+    return create_else_block_56;
   }
   let current_block_type_1 = select_block_type_5(ctx, [-1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block4 = current_block_type_1(ctx);
   let if_block5 = (
     /*isAddingTask*/
-    ctx[15] && create_if_block_284(ctx)
+    ctx[15] && create_if_block_285(ctx)
   );
   function select_block_type_6(ctx2, dirty) {
     if (
       /*isSearching*/
       ctx2[6]
     )
-      return create_if_block_516;
+      return create_if_block_518;
     if (
       /*incompleteTasks*/
       ctx2[4].length === 0 && /*completedTasks*/
       ctx2[5].length === 0
     )
-      return create_if_block_127;
-    return create_else_block_27;
+      return create_if_block_128;
+    return create_else_block_29;
   }
   let current_block_type_2 = select_block_type_6(ctx, [-1, -1, -1, -1, -1, -1, -1, -1]);
   let if_block6 = current_block_type_2(ctx);
   let if_block7 = (
     /*popoverVisible*/
     ctx[34] && /*popoverTask*/
-    ctx[35] && create_if_block13(ctx)
+    ctx[35] && create_if_block15(ctx)
   );
   return {
     c() {
@@ -74125,7 +79419,7 @@ function create_fragment14(ctx) {
         if (if_block1) {
           if_block1.p(ctx2, dirty);
         } else {
-          if_block1 = create_if_block_416(ctx2);
+          if_block1 = create_if_block_418(ctx2);
           if_block1.c();
           if_block1.m(div0, null);
         }
@@ -74185,7 +79479,7 @@ function create_fragment14(ctx) {
         if (if_block5) {
           if_block5.p(ctx2, dirty);
         } else {
-          if_block5 = create_if_block_284(ctx2);
+          if_block5 = create_if_block_285(ctx2);
           if_block5.c();
           if_block5.m(div6, t10);
         }
@@ -74230,7 +79524,7 @@ function create_fragment14(ctx) {
             transition_in(if_block7, 1);
           }
         } else {
-          if_block7 = create_if_block13(ctx2);
+          if_block7 = create_if_block15(ctx2);
           if_block7.c();
           transition_in(if_block7, 1);
           if_block7.m(if_block7_anchor.parentNode, if_block7_anchor);
@@ -74296,11 +79590,11 @@ function handleTaskMouseLeave(task) {
     window.__fluent_tasks_hovered_task = null;
   }
 }
-var func2 = (s) => s.done;
-var func_12 = (s) => s.done;
-var func_2 = (s) => s.done;
-var func_3 = (s) => s.done;
-function instance14($$self, $$props, $$invalidate) {
+var func3 = (s) => s.done;
+var func_13 = (s) => s.done;
+var func_22 = (s) => s.done;
+var func_32 = (s) => s.done;
+function instance16($$self, $$props, $$invalidate) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
   let flatCategories;
   let allDisplayedTasks;
@@ -74678,7 +79972,7 @@ function instance14($$self, $$props, $$invalidate) {
             categoryFilepath: dragData.sourceFilepath
           });
           await refreshStarredCount();
-          new import_obsidian25.Notice(`Starred task: "${dragData.task.title}"`);
+          new import_obsidian28.Notice(`Starred task: "${dragData.task.title}"`);
           if ((selectedCategory == null ? void 0 : selectedCategory.filepath) === STARRED_CATEGORY_PATH) {
             await loadTasksForCategory(selectedCategory);
           }
@@ -74693,7 +79987,7 @@ function instance14($$self, $$props, $$invalidate) {
       });
       EventBus.emit("task:updated" /* TASK_UPDATED */, { categoryFilepath: targetCat.filepath });
       await loadData();
-      new import_obsidian25.Notice(`Moved task to "${targetCat.name}"`);
+      new import_obsidian28.Notice(`Moved task to "${targetCat.name}"`);
     } catch (e) {
       console.error("[QuickTaskModal] Failed to move task:", e);
     }
@@ -74704,7 +79998,7 @@ function instance14($$self, $$props, $$invalidate) {
     if (now2 - lastDragNoticeTime > 2500) {
       lastDragNoticeTime = now2;
       const message = isChinese() ? "\u5F53\u524D\u60AC\u6D6EUI\u4E0D\u652F\u6301\u62D6\u62FD\u5206\u7EC4\u3002\n\u539F\u56E0\uFF1A\u6392\u5217list\u4EE3\u7801\u672C\u8EAB\u8986\u76D6\u4E86\u62D6\u62FD\u64CD\u4F5C\uFF1B\u5982\u9700\u8C03\u6574\u5206\u7EC4\u987A\u5E8F\uFF0C\u8BF7\u5728\u5DE6\u4FA7\u8FB9\u680F\u64CD\u4F5C\u3002" : "Dragging groups is not supported in Quick View.\nReason: List arrangement code overrides drag operations; to adjust group order, please use the sidebar.";
-      new import_obsidian25.Notice(message, 5e3);
+      new import_obsidian28.Notice(message, 5e3);
     }
   }
   function handleListDragStart(e, item) {
@@ -74831,7 +80125,7 @@ function instance14($$self, $$props, $$invalidate) {
       return;
     e.preventDefault();
     e.stopPropagation();
-    const menu = new import_obsidian25.Menu();
+    const menu = new import_obsidian28.Menu();
     menu.addItem((i) => {
       i.setTitle("Rename (F2)").setIcon("edit").onClick(() => startRenameItem(item));
     });
@@ -74869,7 +80163,7 @@ function instance14($$self, $$props, $$invalidate) {
       await loadData();
       await selectCategory(newCat);
     } catch (e) {
-      new import_obsidian25.Notice(`Failed to create list: ${e}`);
+      new import_obsidian28.Notice(`Failed to create list: ${e}`);
     }
     $$invalidate(17, isAddingList = false);
     $$invalidate(18, newListName = "");
@@ -74895,7 +80189,7 @@ function instance14($$self, $$props, $$invalidate) {
       await dataService.createGroup(name);
       await loadData();
     } catch (e) {
-      new import_obsidian25.Notice(`Failed to create group: ${e}`);
+      new import_obsidian28.Notice(`Failed to create group: ${e}`);
     }
     $$invalidate(19, isAddingGroup = false);
     $$invalidate(20, newGroupName = "");
@@ -74943,7 +80237,7 @@ function instance14($$self, $$props, $$invalidate) {
       $$invalidate(5, completedTasks = [...completedTasks]);
     }
     await refreshStarredCount();
-    new import_obsidian25.Notice(taskItem.starred ? `Starred task: "${taskItem.title}"` : `Removed star from: "${taskItem.title}"`);
+    new import_obsidian28.Notice(taskItem.starred ? `Starred task: "${taskItem.title}"` : `Removed star from: "${taskItem.title}"`);
   }
   async function moveTaskToCategory(task, targetCat) {
     var _a2;
@@ -74966,13 +80260,13 @@ function instance14($$self, $$props, $$invalidate) {
     });
     await refreshTaskCounts();
     await refreshStarredCount();
-    new import_obsidian25.Notice(isChinese() ? `\u5DF2\u5C06\u4EFB\u52A1\u79FB\u52A8\u81F3 "${targetCat.name}"` : `Moved task to "${targetCat.name}"`);
+    new import_obsidian28.Notice(isChinese() ? `\u5DF2\u5C06\u4EFB\u52A1\u79FB\u52A8\u81F3 "${targetCat.name}"` : `Moved task to "${targetCat.name}"`);
   }
   function handleTaskContextMenu(e, task) {
     var _a2;
     e.preventDefault();
     e.stopPropagation();
-    const menu = new import_obsidian25.Menu();
+    const menu = new import_obsidian28.Menu();
     menu.addItem((item) => {
       item.setTitle(t("add_side_step") || "Add side step").setIcon("list-plus").onClick(() => {
         openStepsModal(task);
@@ -75805,8 +81099,8 @@ var QuickTaskModalView = class extends SvelteComponent {
     init(
       this,
       options,
-      instance14,
-      create_fragment14,
+      instance16,
+      create_fragment16,
       safe_not_equal,
       {
         plugin: 0,
@@ -75823,7 +81117,7 @@ var QuickTaskModalView = class extends SvelteComponent {
 var QuickTaskModalView_default = QuickTaskModalView;
 
 // src/modals/QuickTaskModal.ts
-var QuickTaskModal = class extends import_obsidian26.Modal {
+var QuickTaskModal = class extends import_obsidian29.Modal {
   constructor(app, plugin, dataService) {
     super(app);
     this.component = null;
@@ -75876,8 +81170,8 @@ var QuickTaskModal = class extends import_obsidian26.Modal {
 };
 
 // src/modals/QuickListModal.ts
-var import_obsidian27 = require("obsidian");
-var QuickListModal = class extends import_obsidian27.Modal {
+var import_obsidian30 = require("obsidian");
+var QuickListModal = class extends import_obsidian30.Modal {
   constructor(app, plugin, dataService) {
     super(app);
     this.component = null;
@@ -75922,8 +81216,8 @@ var QuickListModal = class extends import_obsidian27.Modal {
 };
 
 // src/modals/TaskDetailModal.ts
-var import_obsidian28 = require("obsidian");
-var TaskDetailModal = class extends import_obsidian28.Modal {
+var import_obsidian31 = require("obsidian");
+var TaskDetailModal = class extends import_obsidian31.Modal {
   constructor(app, plugin, dataService, task, categoryFilepath) {
     super(app);
     this.component = null;
@@ -76065,15 +81359,15 @@ var TaskDetailModal = class extends import_obsidian28.Modal {
 };
 
 // src/modals/ColorThemeModal.ts
-var import_obsidian29 = require("obsidian");
+var import_obsidian32 = require("obsidian");
 
 // src/modals/ColorThemeModalView.svelte
-function get_each_context12(ctx, list, i) {
+function get_each_context14(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[42] = list[i];
   return child_ctx;
 }
-function get_each_context_16(ctx, list, i) {
+function get_each_context_18(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[45] = list[i];
   const constants_0 = (
@@ -76096,12 +81390,12 @@ function get_each_context_16(ctx, list, i) {
   child_ctx[47] = constants_1;
   return child_ctx;
 }
-function get_each_context_25(ctx, list, i) {
+function get_each_context_26(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[50] = list[i];
   return child_ctx;
 }
-function create_else_block_38(ctx) {
+function create_else_block_310(ctx) {
   let span;
   return {
     c() {
@@ -76120,7 +81414,7 @@ function create_else_block_38(ctx) {
     }
   };
 }
-function create_if_block_517(ctx) {
+function create_if_block_519(ctx) {
   let span;
   let t0;
   let t1;
@@ -76155,7 +81449,7 @@ function create_if_block_517(ctx) {
     }
   };
 }
-function create_else_block_28(ctx) {
+function create_else_block_210(ctx) {
   let span;
   return {
     c() {
@@ -76173,7 +81467,7 @@ function create_else_block_28(ctx) {
     }
   };
 }
-function create_if_block_418(ctx) {
+function create_if_block_420(ctx) {
   let span;
   return {
     c() {
@@ -76192,7 +81486,7 @@ function create_if_block_418(ctx) {
     }
   };
 }
-function create_if_block_318(ctx) {
+function create_if_block_321(ctx) {
   let span;
   return {
     c() {
@@ -76210,7 +81504,7 @@ function create_if_block_318(ctx) {
     }
   };
 }
-function create_else_block_116(ctx) {
+function create_else_block_119(ctx) {
   let div;
   return {
     c() {
@@ -76230,7 +81524,7 @@ function create_else_block_116(ctx) {
     }
   };
 }
-function create_if_block_219(ctx) {
+function create_if_block_221(ctx) {
   let div;
   return {
     c() {
@@ -76271,7 +81565,7 @@ function create_if_block_219(ctx) {
     }
   };
 }
-function create_else_block12(ctx) {
+function create_else_block14(ctx) {
   let div;
   return {
     c() {
@@ -76290,7 +81584,7 @@ function create_else_block12(ctx) {
     }
   };
 }
-function create_if_block_121(ctx) {
+function create_if_block_130(ctx) {
   let div;
   return {
     c() {
@@ -76331,7 +81625,7 @@ function create_if_block_121(ctx) {
     }
   };
 }
-function create_each_block_25(key_1, ctx) {
+function create_each_block_26(key_1, ctx) {
   let option_1;
   let option_1_value_value;
   return {
@@ -76357,7 +81651,7 @@ function create_each_block_25(key_1, ctx) {
     }
   };
 }
-function create_if_block14(ctx) {
+function create_if_block16(ctx) {
   let span;
   let span_title_value;
   return {
@@ -76381,7 +81675,7 @@ function create_if_block14(ctx) {
     }
   };
 }
-function create_each_block_16(key_1, ctx) {
+function create_each_block_18(key_1, ctx) {
   let div4;
   let div2;
   let div0;
@@ -76414,7 +81708,7 @@ function create_each_block_16(key_1, ctx) {
   let dispose;
   let if_block = (
     /*modified*/
-    ctx[47] && create_if_block14(ctx)
+    ctx[47] && create_if_block16(ctx)
   );
   function input_handler(...args) {
     return (
@@ -76607,7 +81901,7 @@ function create_each_block_16(key_1, ctx) {
         if (if_block) {
           if_block.p(ctx, dirty);
         } else {
-          if_block = create_if_block14(ctx);
+          if_block = create_if_block16(ctx);
           if_block.c();
           if_block.m(div0, null);
         }
@@ -76662,7 +81956,7 @@ function create_each_block_16(key_1, ctx) {
     }
   };
 }
-function create_each_block12(key_1, ctx) {
+function create_each_block14(key_1, ctx) {
   let section_1;
   let h3;
   let t1;
@@ -76679,9 +81973,9 @@ function create_each_block12(key_1, ctx) {
     ctx2[45].key
   );
   for (let i = 0; i < each_value_1.length; i += 1) {
-    let child_ctx = get_each_context_16(ctx, each_value_1, i);
+    let child_ctx = get_each_context_18(ctx, each_value_1, i);
     let key = get_key(child_ctx);
-    each_1_lookup.set(key, each_blocks[i] = create_each_block_16(key, child_ctx));
+    each_1_lookup.set(key, each_blocks[i] = create_each_block_18(key, child_ctx));
   }
   return {
     key: key_1,
@@ -76722,7 +82016,7 @@ function create_each_block12(key_1, ctx) {
           /*section*/
           ctx[42].fields
         );
-        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx, each_value_1, each_1_lookup, div, destroy_block, create_each_block_16, null, get_each_context_16);
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx, each_value_1, each_1_lookup, div, destroy_block, create_each_block_18, null, get_each_context_18);
       }
     },
     d(detaching) {
@@ -76735,7 +82029,7 @@ function create_each_block12(key_1, ctx) {
     }
   };
 }
-function create_fragment15(ctx) {
+function create_fragment17(ctx) {
   let div31;
   let header;
   let div0;
@@ -76828,19 +82122,19 @@ function create_fragment15(ctx) {
       /*overrideCount*/
       ctx2[11] > 0
     )
-      return create_if_block_517;
-    return create_else_block_38;
+      return create_if_block_519;
+    return create_else_block_310;
   }
   let current_block_type = select_block_type(ctx, [-1, -1]);
   let if_block0 = current_block_type(ctx);
   function select_block_type_1(ctx2, dirty) {
     if (!/*enableMarkdownRendering*/
     ctx2[0])
-      return create_if_block_318;
+      return create_if_block_321;
     if (!/*colorsActiveInObsidian*/
     ctx2[10])
-      return create_if_block_418;
-    return create_else_block_28;
+      return create_if_block_420;
+    return create_else_block_210;
   }
   let current_block_type_1 = select_block_type_1(ctx, [-1, -1]);
   let if_block1 = current_block_type_1(ctx);
@@ -76849,8 +82143,8 @@ function create_fragment15(ctx) {
       /*enableMarkdownRendering*/
       ctx2[0]
     )
-      return create_if_block_219;
-    return create_else_block_116;
+      return create_if_block_221;
+    return create_else_block_119;
   }
   let current_block_type_2 = select_block_type_2(ctx, [-1, -1]);
   let if_block2 = current_block_type_2(ctx);
@@ -76859,8 +82153,8 @@ function create_fragment15(ctx) {
       /*enableMarkdownRendering*/
       ctx2[0]
     )
-      return create_if_block_121;
-    return create_else_block12;
+      return create_if_block_130;
+    return create_else_block14;
   }
   let current_block_type_3 = select_block_type_3(ctx, [-1, -1]);
   let if_block3 = current_block_type_3(ctx);
@@ -76870,9 +82164,9 @@ function create_fragment15(ctx) {
     ctx2[50].id
   );
   for (let i = 0; i < each_value_2.length; i += 1) {
-    let child_ctx = get_each_context_25(ctx, each_value_2, i);
+    let child_ctx = get_each_context_26(ctx, each_value_2, i);
     let key = get_key(child_ctx);
-    each0_lookup.set(key, each_blocks_1[i] = create_each_block_25(key, child_ctx));
+    each0_lookup.set(key, each_blocks_1[i] = create_each_block_26(key, child_ctx));
   }
   let each_value = ensure_array_like(
     /*colorSections*/
@@ -76883,9 +82177,9 @@ function create_fragment15(ctx) {
     ctx2[42].id
   );
   for (let i = 0; i < each_value.length; i += 1) {
-    let child_ctx = get_each_context12(ctx, each_value, i);
+    let child_ctx = get_each_context14(ctx, each_value, i);
     let key = get_key_1(child_ctx);
-    each1_lookup.set(key, each_blocks[i] = create_each_block12(key, child_ctx));
+    each1_lookup.set(key, each_blocks[i] = create_each_block14(key, child_ctx));
   }
   return {
     c() {
@@ -77468,7 +82762,7 @@ function create_fragment15(ctx) {
           /*colorSections*/
           ctx2[14]
         );
-        each_blocks = update_keyed_each(each_blocks, dirty, get_key_1, 1, ctx2, each_value, each1_lookup, div29, destroy_block, create_each_block12, null, get_each_context12);
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key_1, 1, ctx2, each_value, each1_lookup, div29, destroy_block, create_each_block14, null, get_each_context14);
       }
     },
     i: noop,
@@ -77496,7 +82790,7 @@ var SAMPLE_COMPLETED_MARKDOWN = "### Completed Milestone\nVerified **smart cente
 function getHexDisplayValue(key, drafts, resolved) {
   return drafts[key] !== void 0 ? drafts[key] : resolved[key];
 }
-function instance15($$self, $$props, $$invalidate) {
+function instance17($$self, $$props, $$invalidate) {
   var _a, _b, _c, _d;
   let resolvedColors;
   let overrideCount;
@@ -77785,13 +83079,13 @@ function instance15($$self, $$props, $$invalidate) {
 var ColorThemeModalView = class extends SvelteComponent {
   constructor(options) {
     super();
-    init(this, options, instance15, create_fragment15, safe_not_equal, { plugin: 27 }, null, [-1, -1]);
+    init(this, options, instance17, create_fragment17, safe_not_equal, { plugin: 27 }, null, [-1, -1]);
   }
 };
 var ColorThemeModalView_default = ColorThemeModalView;
 
 // src/modals/ColorThemeModal.ts
-var ColorThemeModal = class extends import_obsidian29.Modal {
+var ColorThemeModal = class extends import_obsidian32.Modal {
   constructor(app, plugin) {
     super(app);
     this.component = null;
@@ -77819,15 +83113,15 @@ var ColorThemeModal = class extends import_obsidian29.Modal {
 };
 
 // src/modals/LayoutModal.ts
-var import_obsidian30 = require("obsidian");
+var import_obsidian33 = require("obsidian");
 
 // src/modals/LayoutModalView.svelte
-function get_each_context13(ctx, list, i) {
+function get_each_context15(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[68] = list[i];
   return child_ctx;
 }
-function get_each_context_17(ctx, list, i) {
+function get_each_context_19(ctx, list, i) {
   const child_ctx = ctx.slice();
   child_ctx[71] = list[i];
   const constants_0 = (
@@ -77848,7 +83142,7 @@ function get_each_context_17(ctx, list, i) {
   child_ctx[73] = constants_1;
   return child_ctx;
 }
-function create_if_block_157(ctx) {
+function create_if_block_158(ctx) {
   let span;
   return {
     c() {
@@ -77867,7 +83161,7 @@ function create_if_block_157(ctx) {
     }
   };
 }
-function create_if_block_147(ctx) {
+function create_if_block_148(ctx) {
   let span;
   let t0;
   let t1;
@@ -77902,7 +83196,7 @@ function create_if_block_147(ctx) {
     }
   };
 }
-function create_if_block_138(ctx) {
+function create_if_block_139(ctx) {
   let span;
   return {
     c() {
@@ -77921,7 +83215,7 @@ function create_if_block_138(ctx) {
     }
   };
 }
-function create_else_block_47(ctx) {
+function create_else_block_48(ctx) {
   let button;
   let svg;
   let polyline;
@@ -77989,7 +83283,7 @@ function create_else_block_47(ctx) {
     }
   };
 }
-function create_if_block_128(ctx) {
+function create_if_block_1210(ctx) {
   let button;
   let svg;
   let path0;
@@ -78065,7 +83359,7 @@ function create_if_block_128(ctx) {
     }
   };
 }
-function create_else_block_39(ctx) {
+function create_else_block_311(ctx) {
   let div;
   return {
     c() {
@@ -78085,7 +83379,7 @@ function create_else_block_39(ctx) {
     }
   };
 }
-function create_if_block_1111(ctx) {
+function create_if_block_1112(ctx) {
   let div;
   return {
     c() {
@@ -78126,7 +83420,7 @@ function create_if_block_1111(ctx) {
     }
   };
 }
-function create_if_block_107(ctx) {
+function create_if_block_108(ctx) {
   let div;
   return {
     c() {
@@ -78160,7 +83454,7 @@ function create_if_block_107(ctx) {
     }
   };
 }
-function create_else_block_29(ctx) {
+function create_else_block_211(ctx) {
   let div;
   return {
     c() {
@@ -78179,7 +83473,7 @@ function create_else_block_29(ctx) {
     }
   };
 }
-function create_if_block_97(ctx) {
+function create_if_block_98(ctx) {
   let div;
   return {
     c() {
@@ -78254,7 +83548,7 @@ function create_if_block_810(ctx) {
     }
   };
 }
-function create_if_block_419(ctx) {
+function create_if_block_421(ctx) {
   let div5;
   let div2;
   let div0;
@@ -78280,15 +83574,15 @@ function create_if_block_419(ctx) {
       /*scopeMode*/
       ctx2[1] === "list"
     )
-      return create_if_block_617;
-    return create_else_block_117;
+      return create_if_block_619;
+    return create_else_block_120;
   }
   let current_block_type = select_block_type_4(ctx, [-1, -1, -1]);
   let if_block1 = current_block_type(ctx);
   let if_block2 = (
     /*scopeMode*/
     ctx[1] === "list" && /*activeListOverrideId*/
-    ctx[16] && create_if_block_518(ctx)
+    ctx[16] && create_if_block_520(ctx)
   );
   return {
     c() {
@@ -78429,7 +83723,7 @@ function create_if_block_419(ctx) {
         if (if_block2) {
           if_block2.p(ctx2, dirty);
         } else {
-          if_block2 = create_if_block_518(ctx2);
+          if_block2 = create_if_block_520(ctx2);
           if_block2.c();
           if_block2.m(div4, null);
         }
@@ -78489,7 +83783,7 @@ function create_if_block_714(ctx) {
     }
   };
 }
-function create_else_block_117(ctx) {
+function create_else_block_120(ctx) {
   let t2;
   return {
     c() {
@@ -78506,7 +83800,7 @@ function create_else_block_117(ctx) {
     }
   };
 }
-function create_if_block_617(ctx) {
+function create_if_block_619(ctx) {
   let t0;
   let t1;
   let t2;
@@ -78542,7 +83836,7 @@ function create_if_block_617(ctx) {
     }
   };
 }
-function create_if_block_518(ctx) {
+function create_if_block_520(ctx) {
   let button;
   let mounted;
   let dispose;
@@ -78576,7 +83870,7 @@ function create_if_block_518(ctx) {
     }
   };
 }
-function create_if_block_319(ctx) {
+function create_if_block_327(ctx) {
   let span;
   return {
     c() {
@@ -78594,7 +83888,7 @@ function create_if_block_319(ctx) {
     }
   };
 }
-function create_if_block_220(ctx) {
+function create_if_block_228(ctx) {
   let span;
   return {
     c() {
@@ -78612,7 +83906,7 @@ function create_if_block_220(ctx) {
     }
   };
 }
-function create_if_block_129(ctx) {
+function create_if_block_131(ctx) {
   let span;
   return {
     c() {
@@ -78630,7 +83924,7 @@ function create_if_block_129(ctx) {
     }
   };
 }
-function create_each_block_17(key_1, ctx) {
+function create_each_block_19(key_1, ctx) {
   let button;
   let div0;
   let span;
@@ -78654,17 +83948,17 @@ function create_each_block_17(key_1, ctx) {
   function select_block_type_5(ctx2, dirty) {
     if (!/*preset*/
     ctx2[71].builtIn)
-      return create_if_block_129;
+      return create_if_block_131;
     if (
       /*isMod*/
       ctx2[73]
     )
-      return create_if_block_220;
+      return create_if_block_228;
     if (
       /*preset*/
       ctx2[71].id === "reading"
     )
-      return create_if_block_319;
+      return create_if_block_327;
   }
   let current_block_type = select_block_type_5(ctx, [-1, -1, -1]);
   let if_block = current_block_type && current_block_type(ctx);
@@ -78773,7 +84067,7 @@ function create_each_block_17(key_1, ctx) {
     }
   };
 }
-function create_else_block13(ctx) {
+function create_else_block15(ctx) {
   let div2;
   let div0;
   let t0;
@@ -78860,7 +84154,7 @@ function create_else_block13(ctx) {
     }
   };
 }
-function create_if_block15(ctx) {
+function create_if_block17(ctx) {
   let div2;
   let div0;
   let t1;
@@ -78971,7 +84265,7 @@ function create_if_block15(ctx) {
     }
   };
 }
-function create_each_block13(key_1, ctx) {
+function create_each_block15(key_1, ctx) {
   let button;
   let mounted;
   let dispose;
@@ -79031,7 +84325,7 @@ function create_each_block13(key_1, ctx) {
     }
   };
 }
-function create_fragment16(ctx) {
+function create_fragment18(ctx) {
   let div72;
   let header;
   let div0;
@@ -79224,17 +84518,17 @@ function create_fragment16(ctx) {
   function select_block_type(ctx2, dirty) {
     if (!/*activeIsBuiltIn*/
     ctx2[6])
-      return create_if_block_138;
+      return create_if_block_139;
     if (
       /*activeIsModified*/
       ctx2[10]
     )
-      return create_if_block_147;
+      return create_if_block_148;
     if (
       /*activePreset*/
       ctx2[2].id === "reading"
     )
-      return create_if_block_157;
+      return create_if_block_158;
   }
   let current_block_type = select_block_type(ctx, [-1, -1, -1]);
   let if_block0 = current_block_type && current_block_type(ctx);
@@ -79243,8 +84537,8 @@ function create_fragment16(ctx) {
       /*activeIsBuiltIn*/
       ctx2[6]
     )
-      return create_if_block_128;
-    return create_else_block_47;
+      return create_if_block_1210;
+    return create_else_block_48;
   }
   let current_block_type_1 = select_block_type_1(ctx, [-1, -1, -1]);
   let if_block1 = current_block_type_1(ctx);
@@ -79253,22 +84547,22 @@ function create_fragment16(ctx) {
       /*enableMarkdownRendering*/
       ctx2[19]
     )
-      return create_if_block_1111;
-    return create_else_block_39;
+      return create_if_block_1112;
+    return create_else_block_311;
   }
   let current_block_type_2 = select_block_type_2(ctx, [-1, -1, -1]);
   let if_block2 = current_block_type_2(ctx);
   let if_block3 = (
     /*activeConfig*/
-    ctx[3].separatorWidth > 0 && create_if_block_107(ctx)
+    ctx[3].separatorWidth > 0 && create_if_block_108(ctx)
   );
   function select_block_type_3(ctx2, dirty) {
     if (
       /*enableMarkdownRendering*/
       ctx2[19]
     )
-      return create_if_block_97;
-    return create_else_block_29;
+      return create_if_block_98;
+    return create_else_block_211;
   }
   let current_block_type_3 = select_block_type_3(ctx, [-1, -1, -1]);
   let if_block4 = current_block_type_3(ctx);
@@ -79278,7 +84572,7 @@ function create_fragment16(ctx) {
   );
   let if_block6 = (
     /*categoryFilepath*/
-    ctx[0] && create_if_block_419(ctx)
+    ctx[0] && create_if_block_421(ctx)
   );
   let each_value_1 = ensure_array_like(
     /*allPresets*/
@@ -79289,15 +84583,15 @@ function create_fragment16(ctx) {
     ctx2[71].id
   );
   for (let i = 0; i < each_value_1.length; i += 1) {
-    let child_ctx = get_each_context_17(ctx, each_value_1, i);
+    let child_ctx = get_each_context_19(ctx, each_value_1, i);
     let key = get_key(child_ctx);
-    each0_lookup.set(key, each_blocks_1[i] = create_each_block_17(key, child_ctx));
+    each0_lookup.set(key, each_blocks_1[i] = create_each_block_19(key, child_ctx));
   }
   function select_block_type_6(ctx2, dirty) {
     if (!/*activePreset*/
     ctx2[2].builtIn)
-      return create_if_block15;
-    return create_else_block13;
+      return create_if_block17;
+    return create_else_block15;
   }
   let current_block_type_4 = select_block_type_6(ctx, [-1, -1, -1]);
   let if_block7 = current_block_type_4(ctx);
@@ -79310,9 +84604,9 @@ function create_fragment16(ctx) {
     ctx2[68].id
   );
   for (let i = 0; i < each_value.length; i += 1) {
-    let child_ctx = get_each_context13(ctx, each_value, i);
+    let child_ctx = get_each_context15(ctx, each_value, i);
     let key = get_key_1(child_ctx);
-    each1_lookup.set(key, each_blocks[i] = create_each_block13(key, child_ctx));
+    each1_lookup.set(key, each_blocks[i] = create_each_block15(key, child_ctx));
   }
   return {
     c() {
@@ -80136,7 +85430,7 @@ function create_fragment16(ctx) {
         if (if_block3) {
           if_block3.p(ctx2, dirty);
         } else {
-          if_block3 = create_if_block_107(ctx2);
+          if_block3 = create_if_block_108(ctx2);
           if_block3.c();
           if_block3.m(div8, null);
         }
@@ -80303,7 +85597,7 @@ function create_fragment16(ctx) {
         if (if_block6) {
           if_block6.p(ctx2, dirty);
         } else {
-          if_block6 = create_if_block_419(ctx2);
+          if_block6 = create_if_block_421(ctx2);
           if_block6.c();
           if_block6.m(div18, t38);
         }
@@ -80317,7 +85611,7 @@ function create_fragment16(ctx) {
           /*allPresets*/
           ctx2[4]
         );
-        each_blocks_1 = update_keyed_each(each_blocks_1, dirty, get_key, 1, ctx2, each_value_1, each0_lookup, div16, destroy_block, create_each_block_17, null, get_each_context_17);
+        each_blocks_1 = update_keyed_each(each_blocks_1, dirty, get_key, 1, ctx2, each_value_1, each0_lookup, div16, destroy_block, create_each_block_19, null, get_each_context_19);
       }
       if (current_block_type_4 === (current_block_type_4 = select_block_type_6(ctx2, dirty)) && if_block7) {
         if_block7.p(ctx2, dirty);
@@ -80470,7 +85764,7 @@ function create_fragment16(ctx) {
           /*DENSITY_OPTIONS*/
           ctx2[22]
         );
-        each_blocks = update_keyed_each(each_blocks, dirty, get_key_1, 1, ctx2, each_value, each1_lookup, div61, destroy_block, create_each_block13, null, get_each_context13);
+        each_blocks = update_keyed_each(each_blocks, dirty, get_key_1, 1, ctx2, each_value, each1_lookup, div61, destroy_block, create_each_block15, null, get_each_context15);
       }
       if (dirty[0] & /*activeConfig*/
       8 && input1_value_value !== (input1_value_value = /*activeConfig*/
@@ -80541,7 +85835,7 @@ function formatPresetMeta(preset) {
 function formatNumberSliderValue(e) {
   return Number(e.currentTarget.value);
 }
-function instance16($$self, $$props, $$invalidate) {
+function instance18($$self, $$props, $$invalidate) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
   let settingsSnapshot;
   let allPresets;
@@ -81012,8 +86306,8 @@ var LayoutModalView = class extends SvelteComponent {
     init(
       this,
       options,
-      instance16,
-      create_fragment16,
+      instance18,
+      create_fragment18,
       safe_not_equal,
       {
         plugin: 32,
@@ -81028,7 +86322,7 @@ var LayoutModalView = class extends SvelteComponent {
 var LayoutModalView_default = LayoutModalView;
 
 // src/modals/LayoutModal.ts
-var LayoutModal = class extends import_obsidian30.Modal {
+var LayoutModal = class extends import_obsidian33.Modal {
   constructor(app, plugin, categoryFilepath, categoryName) {
     super(app);
     this.component = null;
@@ -81060,7 +86354,7 @@ var LayoutModal = class extends import_obsidian30.Modal {
 };
 
 // src/services/SidebarCoordinator.ts
-var import_obsidian31 = require("obsidian");
+var import_obsidian34 = require("obsidian");
 var SidebarCoordinator = class {
   constructor(host) {
     this.isUserClosingSidebar = false;
@@ -81081,7 +86375,7 @@ var SidebarCoordinator = class {
    */
   registerEventListeners(plugin) {
     var _a;
-    let lastActiveViewType = ((_a = this.host.app.workspace.getActiveViewOfType(import_obsidian31.ItemView)) == null ? void 0 : _a.getViewType()) || "";
+    let lastActiveViewType = ((_a = this.host.app.workspace.getActiveViewOfType(import_obsidian34.ItemView)) == null ? void 0 : _a.getViewType()) || "";
     plugin.registerEvent(
       this.host.app.workspace.on("active-leaf-change", (leaf) => {
         var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
@@ -81408,7 +86702,7 @@ var SidebarCoordinator = class {
    */
   isPluginPageActive() {
     var _a, _b;
-    const activeType = (_a = this.host.app.workspace.getActiveViewOfType(import_obsidian31.ItemView)) == null ? void 0 : _a.getViewType();
+    const activeType = (_a = this.host.app.workspace.getActiveViewOfType(import_obsidian34.ItemView)) == null ? void 0 : _a.getViewType();
     if (activeType === VIEW_TYPE_MAIN || activeType === VIEW_TYPE_SIDEBAR || activeType === VIEW_TYPE_DETAIL) {
       return true;
     }
@@ -81481,7 +86775,7 @@ var SidebarCoordinator = class {
         leftSplit.collapse();
       }
       if (!isQuickListHotkeyAssigned(this.host.app)) {
-        new import_obsidian31.Notice(t("warn_bind_hotkey_notice") || "\u26A0\uFE0F [Fluent Tasks] 'Hide Left Sidebar' is enabled, but no hotkey is bound for the Floating UI! Please assign a hotkey in Settings -> Hotkeys.", 8e3);
+        new import_obsidian34.Notice(t("warn_bind_hotkey_notice") || "\u26A0\uFE0F [Fluent Tasks] 'Hide Left Sidebar' is enabled, but no hotkey is bound for the Floating UI! Please assign a hotkey in Settings -> Hotkeys.", 8e3);
       }
     } else {
       await this.host.activateView(VIEW_TYPE_SIDEBAR, "left");
@@ -81508,13 +86802,13 @@ var SidebarCoordinator = class {
 };
 
 // src/main.ts
-var TaskSidebarViewWrapper = class extends import_obsidian32.ItemView {
+var TaskSidebarViewWrapper = class extends import_obsidian35.ItemView {
   constructor(leaf, dataService, plugin) {
     super(leaf);
     this.component = null;
     this.dataService = dataService;
     this.plugin = plugin;
-    this.scope = new import_obsidian32.Scope(this.app.scope);
+    this.scope = new import_obsidian35.Scope(this.app.scope);
     this.scope.register([], "F2", (evt) => {
       var _a;
       if ((_a = this.component) == null ? void 0 : _a.triggerRenameHoveredOrActive()) {
@@ -81559,7 +86853,7 @@ var TaskSidebarViewWrapper = class extends import_obsidian32.ItemView {
     return this.component;
   }
 };
-var TaskMainViewWrapper = class extends import_obsidian32.ItemView {
+var TaskMainViewWrapper = class extends import_obsidian35.ItemView {
   // Enables Obsidian Leaf Navigation & History tracking
   constructor(leaf, dataService, plugin) {
     super(leaf);
@@ -81569,7 +86863,7 @@ var TaskMainViewWrapper = class extends import_obsidian32.ItemView {
     this.navigation = true;
     this.dataService = dataService;
     this.plugin = plugin;
-    this.scope = new import_obsidian32.Scope(this.app.scope);
+    this.scope = new import_obsidian35.Scope(this.app.scope);
     this.scope.register(["Mod"], "f", (evt) => {
       var _a;
       if ((_a = this.component) == null ? void 0 : _a.openSearch) {
@@ -81776,7 +87070,7 @@ var TaskMainViewWrapper = class extends import_obsidian32.ItemView {
         return;
       }
       const file = this.app.vault.getAbstractFileByPath(state.categoryFilepath);
-      if (file && file instanceof import_obsidian32.TFile) {
+      if (file && file instanceof import_obsidian35.TFile) {
         const cat = {
           id: state.categoryFilepath,
           type: "category",
@@ -81821,7 +87115,7 @@ var TaskMainViewWrapper = class extends import_obsidian32.ItemView {
         await this.component.loadCategory(cat);
       } else {
         const file = this.app.vault.getAbstractFileByPath(state.categoryFilepath);
-        if (file && file instanceof import_obsidian32.TFile) {
+        if (file && file instanceof import_obsidian35.TFile) {
           const cat = {
             id: state.categoryFilepath,
             type: "category",
@@ -81863,13 +87157,13 @@ var TaskMainViewWrapper = class extends import_obsidian32.ItemView {
     const cat = (_a = this.component) == null ? void 0 : _a.getCurrentCategory();
     if (cat && cat.filepath) {
       const f = this.app.vault.getAbstractFileByPath(cat.filepath);
-      if (f instanceof import_obsidian32.TFile)
+      if (f instanceof import_obsidian35.TFile)
         return f;
     }
     return null;
   }
 };
-var TaskDetailViewWrapper = class extends import_obsidian32.ItemView {
+var TaskDetailViewWrapper = class extends import_obsidian35.ItemView {
   constructor(leaf, dataService, plugin) {
     super(leaf);
     this.component = null;
@@ -81903,7 +87197,7 @@ var TaskDetailViewWrapper = class extends import_obsidian32.ItemView {
     return this.component;
   }
 };
-var FluentTasksPlugin = class extends import_obsidian32.Plugin {
+var FluentTasksPlugin = class extends import_obsidian35.Plugin {
   constructor() {
     super(...arguments);
     this.ribbonIconEl = null;
@@ -82315,7 +87609,7 @@ var FluentTasksPlugin = class extends import_obsidian32.Plugin {
               return;
             }
             for (const mdLeaf of this.app.workspace.getLeavesOfType("markdown")) {
-              if (mdLeaf.view instanceof import_obsidian32.MarkdownView && ((_a = mdLeaf.view.file) == null ? void 0 : _a.path) === file.path) {
+              if (mdLeaf.view instanceof import_obsidian35.MarkdownView && ((_a = mdLeaf.view.file) == null ? void 0 : _a.path) === file.path) {
                 void this.redirectMarkdownCategoryLeaf(mdLeaf);
               }
             }
@@ -82324,7 +87618,7 @@ var FluentTasksPlugin = class extends import_obsidian32.Plugin {
         this.sidebarCoordinator.registerEventListeners(this);
         this.registerEvent(
           this.app.vault.on("modify", (file) => {
-            if (!file || !(file instanceof import_obsidian32.TFile))
+            if (!file || !(file instanceof import_obsidian35.TFile))
               return;
             if (this.isCategoryFile(file.path)) {
               if (this.dataService.isInternalWrite(file.path)) {
@@ -82343,7 +87637,7 @@ var FluentTasksPlugin = class extends import_obsidian32.Plugin {
         );
         this.registerEvent(
           this.app.metadataCache.on("changed", (file) => {
-            if (file instanceof import_obsidian32.TFile && file.path.startsWith(DATA_FOLDER + "/") && file.extension === "md" && !this.isCategoryFile(file.path)) {
+            if (file instanceof import_obsidian35.TFile && file.path.startsWith(DATA_FOLDER + "/") && file.extension === "md" && !this.isCategoryFile(file.path)) {
               if (!this.dataService.isInternalWrite(file.path)) {
                 void LinkedNoteService.syncNotePropertyToTask(this.app, this.dataService, file);
               }
@@ -82368,7 +87662,7 @@ var FluentTasksPlugin = class extends import_obsidian32.Plugin {
                 file.path
               );
             }
-            if (file instanceof import_obsidian32.TFile && file.extension === "md") {
+            if (file instanceof import_obsidian35.TFile && file.extension === "md") {
               if (!LinkedNoteService.isInternalRename(oldPath, file.path)) {
                 void LinkedNoteService.syncNoteRenameToTasks(
                   this.app,
@@ -83173,7 +88467,7 @@ var FluentTasksPlugin = class extends import_obsidian32.Plugin {
     if ((_d = (_c = (_b = leaf.view) == null ? void 0 : _b.containerEl) == null ? void 0 : _c.closest) == null ? void 0 : _d.call(_c, ".hover-popover")) {
       return false;
     }
-    if (((_e = this.app.workspace.getActiveViewOfType(import_obsidian32.ItemView)) == null ? void 0 : _e.getViewType()) === "search") {
+    if (((_e = this.app.workspace.getActiveViewOfType(import_obsidian35.ItemView)) == null ? void 0 : _e.getViewType()) === "search") {
       return false;
     }
     const now2 = Date.now();
@@ -83185,7 +88479,7 @@ var FluentTasksPlugin = class extends import_obsidian32.Plugin {
     var _a, _b;
     if (!((_a = this.settings) == null ? void 0 : _a.openListFilesInPluginView))
       return false;
-    if (!((leaf == null ? void 0 : leaf.view) instanceof import_obsidian32.MarkdownView))
+    if (!((leaf == null ? void 0 : leaf.view) instanceof import_obsidian35.MarkdownView))
       return false;
     if (!this.isCategoryFile((_b = leaf.view.file) == null ? void 0 : _b.path))
       return false;
@@ -83268,7 +88562,7 @@ var FluentTasksPlugin = class extends import_obsidian32.Plugin {
       const candidates = withExt.includes("/") ? [withExt] : [`${DATA_FOLDER}/${withExt}`, withExt];
       for (const candidate of candidates) {
         const file = this.app.vault.getAbstractFileByPath(candidate);
-        if (file instanceof import_obsidian32.TFile && this.isCategoryFile(file.path)) {
+        if (file instanceof import_obsidian35.TFile && this.isCategoryFile(file.path)) {
           return this.buildCategoryInfoForFile(file);
         }
       }
@@ -83287,7 +88581,7 @@ var FluentTasksPlugin = class extends import_obsidian32.Plugin {
     const category = await this.resolveCategoryFromProtocolParams(params);
     if (!category) {
       const target = params.list || params.category || params.file || "";
-      new import_obsidian32.Notice(target ? `Fluent Tasks: list not found (${target})` : "Fluent Tasks: missing list or file parameter");
+      new import_obsidian35.Notice(target ? `Fluent Tasks: list not found (${target})` : "Fluent Tasks: missing list or file parameter");
       return;
     }
     const taskId = (params.task || params.id || "").trim() || void 0;

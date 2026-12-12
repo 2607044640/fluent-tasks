@@ -306,7 +306,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
 
         new Setting(readingEl)
             .setName("Zen mode: Hover-reveal main list controls")
-            .setDesc("Keep task titles and separator lines clearly visible while dimming surrounding controls (checkbox circles, priority weights, badges, top bar, add-task bar, and Completed header) until hovered or focused.")
+            .setDesc("Keep task titles and separator lines clearly visible while dimming individual surrounding controls (checkbox circles across main list/detail/SideSteps, priority weights, badges, top bar, add-task bar, and Completed header) until that specific control is hovered or focused.")
             .addToggle(toggle => toggle
                 .setValue(this.plugin.settings.zenMainListHoverReveal ?? false)
                 .onChange(async (value) => {
