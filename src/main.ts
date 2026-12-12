@@ -1261,6 +1261,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         document.body.classList.remove("fluent-md-enabled");
         document.body.classList.remove("fluent-md-color-override");
         document.body.classList.remove("fluent-zen-chrome");
+        document.body.classList.remove("fluent-zen-main-list");
         document.body.removeAttribute("data-fluent-md-theme");
         document.body.setCssProps(this.buildMarkdownColorCssProps(false));
 
@@ -1340,6 +1341,9 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         target.taskReadingLayout = resolveActiveLayoutPresetId(target);
         if (target.zenHoverRevealChrome === undefined) {
             target.zenHoverRevealChrome = true;
+        }
+        if (target.zenMainListHoverReveal === undefined) {
+            target.zenMainListHoverReveal = false;
         }
         target.centerAlignTasks =
             resolveTaskLayoutConfig(target).config.textAlign === "center";
@@ -1679,6 +1683,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         document.body.classList.toggle("fluent-md-enabled", markdownEnabled);
         document.body.classList.toggle("fluent-md-color-override", colorsActive);
         document.body.classList.toggle("fluent-zen-chrome", this.settings.zenHoverRevealChrome !== false);
+        document.body.classList.toggle("fluent-zen-main-list", Boolean(this.settings.zenMainListHoverReveal));
         document.body.setAttribute("data-fluent-md-theme", effectiveTheme);
     }
 

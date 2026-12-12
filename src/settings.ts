@@ -88,6 +88,7 @@ export interface FluentTasksSettings {
     markdownDarkModeOnly: boolean;
     markdownCustomColors: MarkdownCustomColors;
     zenHoverRevealChrome: boolean;
+    zenMainListHoverReveal: boolean;
 }
 
 export const DEFAULT_SETTINGS: FluentTasksSettings = {
@@ -105,6 +106,7 @@ export const DEFAULT_SETTINGS: FluentTasksSettings = {
     markdownDarkModeOnly: true,
     markdownCustomColors: {},
     zenHoverRevealChrome: true,
+    zenMainListHoverReveal: false,
     hideLeftSidebar: false,
     autoExpandSidebarOnDrag: false,
     dragToEdgeToExpandSidebar: false,
@@ -298,6 +300,17 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                 .setValue(this.plugin.settings.zenHoverRevealChrome ?? true)
                 .onChange(async (value) => {
                     this.plugin.settings.zenHoverRevealChrome = value;
+                    await this.plugin.saveSettings();
+                    this.plugin.applySettings();
+                }));
+
+        new Setting(readingEl)
+            .setName("Zen mode: Hover-reveal main list controls")
+            .setDesc("Keep task titles and separator lines clearly visible while dimming surrounding controls (checkbox circles, priority weights, badges, top bar, add-task bar, and Completed header) until hovered or focused.")
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.zenMainListHoverReveal ?? false)
+                .onChange(async (value) => {
+                    this.plugin.settings.zenMainListHoverReveal = value;
                     await this.plugin.saveSettings();
                     this.plugin.applySettings();
                 }));
