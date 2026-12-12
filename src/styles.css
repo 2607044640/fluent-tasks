@@ -10250,48 +10250,48 @@ body.fluent-zen-chrome .steps-modal-item:focus-within .steps-modal-right-control
    surrounding controls (circles, weight badges, stars, Completed, top/add bars)
    until hovered or focused.
    ========================================================================== */
-body.fluent-zen-main-list .todo-main-container .main-header,
-body.fluent-zen-main-list .todo-main-container .add-task-container:not(.is-editing),
-body.fluent-zen-main-list .todo-main-container .task-item .task-left-controls,
-body.fluent-zen-main-list .todo-main-container .task-item .task-right-controls,
-body.fluent-zen-main-list .todo-main-container .task-item .task-inline-step-checkbox,
-body.fluent-zen-main-list .todo-main-container .completed-header {
+body.fluent-zen-main-list .main-container .main-header,
+body.fluent-zen-main-list .main-container .add-task-container:not(.is-editing),
+body.fluent-zen-main-list .main-container .task-item .task-left-controls,
+body.fluent-zen-main-list .main-container .task-item .task-right-controls,
+body.fluent-zen-main-list .main-container .task-item .task-inline-step-checkbox,
+body.fluent-zen-main-list .main-container .completed-header {
     opacity: 0.14;
     transition: opacity 150ms ease-out;
 }
 
-body.fluent-zen-main-list .todo-main-container .main-header,
-body.fluent-zen-main-list .todo-main-container .add-task-container:not(.is-editing),
-body.fluent-zen-main-list .todo-main-container .completed-header {
+body.fluent-zen-main-list .main-container .main-header,
+body.fluent-zen-main-list .main-container .add-task-container:not(.is-editing),
+body.fluent-zen-main-list .main-container .completed-header {
     opacity: 0.18;
 }
 
-body.fluent-zen-main-list .todo-main-container .main-header:hover,
-body.fluent-zen-main-list .todo-main-container .main-header:focus-within,
-body.fluent-zen-main-list .todo-main-container .main-header:has(.focused-list-pill.is-open),
-body.fluent-zen-main-list .todo-main-container .add-task-container:hover,
-body.fluent-zen-main-list .todo-main-container .add-task-container:focus-within,
-body.fluent-zen-main-list .todo-main-container .add-task-container.is-editing,
-body.fluent-zen-main-list .todo-main-container .task-item:hover .task-left-controls,
-body.fluent-zen-main-list .todo-main-container .task-item:focus-within .task-left-controls,
-body.fluent-zen-main-list .todo-main-container .task-item.is-multi-selected .task-left-controls,
-body.fluent-zen-main-list .todo-main-container .task-item:hover .task-right-controls,
-body.fluent-zen-main-list .todo-main-container .task-item:focus-within .task-right-controls,
-body.fluent-zen-main-list .todo-main-container .task-item:has(.task-weight-control.is-editing) .task-right-controls,
-body.fluent-zen-main-list .todo-main-container .task-item:hover .task-inline-step-checkbox,
-body.fluent-zen-main-list .todo-main-container .task-item:focus-within .task-inline-step-checkbox,
-body.fluent-zen-main-list .todo-main-container .completed-header:hover,
-body.fluent-zen-main-list .todo-main-container .completed-header:focus-visible {
+body.fluent-zen-main-list .main-container .main-header:hover,
+body.fluent-zen-main-list .main-container .main-header:focus-within,
+body.fluent-zen-main-list .main-container .main-header:has(.focused-list-pill.is-open),
+body.fluent-zen-main-list .main-container .add-task-container:hover,
+body.fluent-zen-main-list .main-container .add-task-container:focus-within,
+body.fluent-zen-main-list .main-container .add-task-container.is-editing,
+body.fluent-zen-main-list .main-container .task-item:hover .task-left-controls,
+body.fluent-zen-main-list .main-container .task-item:focus-within .task-left-controls,
+body.fluent-zen-main-list .main-container .task-item.is-multi-selected .task-left-controls,
+body.fluent-zen-main-list .main-container .task-item:hover .task-right-controls,
+body.fluent-zen-main-list .main-container .task-item:focus-within .task-right-controls,
+body.fluent-zen-main-list .main-container .task-item:has(.task-weight-control.is-editing) .task-right-controls,
+body.fluent-zen-main-list .main-container .task-item:hover .task-inline-step-checkbox,
+body.fluent-zen-main-list .main-container .task-item:focus-within .task-inline-step-checkbox,
+body.fluent-zen-main-list .main-container .completed-header:hover,
+body.fluent-zen-main-list .main-container .completed-header:focus-visible {
     opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    body.fluent-zen-main-list .todo-main-container .main-header,
-    body.fluent-zen-main-list .todo-main-container .add-task-container:not(.is-editing),
-    body.fluent-zen-main-list .todo-main-container .task-item .task-left-controls,
-    body.fluent-zen-main-list .todo-main-container .task-item .task-right-controls,
-    body.fluent-zen-main-list .todo-main-container .task-item .task-inline-step-checkbox,
-    body.fluent-zen-main-list .todo-main-container .completed-header {
+    body.fluent-zen-main-list .main-container .main-header,
+    body.fluent-zen-main-list .main-container .add-task-container:not(.is-editing),
+    body.fluent-zen-main-list .main-container .task-item .task-left-controls,
+    body.fluent-zen-main-list .main-container .task-item .task-right-controls,
+    body.fluent-zen-main-list .main-container .task-item .task-inline-step-checkbox,
+    body.fluent-zen-main-list .main-container .completed-header {
         transition: none;
     }
 }

@@ -67718,6 +67718,7 @@ var DEFAULT_SETTINGS = {
   markdownDarkModeOnly: true,
   markdownCustomColors: {},
   zenHoverRevealChrome: true,
+  zenMainListHoverReveal: false,
   hideLeftSidebar: false,
   autoExpandSidebarOnDrag: false,
   dragToEdgeToExpandSidebar: false,
@@ -67861,6 +67862,14 @@ var FluentTasksSettingTab = class extends import_obsidian24.PluginSettingTab {
       var _a2;
       return toggle.setValue((_a2 = this.plugin.settings.zenHoverRevealChrome) != null ? _a2 : true).onChange(async (value) => {
         this.plugin.settings.zenHoverRevealChrome = value;
+        await this.plugin.saveSettings();
+        this.plugin.applySettings();
+      });
+    });
+    new import_obsidian24.Setting(readingEl).setName("Zen mode: Hover-reveal main list controls").setDesc("Keep task titles and separator lines clearly visible while dimming surrounding controls (checkbox circles, priority weights, badges, top bar, add-task bar, and Completed header) until hovered or focused.").addToggle((toggle) => {
+      var _a2;
+      return toggle.setValue((_a2 = this.plugin.settings.zenMainListHoverReveal) != null ? _a2 : false).onChange(async (value) => {
+        this.plugin.settings.zenMainListHoverReveal = value;
         await this.plugin.saveSettings();
         this.plugin.applySettings();
       });
@@ -82570,6 +82579,7 @@ var FluentTasksPlugin = class extends import_obsidian32.Plugin {
     document.body.classList.remove("fluent-md-enabled");
     document.body.classList.remove("fluent-md-color-override");
     document.body.classList.remove("fluent-zen-chrome");
+    document.body.classList.remove("fluent-zen-main-list");
     document.body.removeAttribute("data-fluent-md-theme");
     document.body.setCssProps(this.buildMarkdownColorCssProps(false));
     void Logger.log("Fluent Tasks plugin unloaded.");
@@ -82651,6 +82661,9 @@ var FluentTasksPlugin = class extends import_obsidian32.Plugin {
     target.taskReadingLayout = resolveActiveLayoutPresetId(target);
     if (target.zenHoverRevealChrome === void 0) {
       target.zenHoverRevealChrome = true;
+    }
+    if (target.zenMainListHoverReveal === void 0) {
+      target.zenMainListHoverReveal = false;
     }
     target.centerAlignTasks = resolveTaskLayoutConfig(target).config.textAlign === "center";
     return target;
@@ -82965,6 +82978,7 @@ var FluentTasksPlugin = class extends import_obsidian32.Plugin {
     document.body.classList.toggle("fluent-md-enabled", markdownEnabled);
     document.body.classList.toggle("fluent-md-color-override", colorsActive);
     document.body.classList.toggle("fluent-zen-chrome", this.settings.zenHoverRevealChrome !== false);
+    document.body.classList.toggle("fluent-zen-main-list", Boolean(this.settings.zenMainListHoverReveal));
     document.body.setAttribute("data-fluent-md-theme", effectiveTheme);
   }
   // =============================================
