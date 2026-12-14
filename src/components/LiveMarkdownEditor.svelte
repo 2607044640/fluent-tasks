@@ -94,6 +94,7 @@
             extensions: [
                 history(),
                 EditorView.lineWrapping,
+                EditorView.contentAttributes.of({ spellcheck: "false" }),
                 cmPlaceholder(placeholderText || ""),
                 createLiveMarkdownExtension({ stripImageEmbeds }),
                 buildKeymapExtension(),

@@ -3,6 +3,7 @@ import TaskHistoryModalView from "./TaskHistoryModalView.svelte";
 import type { DataService } from "../DataService";
 import type FluentTasksPlugin from "../main";
 import type { TaskItem } from "../types";
+import { disableSpellcheck } from "../utils/domUtils";
 
 export class TaskHistoryModal extends Modal {
     private component: TaskHistoryModalView | null = null;
@@ -31,6 +32,7 @@ export class TaskHistoryModal extends Modal {
     onOpen() {
         const { contentEl, modalEl } = this;
         contentEl.empty();
+        disableSpellcheck(modalEl);
         modalEl.addClass("task-history-floating-modal");
         contentEl.addClass("task-history-modal-content");
 

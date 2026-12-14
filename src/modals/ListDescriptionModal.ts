@@ -1,4 +1,5 @@
 import { App, Modal } from "obsidian";
+import { disableSpellcheck } from "../utils/domUtils";
 
 /**
  * Lightweight modal for adding, editing, or clearing an optional per-list description.
@@ -24,6 +25,7 @@ export class ListDescriptionModal extends Modal {
     onOpen(): void {
         const { contentEl, modalEl } = this;
         contentEl.empty();
+        disableSpellcheck(modalEl);
         modalEl.addClass("fluent-list-desc-modal");
 
         contentEl.createEl("h3", {

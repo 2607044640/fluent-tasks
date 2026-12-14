@@ -1,5 +1,6 @@
 import { App, Notice, PluginSettingTab, Setting } from "obsidian";
 import type FluentTasksPlugin from "./main";
+import { disableSpellcheck } from "./utils/domUtils";
 import { t } from "./lang/helpers";
 import { MarkdownParser } from "./MarkdownParser";
 import {
@@ -246,6 +247,7 @@ export class FluentTasksSettingTab extends PluginSettingTab {
     display(): void {
         const { containerEl } = this;
         containerEl.empty();
+        disableSpellcheck(containerEl);
 
         // =============================================
         // 1. Reading Layout & Zen UI

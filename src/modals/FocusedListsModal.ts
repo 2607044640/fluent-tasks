@@ -2,6 +2,7 @@ import { Modal, App } from "obsidian";
 import QuickListModalView from "./QuickListModalView.svelte";
 import { DataService } from "../DataService";
 import type FluentTasksPlugin from "../main";
+import { disableSpellcheck } from "../utils/domUtils";
 
 export class FocusedListsModal extends Modal {
     private component: QuickListModalView | null = null;
@@ -17,6 +18,7 @@ export class FocusedListsModal extends Modal {
     onOpen() {
         const { contentEl, modalEl } = this;
         contentEl.empty();
+        disableSpellcheck(modalEl);
         modalEl.addClass("task-quick-modal");
         modalEl.addClass("task-quick-list-modal");
         modalEl.addClass("task-focused-lists-modal");

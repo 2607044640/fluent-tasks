@@ -49,6 +49,7 @@ import { getTodayLocalDateString } from "./utils/timeUtils";
 import { t } from "./lang/helpers";
 import { LinkedNoteService } from "./services/LinkedNoteService";
 import { isQuickListHotkeyAssigned, openHotkeySettingsForQuickList } from "./utils/hotkeyUtils";
+import { disableSpellcheck } from "./utils/domUtils";
 import { SidebarCoordinator, type ISidebarPluginHost } from "./services/SidebarCoordinator";
 import "./styles.css";
 
@@ -88,6 +89,7 @@ class TaskSidebarViewWrapper extends ItemView {
     async onOpen(): Promise<void> {
         const container = this.containerEl.children[1] as HTMLElement;
         container.empty();
+        disableSpellcheck(container);
 
         // Native capture-phase keydown listener on the sidebar view container element
         this.containerEl.addEventListener("keydown", (evt: KeyboardEvent) => {
@@ -375,6 +377,7 @@ class TaskMainViewWrapper extends ItemView {
     async onOpen(): Promise<void> {
         const container = this.containerEl.children[1] as HTMLElement;
         container.empty();
+        disableSpellcheck(container);
 
         // Native capture-phase keydown listener on the main view container element
         this.containerEl.addEventListener("keydown", (evt: KeyboardEvent) => {
@@ -474,6 +477,7 @@ class TaskDetailViewWrapper extends ItemView {
     async onOpen(): Promise<void> {
         const container = this.containerEl.children[1] as HTMLElement;
         container.empty();
+        disableSpellcheck(container);
         this.component = new TaskDetailView({
             target: container,
             props: { dataService: this.dataService, plugin: this.plugin },

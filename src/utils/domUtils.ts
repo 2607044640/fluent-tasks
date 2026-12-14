@@ -4,6 +4,16 @@
  */
 
 /**
+ * Disables native browser/Electron spellcheck squiggly underlines across a
+ * view, modal, or portaled subtree unless a descendant explicitly opts in.
+ */
+export function disableSpellcheck(el: HTMLElement | null | undefined): void {
+    if (!el) return;
+    el.setAttribute("spellcheck", "false");
+    el.spellcheck = false;
+}
+
+/**
  * Find the nearest vertically scrollable ancestor element for scroll-preservation.
  */
 export function findScrollableAncestor(el: HTMLElement | null): HTMLElement | null {
@@ -43,6 +53,7 @@ export function portal(node: HTMLElement, target?: HTMLElement | string) {
         }
     }
 
+    disableSpellcheck(node);
     dest.appendChild(node);
     return {
         destroy() {

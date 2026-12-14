@@ -5,6 +5,7 @@ import type { DataService } from "../DataService";
 import type FluentTasksPlugin from "../main";
 import type { TaskItem } from "../types";
 import { resolveTaskLayoutConfig, type LayoutPresetConfig } from "../utils/layoutPresetUtils";
+import { disableSpellcheck } from "../utils/domUtils";
 
 export class TaskStepsModal extends Modal {
     private component: TaskStepsModalView | null = null;
@@ -36,6 +37,7 @@ export class TaskStepsModal extends Modal {
     onOpen() {
         const { contentEl, modalEl } = this;
         contentEl.empty();
+        disableSpellcheck(modalEl);
         modalEl.addClass("task-steps-floating-modal");
         const layoutConfig = resolveTaskLayoutConfig(this.plugin?.settings, this.categoryFilepath).config;
         const apply = Boolean(layoutConfig.applyToDetailAndSteps);

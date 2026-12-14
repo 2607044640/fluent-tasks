@@ -8,6 +8,7 @@ import { EventBus } from "../EventBus";
 import { EventName } from "../types";
 import { resolveTaskLayoutConfig, type LayoutPresetConfig } from "../utils/layoutPresetUtils";
 import { resolveTaskReadingLayout, type TaskReadingLayout } from "../settings";
+import { disableSpellcheck } from "../utils/domUtils";
 
 export class TaskDetailModal extends Modal {
     private component: TaskDetailView | null = null;
@@ -43,6 +44,7 @@ export class TaskDetailModal extends Modal {
     onOpen() {
         const { contentEl, modalEl } = this;
         contentEl.empty();
+        disableSpellcheck(modalEl);
         modalEl.addClass("task-detail-floating-modal");
         contentEl.addClass("task-detail-modal-content");
 

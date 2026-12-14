@@ -1,5 +1,6 @@
 import { Modal, App } from "obsidian";
 import ImagePreviewModalView from "./ImagePreviewModalView.svelte";
+import { disableSpellcheck } from "../utils/domUtils";
 
 export interface ImagePreviewModalOptions {
     onCut?: () => void;
@@ -36,6 +37,7 @@ export class ImagePreviewModal extends Modal {
 
         const { contentEl, modalEl } = this;
         contentEl.empty();
+        disableSpellcheck(modalEl);
         modalEl.addClass("task-img-preview-modal-shell");
 
         // Intercept Escape key on this modal's scope and return false to completely halt Obsidian Keymap from propagating to lower scopes

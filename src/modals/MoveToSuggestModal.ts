@@ -1,6 +1,7 @@
 import { App, FuzzySuggestModal } from "obsidian";
 import type { CategoryInfo } from "../types";
 import { t } from "../lang/helpers";
+import { disableSpellcheck } from "../utils/domUtils";
 
 export class MoveToSuggestModal extends FuzzySuggestModal<CategoryInfo> {
     private categories: CategoryInfo[];
@@ -11,6 +12,12 @@ export class MoveToSuggestModal extends FuzzySuggestModal<CategoryInfo> {
         this.categories = categories;
         this.onChoose = onChoose;
         this.setPlaceholder(t("search_list_to_move") || "Search destination list...");
+    }
+
+    onOpen(): void {
+        super.onOpen();
+        disableSpellcheck(this.modalEl);
+        disableSpellcheck(this.inputEl);
     }
 
     getItems(): CategoryInfo[] {

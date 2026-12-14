@@ -5,6 +5,7 @@ import { EventBus } from "./EventBus";
 import { EventName } from "./types";
 import type FluentTasksPlugin from "./main";
 import { t } from "./lang/helpers";
+import { disableSpellcheck } from "./utils/domUtils";
 
 export interface TaskSearchResult {
     task: TaskItem;
@@ -34,6 +35,8 @@ export class TaskSearchModal extends SuggestModal<TaskSearchResult> {
 
     onOpen(): void {
         super.onOpen();
+        disableSpellcheck(this.modalEl);
+        disableSpellcheck(this.inputEl);
         this.modalEl.addClass("fluent-tasks-search-modal");
         
         // Inject filter toggle button next to the input

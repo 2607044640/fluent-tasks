@@ -3,6 +3,7 @@ import QuickListModalView from "./QuickListModalView.svelte";
 import { DataService } from "../DataService";
 import { getModalHotkeyTipInfo, recordHotkeyTipShown } from "../utils/hotkeyUtils";
 import type FluentTasksPlugin from "../main";
+import { disableSpellcheck } from "../utils/domUtils";
 
 export class QuickListModal extends Modal {
     private component: QuickListModalView | null = null;
@@ -18,6 +19,7 @@ export class QuickListModal extends Modal {
     onOpen() {
         const { contentEl, modalEl } = this;
         contentEl.empty();
+        disableSpellcheck(modalEl);
         modalEl.addClass("task-quick-modal");
         modalEl.addClass("task-quick-list-modal");
 

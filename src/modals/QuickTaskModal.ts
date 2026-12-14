@@ -4,6 +4,7 @@ import { ImagePreviewModal } from "./ImagePreviewModal";
 import { DataService } from "../DataService";
 import { getModalHotkeyTipInfo, recordHotkeyTipShown } from "../utils/hotkeyUtils";
 import type FluentTasksPlugin from "../main";
+import { disableSpellcheck } from "../utils/domUtils";
 
 export class QuickTaskModal extends Modal {
     private component: QuickTaskModalView | null = null;
@@ -26,6 +27,7 @@ export class QuickTaskModal extends Modal {
     onOpen() {
         const { contentEl, modalEl } = this;
         contentEl.empty();
+        disableSpellcheck(modalEl);
         modalEl.addClass("task-quick-modal");
 
         window.addEventListener("beforeunload", this.beforeUnloadHandler);

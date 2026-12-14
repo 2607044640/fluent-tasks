@@ -5,6 +5,7 @@ import { EventBus } from "../EventBus";
 import type { DataService } from "../DataService";
 import { LinkedNoteService } from "../services/LinkedNoteService";
 import { t } from "../lang/helpers";
+import { disableSpellcheck } from "../utils/domUtils";
 
 export class ConfirmDeleteLinkedNoteModal extends Modal {
     private noteFile: TFile;
@@ -31,8 +32,9 @@ export class ConfirmDeleteLinkedNoteModal extends Modal {
     }
 
     onOpen() {
-        const { contentEl } = this;
+        const { contentEl, modalEl } = this;
         contentEl.empty();
+        disableSpellcheck(modalEl);
         contentEl.addClass("fluent-tasks-delete-modal");
 
         contentEl.createEl("h3", {
