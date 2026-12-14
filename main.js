@@ -5721,6 +5721,179 @@ var import_obsidian8 = require("obsidian");
 
 // src/TaskSearchModal.ts
 var import_obsidian7 = require("obsidian");
+
+// src/utils/domUtils.ts
+function disableSpellcheck(el) {
+  if (!el)
+    return;
+  el.setAttribute("spellcheck", "false");
+  el.spellcheck = false;
+}
+function findScrollableAncestor(el) {
+  var _a;
+  let cur = (_a = el == null ? void 0 : el.parentElement) != null ? _a : null;
+  while (cur && cur !== document.body && cur !== document.documentElement) {
+    const style = window.getComputedStyle(cur);
+    const ov = style.overflowY;
+    if ((ov === "auto" || ov === "scroll" || ov === "overlay") && cur.scrollHeight > cur.clientHeight + 1) {
+      return cur;
+    }
+    cur = cur.parentElement;
+  }
+  return null;
+}
+function portal(node, target) {
+  let dest = null;
+  if (target instanceof HTMLElement) {
+    dest = target;
+  } else if (typeof target === "string") {
+    dest = document.querySelector(target);
+  }
+  if (!dest) {
+    const modalEl = node.closest(".modal") || document.querySelector(".modal.task-detail-floating-modal");
+    if (modalEl) {
+      dest = modalEl;
+    } else {
+      dest = document.body;
+    }
+  }
+  disableSpellcheck(node);
+  dest.appendChild(node);
+  return {
+    destroy() {
+      if (node.parentNode) {
+        node.parentNode.removeChild(node);
+      }
+    }
+  };
+}
+function autosize(node, _value) {
+  const supportsFieldSizing = typeof CSS !== "undefined" && CSS.supports && CSS.supports("field-sizing", "content");
+  if (supportsFieldSizing) {
+    node.addClass("autosize-field-sizing");
+  }
+  function resize() {
+    const scroller = findScrollableAncestor(node);
+    const prevScrollTop = scroller ? scroller.scrollTop : 0;
+    node.scrollTop = 0;
+    node.setCssStyles({
+      boxSizing: "border-box",
+      height: "auto",
+      minHeight: "0px"
+    });
+    const targetHeight = node.scrollHeight;
+    if (targetHeight > 0) {
+      if (!supportsFieldSizing || targetHeight > node.clientHeight + 1) {
+        node.setCssStyles({
+          height: `${targetHeight}px`
+        });
+      }
+    }
+    node.scrollTop = 0;
+    if (scroller && scroller.scrollTop !== prevScrollTop) {
+      scroller.scrollTop = prevScrollTop;
+    }
+  }
+  node.addEventListener("input", resize);
+  node.addEventListener("focus", resize);
+  window.addEventListener("resize", resize);
+  resize();
+  window.requestAnimationFrame(resize);
+  window.setTimeout(resize, 0);
+  window.setTimeout(resize, 50);
+  window.setTimeout(resize, 150);
+  return {
+    update(_newValue) {
+      resize();
+      window.requestAnimationFrame(resize);
+      window.setTimeout(resize, 0);
+    },
+    destroy() {
+      node.removeEventListener("input", resize);
+      node.removeEventListener("focus", resize);
+      window.removeEventListener("resize", resize);
+    }
+  };
+}
+function longPress(node, options) {
+  var _a;
+  let duration = (_a = options.duration) != null ? _a : 1500;
+  let onLongPress = options.onLongPress;
+  let onClick = options.onClick;
+  let timer = null;
+  let isLongPressTriggered = false;
+  let startX = 0;
+  let startY = 0;
+  function handlePointerDown(e) {
+    if (e.button !== 0)
+      return;
+    isLongPressTriggered = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    node.classList.add("is-pressing");
+    timer = window.setTimeout(async () => {
+      isLongPressTriggered = true;
+      node.classList.remove("is-pressing");
+      node.classList.add("long-pressed");
+      window.setTimeout(() => node.classList.remove("long-pressed"), 300);
+      try {
+        await onLongPress();
+      } catch (err) {
+        console.error("longPress error:", err);
+      }
+    }, duration);
+  }
+  function cancelTimer() {
+    if (timer !== null) {
+      window.clearTimeout(timer);
+      timer = null;
+    }
+    node.classList.remove("is-pressing");
+  }
+  function handlePointerMove(e) {
+    if (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8) {
+      cancelTimer();
+    }
+  }
+  function handlePointerUp(e) {
+    cancelTimer();
+    if (isLongPressTriggered) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (onClick) {
+      e.stopPropagation();
+      void onClick();
+    }
+  }
+  function handlePointerCancel() {
+    cancelTimer();
+  }
+  node.addEventListener("pointerdown", handlePointerDown);
+  node.addEventListener("pointermove", handlePointerMove);
+  node.addEventListener("pointerup", handlePointerUp);
+  node.addEventListener("pointercancel", handlePointerCancel);
+  node.addEventListener("pointerleave", handlePointerCancel);
+  return {
+    update(newOptions) {
+      var _a2;
+      duration = (_a2 = newOptions.duration) != null ? _a2 : 1500;
+      onLongPress = newOptions.onLongPress;
+      onClick = newOptions.onClick;
+    },
+    destroy() {
+      cancelTimer();
+      node.removeEventListener("pointerdown", handlePointerDown);
+      node.removeEventListener("pointermove", handlePointerMove);
+      node.removeEventListener("pointerup", handlePointerUp);
+      node.removeEventListener("pointercancel", handlePointerCancel);
+      node.removeEventListener("pointerleave", handlePointerCancel);
+    }
+  };
+}
+
+// src/TaskSearchModal.ts
 var TaskSearchModal = class extends import_obsidian7.SuggestModal {
   constructor(app, plugin, dataService, scopeFilepath) {
     super(app);
@@ -5735,6 +5908,8 @@ var TaskSearchModal = class extends import_obsidian7.SuggestModal {
   }
   onOpen() {
     super.onOpen();
+    disableSpellcheck(this.modalEl);
+    disableSpellcheck(this.inputEl);
     this.modalEl.addClass("fluent-tasks-search-modal");
     const promptEl = this.modalEl.querySelector(".prompt-input-container");
     if (promptEl) {
@@ -11680,170 +11855,6 @@ function createStore(initialValue) {
 var isItemsDragDisabled = createStore(true);
 var userDragDisabled = createStore(false);
 
-// src/utils/domUtils.ts
-function findScrollableAncestor(el) {
-  var _a;
-  let cur = (_a = el == null ? void 0 : el.parentElement) != null ? _a : null;
-  while (cur && cur !== document.body && cur !== document.documentElement) {
-    const style = window.getComputedStyle(cur);
-    const ov = style.overflowY;
-    if ((ov === "auto" || ov === "scroll" || ov === "overlay") && cur.scrollHeight > cur.clientHeight + 1) {
-      return cur;
-    }
-    cur = cur.parentElement;
-  }
-  return null;
-}
-function portal(node, target) {
-  let dest = null;
-  if (target instanceof HTMLElement) {
-    dest = target;
-  } else if (typeof target === "string") {
-    dest = document.querySelector(target);
-  }
-  if (!dest) {
-    const modalEl = node.closest(".modal") || document.querySelector(".modal.task-detail-floating-modal");
-    if (modalEl) {
-      dest = modalEl;
-    } else {
-      dest = document.body;
-    }
-  }
-  dest.appendChild(node);
-  return {
-    destroy() {
-      if (node.parentNode) {
-        node.parentNode.removeChild(node);
-      }
-    }
-  };
-}
-function autosize(node, _value) {
-  const supportsFieldSizing = typeof CSS !== "undefined" && CSS.supports && CSS.supports("field-sizing", "content");
-  if (supportsFieldSizing) {
-    node.addClass("autosize-field-sizing");
-  }
-  function resize() {
-    const scroller = findScrollableAncestor(node);
-    const prevScrollTop = scroller ? scroller.scrollTop : 0;
-    node.scrollTop = 0;
-    node.setCssStyles({
-      boxSizing: "border-box",
-      height: "auto",
-      minHeight: "0px"
-    });
-    const targetHeight = node.scrollHeight;
-    if (targetHeight > 0) {
-      if (!supportsFieldSizing || targetHeight > node.clientHeight + 1) {
-        node.setCssStyles({
-          height: `${targetHeight}px`
-        });
-      }
-    }
-    node.scrollTop = 0;
-    if (scroller && scroller.scrollTop !== prevScrollTop) {
-      scroller.scrollTop = prevScrollTop;
-    }
-  }
-  node.addEventListener("input", resize);
-  node.addEventListener("focus", resize);
-  window.addEventListener("resize", resize);
-  resize();
-  window.requestAnimationFrame(resize);
-  window.setTimeout(resize, 0);
-  window.setTimeout(resize, 50);
-  window.setTimeout(resize, 150);
-  return {
-    update(_newValue) {
-      resize();
-      window.requestAnimationFrame(resize);
-      window.setTimeout(resize, 0);
-    },
-    destroy() {
-      node.removeEventListener("input", resize);
-      node.removeEventListener("focus", resize);
-      window.removeEventListener("resize", resize);
-    }
-  };
-}
-function longPress(node, options) {
-  var _a;
-  let duration = (_a = options.duration) != null ? _a : 1500;
-  let onLongPress = options.onLongPress;
-  let onClick = options.onClick;
-  let timer = null;
-  let isLongPressTriggered = false;
-  let startX = 0;
-  let startY = 0;
-  function handlePointerDown(e) {
-    if (e.button !== 0)
-      return;
-    isLongPressTriggered = false;
-    startX = e.clientX;
-    startY = e.clientY;
-    node.classList.add("is-pressing");
-    timer = window.setTimeout(async () => {
-      isLongPressTriggered = true;
-      node.classList.remove("is-pressing");
-      node.classList.add("long-pressed");
-      window.setTimeout(() => node.classList.remove("long-pressed"), 300);
-      try {
-        await onLongPress();
-      } catch (err) {
-        console.error("longPress error:", err);
-      }
-    }, duration);
-  }
-  function cancelTimer() {
-    if (timer !== null) {
-      window.clearTimeout(timer);
-      timer = null;
-    }
-    node.classList.remove("is-pressing");
-  }
-  function handlePointerMove(e) {
-    if (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8) {
-      cancelTimer();
-    }
-  }
-  function handlePointerUp(e) {
-    cancelTimer();
-    if (isLongPressTriggered) {
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
-    if (onClick) {
-      e.stopPropagation();
-      void onClick();
-    }
-  }
-  function handlePointerCancel() {
-    cancelTimer();
-  }
-  node.addEventListener("pointerdown", handlePointerDown);
-  node.addEventListener("pointermove", handlePointerMove);
-  node.addEventListener("pointerup", handlePointerUp);
-  node.addEventListener("pointercancel", handlePointerCancel);
-  node.addEventListener("pointerleave", handlePointerCancel);
-  return {
-    update(newOptions) {
-      var _a2;
-      duration = (_a2 = newOptions.duration) != null ? _a2 : 1500;
-      onLongPress = newOptions.onLongPress;
-      onClick = newOptions.onClick;
-    },
-    destroy() {
-      cancelTimer();
-      node.removeEventListener("pointerdown", handlePointerDown);
-      node.removeEventListener("pointermove", handlePointerMove);
-      node.removeEventListener("pointerup", handlePointerUp);
-      node.removeEventListener("pointercancel", handlePointerCancel);
-      node.removeEventListener("pointerleave", handlePointerCancel);
-    }
-  };
-}
-
 // src/utils/popoverUtils.ts
 function calculatePopoverPosition(targetEl, type) {
   const rect = targetEl.getBoundingClientRect();
@@ -11978,8 +11989,9 @@ var ConfirmDeleteLinkedNoteModal = class extends import_obsidian9.Modal {
   }
   onOpen() {
     var _a, _b, _c, _d;
-    const { contentEl } = this;
+    const { contentEl, modalEl } = this;
     contentEl.empty();
+    disableSpellcheck(modalEl);
     contentEl.addClass("fluent-tasks-delete-modal");
     contentEl.createEl("h3", {
       text: t("confirm_delete_task_note_title", this.task.title),
@@ -13729,6 +13741,7 @@ var _ImagePreviewModal = class _ImagePreviewModal extends import_obsidian10.Moda
     (_b = (_a = document.body) == null ? void 0 : _a.classList) == null ? void 0 : _b.add("has-active-image-preview");
     const { contentEl, modalEl } = this;
     contentEl.empty();
+    disableSpellcheck(modalEl);
     modalEl.addClass("task-img-preview-modal-shell");
     this.scope.register([], "Escape", (evt) => {
       evt.preventDefault();
@@ -15700,6 +15713,7 @@ function instance5($$self, $$props, $$invalidate) {
       extensions: [
         (0, import_commands.history)(),
         import_view2.EditorView.lineWrapping,
+        import_view2.EditorView.contentAttributes.of({ spellcheck: "false" }),
         (0, import_view2.placeholder)(placeholderText || ""),
         createLiveMarkdownExtension({ stripImageEmbeds }),
         buildKeymapExtension(),
@@ -20719,6 +20733,7 @@ var TaskStepsModal = class extends import_obsidian12.Modal {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
     const { contentEl, modalEl } = this;
     contentEl.empty();
+    disableSpellcheck(modalEl);
     modalEl.addClass("task-steps-floating-modal");
     const layoutConfig = resolveTaskLayoutConfig((_a = this.plugin) == null ? void 0 : _a.settings, this.categoryFilepath).config;
     const apply = Boolean(layoutConfig.applyToDetailAndSteps);
@@ -33153,6 +33168,7 @@ var FocusedListsModal = class extends import_obsidian14.Modal {
   onOpen() {
     const { contentEl, modalEl } = this;
     contentEl.empty();
+    disableSpellcheck(modalEl);
     modalEl.addClass("task-quick-modal");
     modalEl.addClass("task-quick-list-modal");
     modalEl.addClass("task-focused-lists-modal");
@@ -34417,6 +34433,7 @@ var BackupModal = class extends import_obsidian17.Modal {
   onOpen() {
     const { contentEl, modalEl } = this;
     contentEl.empty();
+    disableSpellcheck(modalEl);
     modalEl.addClass("task-backup-floating-modal");
     contentEl.addClass("task-backup-modal-content");
     this.component = new BackupModalView_default({
@@ -39664,6 +39681,7 @@ var TaskHistoryModal = class extends import_obsidian20.Modal {
   onOpen() {
     const { contentEl, modalEl } = this;
     contentEl.empty();
+    disableSpellcheck(modalEl);
     modalEl.addClass("task-history-floating-modal");
     contentEl.addClass("task-history-modal-content");
     this.component = new TaskHistoryModalView_default({
@@ -39696,6 +39714,11 @@ var MoveToSuggestModal = class extends import_obsidian21.FuzzySuggestModal {
     this.categories = categories;
     this.onChoose = onChoose;
     this.setPlaceholder(t("search_list_to_move") || "Search destination list...");
+  }
+  onOpen() {
+    super.onOpen();
+    disableSpellcheck(this.modalEl);
+    disableSpellcheck(this.inputEl);
   }
   getItems() {
     return this.categories;
@@ -42541,6 +42564,7 @@ var ListDescriptionModal = class extends import_obsidian22.Modal {
   onOpen() {
     const { contentEl, modalEl } = this;
     contentEl.empty();
+    disableSpellcheck(modalEl);
     modalEl.addClass("fluent-list-desc-modal");
     contentEl.createEl("h3", {
       cls: "fluent-list-desc-modal-title",
@@ -73127,6 +73151,7 @@ var FluentTasksSettingTab = class extends import_obsidian27.PluginSettingTab {
     var _a, _b, _c;
     const { containerEl } = this;
     containerEl.empty();
+    disableSpellcheck(containerEl);
     const readingEl = this.createSettingsGroup(
       containerEl,
       "appearance-reading",
@@ -81133,6 +81158,7 @@ var QuickTaskModal = class extends import_obsidian29.Modal {
   onOpen() {
     const { contentEl, modalEl } = this;
     contentEl.empty();
+    disableSpellcheck(modalEl);
     modalEl.addClass("task-quick-modal");
     window.addEventListener("beforeunload", this.beforeUnloadHandler);
     const { showTip, remainingTips } = getModalHotkeyTipInfo(
@@ -81181,6 +81207,7 @@ var QuickListModal = class extends import_obsidian30.Modal {
   onOpen() {
     const { contentEl, modalEl } = this;
     contentEl.empty();
+    disableSpellcheck(modalEl);
     modalEl.addClass("task-quick-modal");
     modalEl.addClass("task-quick-list-modal");
     if (this.closeButtonEl) {
@@ -81238,6 +81265,7 @@ var TaskDetailModal = class extends import_obsidian31.Modal {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
     const { contentEl, modalEl } = this;
     contentEl.empty();
+    disableSpellcheck(modalEl);
     modalEl.addClass("task-detail-floating-modal");
     contentEl.addClass("task-detail-modal-content");
     window.addEventListener("beforeunload", this.beforeUnloadHandler);
@@ -83094,6 +83122,7 @@ var ColorThemeModal = class extends import_obsidian32.Modal {
   onOpen() {
     const { contentEl, modalEl } = this;
     contentEl.empty();
+    disableSpellcheck(modalEl);
     modalEl.addClass("task-color-floating-modal");
     contentEl.addClass("task-color-modal-content");
     this.component = new ColorThemeModalView_default({
@@ -86333,6 +86362,7 @@ var LayoutModal = class extends import_obsidian33.Modal {
   onOpen() {
     const { contentEl, modalEl } = this;
     contentEl.empty();
+    disableSpellcheck(modalEl);
     modalEl.addClass("task-layout-floating-modal");
     contentEl.addClass("task-layout-modal-content");
     this.component = new LayoutModalView_default({
@@ -86829,6 +86859,7 @@ var TaskSidebarViewWrapper = class extends import_obsidian35.ItemView {
   async onOpen() {
     const container = this.containerEl.children[1];
     container.empty();
+    disableSpellcheck(container);
     this.containerEl.addEventListener("keydown", (evt) => {
       var _a;
       if (evt.key === "F2") {
@@ -87088,6 +87119,7 @@ var TaskMainViewWrapper = class extends import_obsidian35.ItemView {
   async onOpen() {
     const container = this.containerEl.children[1];
     container.empty();
+    disableSpellcheck(container);
     this.containerEl.addEventListener("keydown", (evt) => {
       var _a, _b, _c, _d;
       if (evt.key === "F2") {
@@ -87182,6 +87214,7 @@ var TaskDetailViewWrapper = class extends import_obsidian35.ItemView {
   async onOpen() {
     const container = this.containerEl.children[1];
     container.empty();
+    disableSpellcheck(container);
     this.component = new TaskDetailView_default({
       target: container,
       props: { dataService: this.dataService, plugin: this.plugin }
