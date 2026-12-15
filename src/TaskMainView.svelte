@@ -49,9 +49,11 @@
         toggleTaskFoldState,
         foldAllInList,
         expandAllInList,
+        toggleAllInList,
         pruneListFoldState,
         removeListFoldState,
         matchesKeyboardShortcut,
+        parseShortcutString,
         DEFAULT_FOLD_ALL_SHORTCUT,
         DEFAULT_EXPAND_ALL_SHORTCUT,
         DEFAULT_RESET_FOLD_LAYOUT_SHORTCUT,
@@ -84,6 +86,7 @@
     let addTaskInputEl: HTMLTextAreaElement;
     let wrapTaskTitles: boolean = plugin?.settings?.wrapTaskTitles ?? true;
     let enableTaskFoldMode: boolean = plugin?.settings?.enableTaskFoldMode ?? true;
+    let taskFoldToggleMode: boolean = Boolean(plugin?.settings?.taskFoldToggleMode);
     let taskFoldShowSteps: boolean = plugin?.settings?.taskFoldShowSteps ?? true;
     let taskFoldCollapseAllShortcut: string = plugin?.settings?.taskFoldCollapseAllShortcut ?? DEFAULT_FOLD_ALL_SHORTCUT;
     let taskFoldExpandAllShortcut: string = plugin?.settings?.taskFoldExpandAllShortcut ?? DEFAULT_EXPAND_ALL_SHORTCUT;
@@ -1563,7 +1566,12 @@
                 activeEl.closest(".cm-editor, .fluent-md-live-editor")
             )
         );
-        if (enableTaskFoldMode && !e.repeat && !e.isComposing && e.keyCode !== 229 && !isEditableTarget) {
+        const collapseShortcutParsed = parseShortcutString(taskFoldCollapseAllShortcut);
+        const allowInEditableInput = Boolean(
+            collapseShortcutParsed &&
+            (collapseShortcutParsed.ctrl || collapseShortcutParsed.meta || collapseShortcutParsed.mod || collapseShortcutParsed.alt)
+        );
+        if (enableTaskFoldMode && !e.repeat && !e.isComposing && e.keyCode !== 229 && (!isEditableTarget || allowInEditableInput)) {
             const hasBlockingOverlay = Boolean(
                 document.querySelector(".modal-container") ||
                 lightboxData ||
@@ -1578,16 +1586,20 @@
                 if (matchesKeyboardShortcut(e, taskFoldCollapseAllShortcut, Platform.isMacOS)) {
                     e.preventDefault();
                     e.stopPropagation();
-                    foldAllTasks();
+                    if (taskFoldToggleMode) {
+                        toggleFoldAllTasks();
+                    } else {
+                        foldAllTasks();
+                    }
                     return;
                 }
-                if (matchesKeyboardShortcut(e, taskFoldExpandAllShortcut, Platform.isMacOS)) {
+                if (!isEditableTarget && matchesKeyboardShortcut(e, taskFoldExpandAllShortcut, Platform.isMacOS)) {
                     e.preventDefault();
                     e.stopPropagation();
                     expandAllTasks();
                     return;
                 }
-                if (matchesKeyboardShortcut(e, taskFoldResetShortcut, Platform.isMacOS)) {
+                if (!isEditableTarget && matchesKeyboardShortcut(e, taskFoldResetShortcut, Platform.isMacOS)) {
                     e.preventDefault();
                     e.stopPropagation();
                     restoreNormalLayout();
@@ -1761,6 +1773,7 @@
         if (!s) return;
         wrapTaskTitles = s.wrapTaskTitles ?? true;
         enableTaskFoldMode = s.enableTaskFoldMode ?? true;
+        taskFoldToggleMode = Boolean(s.taskFoldToggleMode);
         taskFoldShowSteps = s.taskFoldShowSteps ?? true;
         taskFoldCollapseAllShortcut = s.taskFoldCollapseAllShortcut ?? DEFAULT_FOLD_ALL_SHORTCUT;
         taskFoldExpandAllShortcut = s.taskFoldExpandAllShortcut ?? DEFAULT_EXPAND_ALL_SHORTCUT;
@@ -2329,6 +2342,16 @@
         if (!currentCategory?.filepath) return;
         dismissPopover();
         persistListFoldState(currentCategory.filepath, expandAllInList());
+    }
+
+    export function toggleFoldAllTasks() {
+        if (!currentCategory?.filepath) return;
+        dismissPopover();
+        const visibleTasks = showCompleted ? [...incompleteTasks, ...completedTasks] : incompleteTasks;
+        const nextState = toggleAllInList(visibleTasks, listFoldStates[currentCategory.filepath], {
+            showStepsWhenExpanded: taskFoldShowSteps,
+        });
+        persistListFoldState(currentCategory.filepath, nextState);
     }
 
     export function restoreNormalLayout() {
@@ -4209,7 +4232,16 @@
         });
 
         if (enableTaskFoldMode) {
-            const foldAllLabel = taskFoldCollapseAllShortcut
+            if (taskFoldToggleMode && taskFoldCollapseAllShortcut) {
+                menu.addItem((item) => {
+                    item.setTitle(`Toggle fold / expand (${taskFoldCollapseAllShortcut})`)
+                        .setIcon("chevrons-up-down")
+                        .onClick(() => {
+                            toggleFoldAllTasks();
+                        });
+                });
+            }
+            const foldAllLabel = !taskFoldToggleMode && taskFoldCollapseAllShortcut
                 ? `Fold all (${taskFoldCollapseAllShortcut})`
                 : "Fold all";
             const expandAllLabel = taskFoldExpandAllShortcut

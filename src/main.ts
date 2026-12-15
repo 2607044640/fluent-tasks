@@ -12,7 +12,7 @@
  * All data I/O flows through DataService.
  */
 
-import { Plugin, ItemView, WorkspaceLeaf, TFile, Scope, App, ViewStateResult, Notice, MarkdownView, type ObsidianProtocolData } from "obsidian";
+import { Plugin, ItemView, WorkspaceLeaf, TFile, Scope, App, ViewStateResult, Notice, MarkdownView, type KeymapEventHandler, type ObsidianProtocolData } from "obsidian";
 import { VIEW_TYPE_SIDEBAR, VIEW_TYPE_MAIN, VIEW_TYPE_DETAIL, DATA_FOLDER, EventName, type CategoryInfo, type TaskItem, STARRED_CATEGORY_PATH, STARRED_CATEGORY_NAME } from "./types";
 import { EventBus } from "./EventBus";
 import { Logger } from "./Logger";
@@ -35,7 +35,7 @@ import { LayoutModal } from "./modals/LayoutModal";
 import { BackupService } from "./services/BackupService";
 import { MARKDOWN_COLOR_FIELDS, normalizeHexColor } from "./utils/markdownRenderUtils";
 import { resolveActiveLayoutPresetId, resolveTaskLayoutConfig } from "./utils/layoutPresetUtils";
-import type { ListFoldState } from "./utils/taskFoldUtils";
+import { DEFAULT_FOLD_ALL_SHORTCUT, toObsidianScopeBinding, type ListFoldState } from "./utils/taskFoldUtils";
 import {
     areListDescriptionsEqual,
     getListDescription,
@@ -139,6 +139,7 @@ interface TaskMainViewComponent extends TaskMainView {
     applySettingsUpdate: (settings?: any) => void;
     foldAllTasks: () => void;
     expandAllTasks: () => void;
+    toggleFoldAllTasks: () => void;
     restoreNormalLayout: () => void;
     showListDescriptionPopover: (anchorEl: HTMLElement) => void;
     openListDescriptionModal: () => Promise<void>;
@@ -518,6 +519,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
     private lastSavedSettingsSnapshot: string = "";
     private isHandlingExternalSettingsChange: boolean = false;
     private hasLoadedInitialSettings: boolean = false;
+    private markdownFoldScopeHandlers = new Map<Scope, { shortcut: string; handler: KeymapEventHandler }>();
 
     get isSidebarTemporarilyExpandedForDrag(): boolean {
         return this.sidebarCoordinator?.isSidebarTemporarilyExpandedForDrag ?? false;
@@ -901,6 +903,28 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         });
 
         this.addCommand({
+            id: "toggle-fold-all-tasks",
+            name: "Toggle fold/expand all tasks in current list",
+            checkCallback: (checking: boolean) => {
+                const comp = this.getPrimaryMainViewComponent();
+                if (!comp) return false;
+                if (!checking) this.runMainViewFoldCommand("toggle");
+                return true;
+            },
+        });
+
+        this.addCommand({
+            id: "toggle-fold-markdown-note",
+            name: "Toggle fold/unfold all in current note",
+            checkCallback: (checking: boolean) => {
+                const mv = this.app.workspace.getActiveViewOfType(MarkdownView);
+                if (!mv) return false;
+                if (!checking) this.toggleMarkdownNoteFold(mv);
+                return true;
+            },
+        });
+
+        this.addCommand({
             id: "edit-list-description",
             name: "Edit current list description",
             checkCallback: (checking: boolean) => {
@@ -1192,6 +1216,19 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
                 })
             );
 
+            // 5. Sync single-key fold toggle hooks on Markdown note scopes
+            this.syncMarkdownFoldScopes();
+            this.registerEvent(
+                this.app.workspace.on("active-leaf-change", () => {
+                    this.syncMarkdownFoldScopes();
+                })
+            );
+            this.registerEvent(
+                this.app.workspace.on("layout-change", () => {
+                    this.syncMarkdownFoldScopes();
+                })
+            );
+
             void Logger.log("Fluent Tasks plugin loaded successfully.");
             })();
         });
@@ -1252,6 +1289,9 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
             this.ribbonIconEl = null;
         }
 
+        // Clean up Markdown fold scope handlers
+        this.clearMarkdownFoldScopes();
+
         // Clean up sidebar coordinator
         this.sidebarCoordinator?.destroy();
 
@@ -1299,12 +1339,13 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         return ((mainLeaves[0].view as any).getComponent?.() as TaskMainViewComponent | undefined) ?? null;
     }
 
-    private runMainViewFoldCommand(action: "fold" | "expand" | "restore"): void {
+    private runMainViewFoldCommand(action: "fold" | "expand" | "restore" | "toggle"): void {
         const comp = this.getPrimaryMainViewComponent();
         if (!comp) return;
         const invoke = () => {
             if (action === "fold") comp.foldAllTasks?.();
             else if (action === "expand") comp.expandAllTasks?.();
+            else if (action === "toggle") comp.toggleFoldAllTasks?.();
             else comp.restoreNormalLayout?.();
         };
         if (action !== "restore" && !this.settings.enableTaskFoldMode) {
@@ -1312,6 +1353,110 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
             void this.saveSettings().then(invoke);
         } else {
             invoke();
+        }
+    }
+
+    private isMarkdownNoteFolded(mv: MarkdownView): boolean {
+        const mode = mv.getMode?.();
+        if (mode === "preview") {
+            const folds = (mv as unknown as { previewMode?: { getFoldInfo?: () => { folds?: unknown[] } } }).previewMode?.getFoldInfo?.()?.folds;
+            return Array.isArray(folds) && folds.length > 0;
+        }
+        const editorAny = mv.editor as unknown as {
+            getFoldOffsets?: () => Set<number> | number[];
+            getAllFoldableLines?: () => number[];
+        } | undefined;
+        const offsets = editorAny?.getFoldOffsets?.();
+        const offsetCount = offsets
+            ? (typeof (offsets as Set<number>).size === "number"
+                ? (offsets as Set<number>).size
+                : (Array.isArray(offsets) ? offsets.length : 0))
+            : 0;
+        if (offsetCount > 0) return true;
+
+        const foldableLines = editorAny?.getAllFoldableLines?.();
+        const hasFoldableContent = Array.isArray(foldableLines) && foldableLines.length > 0;
+        const metaCollapsed = Boolean((mv as unknown as { metadataEditor?: { collapsed?: boolean } }).metadataEditor?.collapsed);
+        return !hasFoldableContent && metaCollapsed;
+    }
+
+    private toggleMarkdownNoteFold(mv: MarkdownView): void {
+        const shouldUnfold = this.isMarkdownNoteFolded(mv);
+        const cmdId = shouldUnfold ? "editor:unfold-all" : "editor:fold-all";
+        const commandsApi = (this.app as unknown as { commands?: { executeCommandById?: (id: string) => boolean } }).commands;
+        if (commandsApi?.executeCommandById?.(cmdId)) {
+            return;
+        }
+        if (mv.getMode?.() === "preview") {
+            const previewMode = (mv as unknown as { previewMode?: { foldAll?: () => void; unfoldAll?: () => void } }).previewMode;
+            if (shouldUnfold) previewMode?.unfoldAll?.();
+            else previewMode?.foldAll?.();
+        } else {
+            mv.editor?.exec?.(shouldUnfold ? "unfoldAll" : "foldAll");
+        }
+    }
+
+    private clearMarkdownFoldScopes(): void {
+        for (const [scope, entry] of this.markdownFoldScopeHandlers.entries()) {
+            try {
+                scope.unregister(entry.handler);
+            } catch { /* ignore detached scope */ }
+        }
+        this.markdownFoldScopeHandlers.clear();
+    }
+
+    private syncMarkdownFoldScopes(): void {
+        const enabled = Boolean(this.settings?.taskFoldToggleMode);
+        const shortcutStr = (this.settings?.taskFoldCollapseAllShortcut ?? DEFAULT_FOLD_ALL_SHORTCUT).trim();
+        const binding = enabled ? toObsidianScopeBinding(shortcutStr) : null;
+
+        if (!enabled || !binding) {
+            if (this.markdownFoldScopeHandlers.size > 0) {
+                this.clearMarkdownFoldScopes();
+            }
+            return;
+        }
+
+        const activeScopes = new Set<Scope>();
+        const mdLeaves = this.app.workspace.getLeavesOfType("markdown");
+        for (const leaf of mdLeaves) {
+            const view = leaf.view;
+            if (!(view instanceof MarkdownView)) continue;
+            const scope = (view as unknown as { scope?: Scope }).scope;
+            if (!scope) continue;
+            activeScopes.add(scope);
+
+            const existing = this.markdownFoldScopeHandlers.get(scope);
+            if (existing && existing.shortcut === shortcutStr) {
+                continue;
+            }
+            if (existing) {
+                try {
+                    scope.unregister(existing.handler);
+                } catch { /* ignore */ }
+                this.markdownFoldScopeHandlers.delete(scope);
+            }
+
+            const handler = scope.register(binding.modifiers, binding.key, (evt: KeyboardEvent) => {
+                if (!this.settings?.taskFoldToggleMode) return;
+                if (document.querySelector(".modal-container")) return;
+                if (evt.repeat || evt.isComposing || evt.keyCode === 229) {
+                    return false;
+                }
+                const targetMv = this.app.workspace.getActiveViewOfType(MarkdownView) ?? view;
+                this.toggleMarkdownNoteFold(targetMv);
+                return false;
+            });
+            this.markdownFoldScopeHandlers.set(scope, { shortcut: shortcutStr, handler });
+        }
+
+        for (const [scope, entry] of this.markdownFoldScopeHandlers.entries()) {
+            if (!activeScopes.has(scope)) {
+                try {
+                    scope.unregister(entry.handler);
+                } catch { /* ignore */ }
+                this.markdownFoldScopeHandlers.delete(scope);
+            }
         }
     }
 
@@ -1689,6 +1834,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         document.body.classList.toggle("fluent-zen-chrome", this.settings.zenHoverRevealChrome !== false);
         document.body.classList.toggle("fluent-zen-main-list", Boolean(this.settings.zenMainListHoverReveal));
         document.body.setAttribute("data-fluent-md-theme", effectiveTheme);
+        this.syncMarkdownFoldScopes();
     }
 
     // =============================================

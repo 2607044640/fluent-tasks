@@ -41,6 +41,7 @@ export interface FluentTasksSettings {
     hideRibbonIcon: boolean;
     wrapTaskTitles: boolean;
     enableTaskFoldMode: boolean;
+    taskFoldToggleMode: boolean;
     taskFoldDefaultCollapsed: boolean;
     taskFoldShowSteps: boolean;
     taskFoldCollapseAllShortcut: string;
@@ -117,6 +118,7 @@ export const DEFAULT_SETTINGS: FluentTasksSettings = {
     hideRibbonIcon: false,
     wrapTaskTitles: true,
     enableTaskFoldMode: true,
+    taskFoldToggleMode: false,
     taskFoldDefaultCollapsed: false,
     taskFoldShowSteps: true,
     taskFoldCollapseAllShortcut: DEFAULT_FOLD_ALL_SHORTCUT,
@@ -392,6 +394,16 @@ export class FluentTasksSettingTab extends PluginSettingTab {
                     this.plugin.settings.listFoldStates = {};
                     await this.plugin.saveSettings();
                     new Notice("Restored all lists to normal layout");
+                }));
+
+        new Setting(readingEl)
+            .setName("Fold mode: Single-key toggle (Ctrl+Shift+C)")
+            .setDesc("When enabled, pressing the Fold all shortcut (default Ctrl+Shift+C) toggles between folding and unfolding all items — both inside Fluent Tasks lists and in Markdown notes.")
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.taskFoldToggleMode ?? false)
+                .onChange(async (value) => {
+                    this.plugin.settings.taskFoldToggleMode = value;
+                    await this.plugin.saveSettings();
                 }));
 
         new Setting(readingEl)

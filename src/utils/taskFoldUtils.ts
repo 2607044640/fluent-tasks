@@ -164,6 +164,36 @@ export function expandAllInList(): ListFoldState {
 }
 
 /**
+ * Toggles an entire list between folded and expanded states:
+ * - Normal layout (no state yet) -> Fold All
+ * - Any foldable task currently collapsed (or empty list with defaultCollapsed) -> Expand All
+ * - Otherwise -> Fold All
+ */
+export function toggleAllInList(
+    tasks: readonly TaskItem[],
+    currentListState: ListFoldState | undefined,
+    options?: { showStepsWhenExpanded?: boolean }
+): ListFoldState {
+    if (!currentListState) {
+        return foldAllInList();
+    }
+    const showSteps = options?.showStepsWhenExpanded ?? true;
+    let foldableCount = 0;
+    let collapsedCount = 0;
+    for (const task of tasks) {
+        if (!isTaskFoldable(task, { showStepsWhenExpanded: showSteps })) continue;
+        foldableCount++;
+        if (isTaskCollapsed(task.id, currentListState, false)) {
+            collapsedCount++;
+        }
+    }
+    if (foldableCount === 0) {
+        return currentListState.defaultCollapsed ? expandAllInList() : foldAllInList();
+    }
+    return collapsedCount > 0 ? expandAllInList() : foldAllInList();
+}
+
+/**
  * Removes deleted or unknown task IDs from a persisted ListFoldState while preserving
  * the list's defaultCollapsed flag. Returns undefined if input is undefined.
  */
@@ -371,6 +401,35 @@ export function matchesKeyboardShortcut(
         return code === `Digit${parsed.key}`;
     }
     return false;
+}
+
+/**
+ * Converts a human-readable shortcut string (e.g. "Ctrl+Shift+C") into Obsidian Scope.register args.
+ */
+export function toObsidianScopeBinding(
+    shortcut?: string | null
+): { modifiers: Array<"Mod" | "Ctrl" | "Meta" | "Shift" | "Alt">; key: string } | null {
+    const parsed = parseShortcutString(shortcut);
+    if (!parsed) return null;
+
+    const modifiers: Array<"Mod" | "Ctrl" | "Meta" | "Shift" | "Alt"> = [];
+    if (parsed.mod) modifiers.push("Mod");
+    if (parsed.ctrl) modifiers.push("Ctrl");
+    if (parsed.meta) modifiers.push("Meta");
+    if (parsed.alt) modifiers.push("Alt");
+    if (parsed.shift) modifiers.push("Shift");
+
+    let key = parsed.key;
+    if (key === " ") key = "Space";
+    else if (key === "escape") key = "Escape";
+    else if (key === "arrowup") key = "ArrowUp";
+    else if (key === "arrowdown") key = "ArrowDown";
+    else if (key === "arrowleft") key = "ArrowLeft";
+    else if (key === "arrowright") key = "ArrowRight";
+    else if (/^f([1-9]|1[0-2])$/.test(key)) key = key.toUpperCase();
+    else if (key.length === 1 && key >= "a" && key <= "z") key = key.toUpperCase();
+
+    return { modifiers, key };
 }
 
 /**
