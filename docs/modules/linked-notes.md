@@ -21,7 +21,7 @@ Optional hard-bound Markdown notes under `TodoData/<ListName>/` with YAML `taskI
 
 ## Numbered Data Flow
 
-1. Detail (or empty `note_link`) click → `createOrGetLinkedNote`: if existing file resolves (via path or `taskId`), return it; else `ensureFolderExists`, `getAvailableNotePath` (suffix ` (1)`, ` (2)`, …), `vault.create` with optional `task.note` body, set `note_link` to `[[pathWithoutMd]]`, `immediateSave`, `openLinkedNoteFile`.
+1. Detail (or empty `note_link`) click → `createOrGetLinkedNote`: if existing file resolves (via path or `taskId`), return it; else `ensureFolderExists`, `getAvailableNotePath` (suffix ` (1)`, ` (2)`, …), `vault.create` with frontmatter (`title` and `tags` only, blank body without copying `task.note`), set `note_link` to `[[pathWithoutMd]]`, `immediateSave`, `openLinkedNoteFile`.
 2. Task title save → `syncTaskTitleToNote`: if hard file basename (minus collision suffix) differs, `fileManager.renameFile` with `categoryFilepath` lock protection, recover from EBUSY, and return healed/new wikilink.
 3. User renames the note in Obsidian → plugin `rename` listener → `syncNoteRenameToTasks`: match `frontmatter.taskId` or `note_link` path (including short links only if the old file sat in that list’s notes folder) → update first line of `task.title` preserving multi-line breaks, set `note_link` → `updateTask` → `TASK_UPDATED`.
 4. Delete task → `promptDeleteTaskWithLinkedNote`: no file → delete task immediately; else modal: cancel / task only / task+trash note.

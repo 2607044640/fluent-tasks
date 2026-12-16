@@ -3,7 +3,7 @@
     import { dndzone, TRIGGERS, SHADOW_ITEM_MARKER_PROPERTY_NAME } from "svelte-dnd-action";
     import { EventBus } from "./EventBus";
     import { DataService } from "./DataService";
-    import { EventName, VIEW_TYPE_MAIN, type CategoryInfo, type GroupInfo, type TaskItem, type FocusedPillItem, parseFocusedGroupKey, STARRED_CATEGORY_PATH, STARRED_CATEGORY_NAME } from "./types";
+    import { EventName, VIEW_TYPE_MAIN, type CategoryInfo, type GroupInfo, type TaskItem, type TaskStep, type FocusedPillItem, parseFocusedGroupKey, STARRED_CATEGORY_PATH, STARRED_CATEGORY_NAME } from "./types";
     import { killDndGhostElement, removeDndGhostShield, injectDndGhostShield, translateFlip } from "./utils/dndUtils";
     import { portal, autosize } from "./utils/domUtils";
     import { calculatePopoverPosition, type PopoverContentType } from "./utils/popoverUtils";
@@ -62,7 +62,7 @@
     import { getListDescription } from "./utils/listDescriptionUtils";
     import { ListDescriptionModal } from "./modals/ListDescriptionModal";
 
-    let hoveredThumbnail: { task: TaskItem; imageRef: string } | null = null;
+    let hoveredThumbnail: { task: TaskItem; imageRef: string; onCut?: () => void | Promise<void> } | null = null;
     let currentHoveredTask: TaskItem | null = null;
     $: actualApp = (dataService?.app || plugin?.app || (window as any).app) as App;
 
@@ -127,6 +127,7 @@
     let disableStars: boolean = hiddenStarMode;
     let hideLeftSidebar: boolean = plugin?.settings?.hideLeftSidebar ?? false;
     let hideDetailBadge: boolean = plugin?.settings?.hideDetailBadge ?? false;
+    let collapseCompletedSteps: boolean = plugin?.settings?.collapseCompletedSteps ?? true;
     let enableCtrlHoverQuickPeek: boolean = plugin?.settings?.enableCtrlHoverQuickPeek ?? false;
     let minimalPlaceholders: boolean = plugin?.settings?.minimalPlaceholders ?? false;
     let hasFloatingModalHotkey: boolean = true;
@@ -1526,7 +1527,11 @@
                 if (e.key === "x" || e.key === "X") {
                     e.preventDefault();
                     e.stopPropagation();
-                    void cutImageFromMainTaskTitle(task, imageRef);
+                    if (hoveredThumbnail.onCut) {
+                        void hoveredThumbnail.onCut();
+                    } else {
+                        void cutImageFromMainTaskTitle(task, imageRef);
+                    }
                     return;
                 }
             }
@@ -1794,6 +1799,7 @@
         customLayoutPresets = Array.isArray(s.customLayoutPresets) ? [...s.customLayoutPresets] : [];
         taskSeparatorWidth = s.taskSeparatorWidth ?? 90;
         hideDetailBadge = s.hideDetailBadge ?? false;
+        collapseCompletedSteps = s.collapseCompletedSteps ?? true;
         enableCtrlHoverQuickPeek = s.enableCtrlHoverQuickPeek ?? false;
         if (!enableCtrlHoverQuickPeek && popoverType === 'title') {
             dismissPopover();
@@ -2657,7 +2663,11 @@
     }
 
     async function handleTaskUpdated(payload: any) {
-        if (payload?.source === 'main-view-weight-wheel' || payload?.source === 'main-view-weight-edit') {
+        if (
+            payload?.source === 'main-view-weight-wheel' ||
+            payload?.source === 'main-view-weight-edit' ||
+            payload?.source === 'main-view-inline-steps'
+        ) {
             return;
         }
         if (pendingWeightReSort || editingWeightTaskId) {
@@ -2936,14 +2946,25 @@
         });
     }
 
-    async function toggleInlineStep(task: TaskItem, stepIndex: number) {
-        if (!currentCategory || !Array.isArray(task.steps) || !task.steps[stepIndex]) return;
-        task.steps[stepIndex].done = !task.steps[stepIndex].done;
+    async function commitInlineSteps(
+        task: TaskItem,
+        nextSteps: TaskStep[],
+        meta?: { deletedStep?: TaskStep; deletedIndex?: number }
+    ): Promise<TrashedImageBackup[]> {
+        if (!currentCategory) return [];
+        const clonedSteps = nextSteps.map((s) => ({
+            ...s,
+            ...(s.images && s.images.length > 0 ? { images: [...s.images] } : {}),
+        }));
+        task.steps = clonedSteps;
 
         const syncRaw = (list: TaskItem[]) => {
             const match = list.find((t) => t.id === task.id);
-            if (match && match !== task && Array.isArray(match.steps) && match.steps[stepIndex]) {
-                match.steps[stepIndex].done = task.steps[stepIndex].done;
+            if (match && match !== task) {
+                match.steps = clonedSteps.map((s) => ({
+                    ...s,
+                    ...(s.images && s.images.length > 0 ? { images: [...s.images] } : {}),
+                }));
             }
         };
         syncRaw(rawIncompleteTasks);
@@ -2955,12 +2976,32 @@
             ? task.sourceFilepath
             : currentCategory.filepath;
 
-        await dataService.updateTask(targetCatPath, task);
+        const trashedImages = await dataService.updateTask(targetCatPath, task);
         EventBus.emit(EventName.TASK_UPDATED, {
             task,
             categoryFilepath: targetCatPath,
-            source: 'main-view',
+            source: 'main-view-inline-steps',
         });
+        if (meta?.deletedStep) {
+            EventBus.emit(EventName.STEP_DELETED, {
+                taskId: task.id,
+                categoryFilepath: targetCatPath,
+                step: meta.deletedStep,
+                index: meta.deletedIndex ?? 0,
+                trashedImages,
+            });
+        }
+        return trashedImages;
+    }
+
+    async function saveInlineStepImage(file: File, categoryPath: string): Promise<string | null> {
+        if (!actualApp) return null;
+        return await saveImageAttachment(file, actualApp, categoryPath);
+    }
+
+    async function cleanupInlineOrphanImage(imageRef: string): Promise<void> {
+        if (!actualApp || !dataService) return;
+        await cleanupOrphanImageAttachment(imageRef, actualApp, dataService);
     }
 
     async function toggleStar(task: TaskItem, showNotice: boolean = true) {
@@ -3025,9 +3066,14 @@
         }
     }
 
-    function handleThumbnailHover(task: TaskItem, imageRef: string, isHovered: boolean) {
+    function handleThumbnailHover(
+        task: TaskItem,
+        imageRef: string,
+        isHovered: boolean,
+        onCut?: () => void | Promise<void>
+    ) {
         if (isHovered) {
-            hoveredThumbnail = { task, imageRef };
+            hoveredThumbnail = { task, imageRef, onCut };
         } else if (hoveredThumbnail?.imageRef === imageRef) {
             hoveredThumbnail = null;
         }
@@ -5047,8 +5093,12 @@
                         {wrapTaskTitles}
                         {centerAlignTasks}
                         {hideDetailBadge}
+                        {collapseCompletedSteps}
+                        {minimalPlaceholders}
                         onToggleFold={toggleTaskFold}
-                        onToggleInlineStep={toggleInlineStep}
+                        onCommitInlineSteps={commitInlineSteps}
+                        onSaveStepImage={saveInlineStepImage}
+                        onCleanupOrphanImage={cleanupInlineOrphanImage}
                         onOpenStepsModal={openStepsModal}
                         onSelectTask={selectTask}
                         onJumpToSourceCategory={jumpToSourceCategory}
@@ -5310,8 +5360,12 @@
                                     {wrapTaskTitles}
                                     {centerAlignTasks}
                                     {hideDetailBadge}
+                                    {collapseCompletedSteps}
+                                    {minimalPlaceholders}
                                     onToggleFold={toggleTaskFold}
-                                    onToggleInlineStep={toggleInlineStep}
+                                    onCommitInlineSteps={commitInlineSteps}
+                                    onSaveStepImage={saveInlineStepImage}
+                                    onCleanupOrphanImage={cleanupInlineOrphanImage}
                                     onOpenStepsModal={openStepsModal}
                                     onSelectTask={selectTask}
                                     onJumpToSourceCategory={jumpToSourceCategory}

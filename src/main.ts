@@ -519,6 +519,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
     private lastSavedSettingsSnapshot: string = "";
     private isHandlingExternalSettingsChange: boolean = false;
     private hasLoadedInitialSettings: boolean = false;
+    private isPluginUnloaded: boolean = false;
     private markdownFoldScopeHandlers = new Map<Scope, { shortcut: string; handler: KeymapEventHandler }>();
 
     get isSidebarTemporarilyExpandedForDrag(): boolean {
@@ -1263,6 +1264,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
     }
 
     onunload(): void {
+        this.isPluginUnloaded = true;
         if (this.undoToastComponent) {
             this.undoToastComponent.$destroy();
             this.undoToastComponent = null;
@@ -1396,24 +1398,42 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         }
     }
 
+    private purgeTaggedHandlersOnScope(scope: Scope, keepHandler?: KeymapEventHandler): void {
+        const keys = (scope as unknown as { keys?: Array<KeymapEventHandler & { __fluentFoldToggleHandler?: boolean }> }).keys;
+        if (!Array.isArray(keys)) return;
+        const stale = keys.filter((k) => k?.__fluentFoldToggleHandler && k !== keepHandler);
+        for (const k of stale) {
+            try {
+                scope.unregister(k);
+            } catch { /* ignore */ }
+        }
+    }
+
     private clearMarkdownFoldScopes(): void {
         for (const [scope, entry] of this.markdownFoldScopeHandlers.entries()) {
             try {
                 scope.unregister(entry.handler);
             } catch { /* ignore detached scope */ }
+            this.purgeTaggedHandlersOnScope(scope);
         }
         this.markdownFoldScopeHandlers.clear();
+        const mdLeaves = this.app.workspace.getLeavesOfType("markdown");
+        for (const leaf of mdLeaves) {
+            const scope = (leaf.view as unknown as { scope?: Scope }).scope;
+            if (scope) {
+                this.purgeTaggedHandlersOnScope(scope);
+            }
+        }
     }
 
     private syncMarkdownFoldScopes(): void {
+        if (this.isPluginUnloaded) return;
         const enabled = Boolean(this.settings?.taskFoldToggleMode);
         const shortcutStr = (this.settings?.taskFoldCollapseAllShortcut ?? DEFAULT_FOLD_ALL_SHORTCUT).trim();
         const binding = enabled ? toObsidianScopeBinding(shortcutStr) : null;
 
         if (!enabled || !binding) {
-            if (this.markdownFoldScopeHandlers.size > 0) {
-                this.clearMarkdownFoldScopes();
-            }
+            this.clearMarkdownFoldScopes();
             return;
         }
 
@@ -1428,6 +1448,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
 
             const existing = this.markdownFoldScopeHandlers.get(scope);
             if (existing && existing.shortcut === shortcutStr) {
+                this.purgeTaggedHandlersOnScope(scope, existing.handler);
                 continue;
             }
             if (existing) {
@@ -1436,9 +1457,10 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
                 } catch { /* ignore */ }
                 this.markdownFoldScopeHandlers.delete(scope);
             }
+            this.purgeTaggedHandlersOnScope(scope);
 
             const handler = scope.register(binding.modifiers, binding.key, (evt: KeyboardEvent) => {
-                if (!this.settings?.taskFoldToggleMode) return;
+                if (this.isPluginUnloaded || !this.settings?.taskFoldToggleMode) return;
                 if (document.querySelector(".modal-container")) return;
                 if (evt.repeat || evt.isComposing || evt.keyCode === 229) {
                     return false;
@@ -1447,6 +1469,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
                 this.toggleMarkdownNoteFold(targetMv);
                 return false;
             });
+            (handler as KeymapEventHandler & { __fluentFoldToggleHandler?: boolean }).__fluentFoldToggleHandler = true;
             this.markdownFoldScopeHandlers.set(scope, { shortcut: shortcutStr, handler });
         }
 

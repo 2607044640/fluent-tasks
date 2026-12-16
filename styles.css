@@ -965,7 +965,6 @@
 
 .task-item.selected {
     background-color: var(--todo-hover-bg);
-    border-left: 2px solid var(--todo-accent);
 }
 
 .task-item.completed {
@@ -10253,9 +10252,9 @@ body.fluent-zen-chrome .steps-modal-item:focus-within .steps-modal-right-control
    ========================================================================== */
 body.fluent-zen-main-list .main-container .task-item .task-left-controls > *,
 body.fluent-zen-main-list .main-container .task-item .task-right-controls > *,
-body.fluent-zen-main-list .main-container .task-item .task-inline-step-checkbox,
 body.fluent-zen-main-list .detail-container .title-row .checkbox,
-body.fluent-zen-main-list .detail-container .step-item .checkbox {
+body.fluent-zen-main-list .detail-container .step-item .checkbox,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item .checkbox {
     opacity: 0.14;
     transition: opacity 150ms ease-out;
 }
@@ -10285,14 +10284,14 @@ body.fluent-zen-main-list .main-container .task-item .task-right-controls > *:ho
 body.fluent-zen-main-list .main-container .task-item .task-right-controls > *:focus-visible,
 body.fluent-zen-main-list .main-container .task-item .task-right-controls > *:focus-within,
 body.fluent-zen-main-list .main-container .task-item .task-right-controls > .task-weight-control.is-editing,
-body.fluent-zen-main-list .main-container .task-item .task-inline-step-checkbox:hover,
-body.fluent-zen-main-list .main-container .task-item .task-inline-step-checkbox:focus-visible,
 body.fluent-zen-main-list .main-container .completed-header:hover,
 body.fluent-zen-main-list .main-container .completed-header:focus-visible,
 body.fluent-zen-main-list .detail-container .title-row .checkbox:hover,
 body.fluent-zen-main-list .detail-container .title-row .checkbox:focus-visible,
 body.fluent-zen-main-list .detail-container .step-item .checkbox:hover,
 body.fluent-zen-main-list .detail-container .step-item .checkbox:focus-visible,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item .checkbox:hover,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item .checkbox:focus-visible,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item .steps-modal-checkbox:hover,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item .steps-modal-checkbox:focus-visible {
     opacity: 1;
@@ -10302,6 +10301,9 @@ body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item .steps-m
 body.fluent-zen-main-list .detail-container .step-item .step-drag-handle,
 body.fluent-zen-main-list .detail-container .step-item:hover .step-drag-handle,
 body.fluent-zen-main-list .detail-container .step-item:focus-within .step-drag-handle,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item .step-drag-handle,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item:hover .step-drag-handle,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item:focus-within .step-drag-handle,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item .steps-modal-drag-handle,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item:hover .steps-modal-drag-handle,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item:focus-within .steps-modal-drag-handle {
@@ -10313,6 +10315,9 @@ body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item:focus-wi
 body.fluent-zen-main-list .detail-container .step-item .step-right-controls,
 body.fluent-zen-main-list .detail-container .step-item:hover .step-right-controls,
 body.fluent-zen-main-list .detail-container .step-item:focus-within .step-right-controls,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item .step-right-controls,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item:hover .step-right-controls,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item:focus-within .step-right-controls,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item .steps-modal-right-controls,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item:hover .steps-modal-right-controls,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item:focus-within .steps-modal-right-controls {
@@ -10323,6 +10328,9 @@ body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item:focus-wi
 body.fluent-zen-main-list .detail-container .step-item:hover .step-drag-handle:hover,
 body.fluent-zen-main-list .detail-container .step-item .step-drag-handle:hover,
 body.fluent-zen-main-list .detail-container .step-item .step-drag-handle:focus-visible,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item:hover .step-drag-handle:hover,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item .step-drag-handle:hover,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item .step-drag-handle:focus-visible,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item:hover .steps-modal-drag-handle:hover,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item .steps-modal-drag-handle:hover,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item .steps-modal-drag-handle:focus-visible {
@@ -10333,6 +10341,9 @@ body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item .steps-m
 body.fluent-zen-main-list .detail-container .step-item:hover .step-right-controls:hover,
 body.fluent-zen-main-list .detail-container .step-item .step-right-controls:hover,
 body.fluent-zen-main-list .detail-container .step-item .step-right-controls:focus-within,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item:hover .step-right-controls:hover,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item .step-right-controls:hover,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item .step-right-controls:focus-within,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item:hover .steps-modal-right-controls:hover,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item .steps-modal-right-controls:hover,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item .steps-modal-right-controls:focus-within {
@@ -10343,11 +10354,13 @@ body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item .steps-m
 body.fluent-zen-main-list .detail-container .step-item:hover,
 body.fluent-zen-main-list .task-detail-floating-modal .detail-container .step-item:hover,
 body.fluent-zen-main-list .task-detail-floating-modal.is-fullscreen .detail-container .step-item:hover,
+body.fluent-zen-main-list .main-container .task-inline-steps .step-item:hover,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-item:hover {
     background-color: rgba(128, 128, 128, 0.03);
 }
 
 body.fluent-zen-main-list .detail-container .detail-step-md-preview.fluent-md-preview:hover,
+body.fluent-zen-main-list .main-container .task-inline-steps .detail-step-md-preview.fluent-md-preview:hover,
 body.fluent-zen-main-list .task-steps-modal-container .steps-modal-md-preview.fluent-md-preview:hover {
     background-color: transparent;
 }
@@ -10362,7 +10375,10 @@ body.fluent-zen-main-list .detail-container .detail-note-md-preview.fluent-md-pr
     body.fluent-zen-main-list .main-container .add-task-container:not(.is-editing),
     body.fluent-zen-main-list .main-container .task-item .task-left-controls > *,
     body.fluent-zen-main-list .main-container .task-item .task-right-controls > *,
-    body.fluent-zen-main-list .main-container .task-item .task-inline-step-checkbox,
+    body.fluent-zen-main-list .main-container .task-inline-steps .step-item .checkbox,
+    body.fluent-zen-main-list .main-container .task-inline-steps .step-item .step-drag-handle,
+    body.fluent-zen-main-list .main-container .task-inline-steps .step-item .step-right-controls,
+    body.fluent-zen-main-list .main-container .task-inline-steps .step-item,
     body.fluent-zen-main-list .main-container .completed-header,
     body.fluent-zen-main-list .detail-container .title-row .checkbox,
     body.fluent-zen-main-list .detail-container .step-item .checkbox,
@@ -11098,15 +11114,15 @@ body .task-detail-floating-modal .meta-chip mark.task-steps-search-mark.is-activ
     color: var(--text-faint, var(--todo-text-muted));
 }
 
-/* Inline SideSteps (Expanded Fold State) */
+/* Inline SideSteps (Expanded Fold State — full parity with Detail SideSteps) */
 .task-inline-steps {
     margin-top: 8px;
     margin-bottom: 4px;
-    padding-left: 12px;
+    padding-left: 10px;
     border-left: 1.5px solid var(--background-modifier-border, rgba(255, 255, 255, 0.14));
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     min-width: 0;
     width: 100%;
     box-sizing: border-box;
@@ -11117,74 +11133,125 @@ body .task-detail-floating-modal .meta-chip mark.task-steps-search-mark.is-activ
     margin-bottom: 0;
 }
 
-.task-inline-step {
+.inline-steps-list {
+    position: relative;
+    width: 100%;
     display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 2px 6px 2px 4px;
-    border-radius: 5px;
+    flex-direction: column;
+}
+
+.task-inline-steps .step-item {
+    padding: 6px 10px;
+    margin-bottom: 2px;
+}
+
+.task-inline-steps .step-item.is-step-collapsed {
+    padding: 2px 10px;
+    margin-bottom: 2px;
+    min-height: 22px;
+}
+
+.task-inline-steps .step-left-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.task-inline-steps .step-content-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
     min-width: 0;
-    cursor: pointer;
-    transition: background-color 120ms ease-out, opacity 120ms ease-out;
+    gap: 4px;
 }
 
-.task-inline-step:hover {
-    background-color: var(--background-modifier-hover, rgba(255, 255, 255, 0.05));
+.task-inline-steps .inline-add-step-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 2px 0 4px 0;
 }
 
-.task-inline-step.is-done {
-    opacity: 0.48;
-    text-decoration: none;
+.task-inline-steps .inline-add-step-card .add-step-row {
+    padding: 6px 10px;
+    border-radius: var(--todo-radius, 6px);
 }
 
-.task-inline-step-checkbox {
-    display: inline-flex;
+.task-inline-steps .inline-add-step-card .add-step-row:hover,
+.task-inline-steps .inline-add-step-card .add-step-row:focus-within {
+    background-color: var(--todo-hover-bg, rgba(255, 255, 255, 0.04));
+}
+
+.task-inline-steps.is-center-aligned .step-item {
+    position: relative;
+    width: 100%;
+    display: flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
-    margin-top: 2px;
-    color: var(--text-muted, var(--todo-text-muted));
-    opacity: 0.78;
-    cursor: pointer;
-    transition: color 120ms ease-out, opacity 120ms ease-out;
 }
 
-.task-inline-step-checkbox:hover,
-.task-inline-step.is-done .task-inline-step-checkbox {
-    color: var(--todo-accent);
-    opacity: 1;
-}
-
-.task-inline-step-text {
-    flex: 1 1 auto;
-    min-width: 0;
-    font-size: 13px;
-    line-height: 1.48;
-    color: var(--text-normal, var(--todo-text-main));
-    overflow-wrap: anywhere;
-    word-break: break-word;
-}
-
-.task-inline-step-text.fluent-md-content > :first-child {
-    margin-top: 0;
-}
-
-.task-inline-step-text.fluent-md-content > :last-child {
-    margin-bottom: 0;
-}
-
-.task-inline-step-text.fluent-md-content .fluent-md-p {
+.task-inline-steps.is-center-aligned .step-left-controls {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
     margin: 0;
+    z-index: 2;
 }
 
-.task-inline-step-img-badge {
-    display: inline-flex;
+.task-inline-steps.is-center-aligned .step-content-col {
+    width: 100%;
+    padding: 0 48px;
+    box-sizing: border-box;
     align-items: center;
-    gap: 2px;
-    flex-shrink: 0;
-    margin-top: 3px;
-    font-size: 11px;
-    color: var(--text-faint, var(--todo-text-muted));
+    text-align: center;
+}
+
+.task-inline-steps.is-center-aligned .step-item textarea,
+.task-inline-steps.is-center-aligned .step-item textarea::placeholder {
+    text-align: center !important;
+}
+
+.task-inline-steps.is-center-aligned .step-right-controls {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+    z-index: 2;
+}
+
+.task-inline-steps.is-center-aligned .inline-add-step-card {
+    align-items: center;
+    width: 100%;
+}
+
+.task-inline-steps.is-center-aligned .add-step-row {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.task-inline-steps.is-center-aligned .add-step-row svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+    z-index: 2;
+}
+
+.task-inline-steps.is-center-aligned .add-step-input,
+.task-inline-steps.is-center-aligned .add-step-input::placeholder {
+    text-align: center !important;
+}
+
+.task-inline-steps.is-center-aligned .add-step-input {
+    width: 100% !important;
+    padding: 4px 48px !important;
 }
 
 .ft-shortcut-recorder-input {
@@ -11198,8 +11265,10 @@ body .task-detail-floating-modal .meta-chip mark.task-steps-search-mark.is-activ
     .main-container .task-fold-chevron,
     .main-container .task-fold-toggle,
     .main-container .task-fold-ellipsis,
-    .main-container .task-inline-step,
-    .main-container .task-inline-step-checkbox,
+    .main-container .task-inline-steps .step-item,
+    .main-container .task-inline-steps .step-item .checkbox,
+    .main-container .task-inline-steps .step-item .step-drag-handle,
+    .main-container .task-inline-steps .step-item .step-right-controls,
     .fluent-list-desc-icon {
         transition: none;
     }

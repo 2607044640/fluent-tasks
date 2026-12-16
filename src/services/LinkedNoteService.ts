@@ -861,12 +861,9 @@ export class LinkedNoteService {
         const targetFolder = this.getTaskNotesFolder(effectiveCategoryPath);
         await this.ensureFolderExists(app, targetFolder);
 
-        // 3. Initial note content with frontmatter title + metaTag in tags
+        // 3. Initial note content with frontmatter title + metaTag in tags (blank body, never copies task.note)
         const escapedTitle = JSON.stringify(task.title || "");
-        const noteBody = task.note ? task.note.trim() : "";
-        const content = noteBody
-            ? `---\ntitle: ${escapedTitle}\ntags:\n  - ${metaTag}\n---\n\n${noteBody}\n`
-            : `---\ntitle: ${escapedTitle}\ntags:\n  - ${metaTag}\n---\n\n`;
+        const content = `---\ntitle: ${escapedTitle}\ntags:\n  - ${metaTag}\n---\n\n`;
 
         // 4. Create note file in vault at standardPath
         if (dataService) {

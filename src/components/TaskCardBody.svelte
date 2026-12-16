@@ -1,11 +1,12 @@
 <script lang="ts">
     import type { App } from "obsidian";
-    import { STARRED_CATEGORY_PATH, type CategoryInfo, type TaskItem } from "../types";
-    import { cleanDisplayTitle, getStepImages, getTitleImages } from "../utils/imageAttachmentUtils";
+    import { STARRED_CATEGORY_PATH, type CategoryInfo, type TaskItem, type TaskStep, type TrashedImageBackup } from "../types";
+    import { getTitleImages } from "../utils/imageAttachmentUtils";
     import { renderTaskMarkdown } from "../utils/markdownRenderUtils";
     import type { PopoverContentType } from "../utils/popoverUtils";
     import { getTaskMetaVisibility, type TaskFoldRenderMeta } from "../utils/taskFoldUtils";
     import TaskImageStrip from "./TaskImageStrip.svelte";
+    import InlineStepsList from "./InlineStepsList.svelte";
 
     export let task: TaskItem;
     export let foldMeta: TaskFoldRenderMeta;
@@ -15,9 +16,17 @@
     export let wrapTaskTitles: boolean;
     export let centerAlignTasks: boolean;
     export let hideDetailBadge: boolean;
+    export let collapseCompletedSteps: boolean = true;
+    export let minimalPlaceholders: boolean = false;
 
     export let onToggleFold: (taskId: string) => void;
-    export let onToggleInlineStep: (task: TaskItem, stepIndex: number) => void;
+    export let onCommitInlineSteps: (
+        task: TaskItem,
+        nextSteps: TaskStep[],
+        meta?: { deletedStep?: TaskStep; deletedIndex?: number }
+    ) => Promise<TrashedImageBackup[]>;
+    export let onSaveStepImage: (file: File, categoryPath: string) => Promise<string | null>;
+    export let onCleanupOrphanImage: (imageRef: string) => Promise<void>;
     export let onOpenStepsModal: (task: TaskItem) => void;
     export let onSelectTask: (task: TaskItem) => void;
     export let onJumpToSourceCategory: (filepath?: string) => void;
@@ -29,8 +38,17 @@
     export let onTitleMouseLeave: () => void;
     export let onRemoveTitleImage: (task: TaskItem, imgRef: string) => void;
     export let onCutTitleImage: (task: TaskItem, imgRef: string) => void;
-    export let onHoverThumbnail: (task: TaskItem, imgRef: string, isHovered: boolean) => void;
+    export let onHoverThumbnail: (
+        task: TaskItem,
+        imgRef: string,
+        isHovered: boolean,
+        onCut?: () => void | Promise<void>
+    ) => void;
     export let onReorderTitleImages: (task: TaskItem, newImages: string[]) => void;
+
+    $: targetCatPath = (currentCategory?.filepath === STARRED_CATEGORY_PATH && task.sourceFilepath)
+        ? task.sourceFilepath
+        : (currentCategory?.filepath || task.sourceFilepath || "");
 
     $: isStarredList = currentCategory?.filepath === STARRED_CATEGORY_PATH;
     $: foldedMeta = getTaskMetaVisibility(task, {
@@ -192,60 +210,19 @@
             </span>
         {/if}
         {#if foldMeta.showInlineSteps}
-            <div class="task-inline-steps" on:pointerdown|stopPropagation>
-                {#each task.steps as step, sIdx (step.id || sIdx)}
-                    {@const stepDisplayText = (cleanDisplayTitle(step.text) || step.text || "").trim()}
-                    {@const stepImageCount = getStepImages(step).length}
-                    <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-                    <div class="task-inline-step" class:is-done={step.done}
-                         on:click|stopPropagation={(e) => {
-                             if (e.target instanceof HTMLElement && e.target.closest("a")) return;
-                             onOpenStepsModal(task);
-                         }}>
-                        <span class="task-inline-step-checkbox"
-                              role="checkbox"
-                              aria-checked={step.done}
-                              tabindex="0"
-                              title={step.done ? "Mark step incomplete" : "Complete step"}
-                              on:pointerdown|stopPropagation
-                              on:click|stopPropagation={() => onToggleInlineStep(task, sIdx)}
-                              on:keydown|stopPropagation={(e) => {
-                                  if (e.key === "Enter" || e.key === " ") {
-                                      e.preventDefault();
-                                      onToggleInlineStep(task, sIdx);
-                                  }
-                              }}>
-                            {#if step.done}
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--todo-accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="12" cy="12" r="9.5"/>
-                                    <polyline points="8.5 12.2 11 14.8 16 9.5"/>
-                                </svg>
-                            {:else}
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <circle cx="12" cy="12" r="9.5"/>
-                                </svg>
-                            {/if}
-                        </span>
-                        {#if enableMarkdownRendering}
-                            <div class="task-inline-step-text fluent-md-content">
-                                {@html renderTaskMarkdown(stepDisplayText || "(Empty step)")}
-                            </div>
-                        {:else}
-                            <span class="task-inline-step-text">{stepDisplayText || "(Empty step)"}</span>
-                        {/if}
-                        {#if stepImageCount > 0}
-                            <span class="task-inline-step-img-badge" title={`${stepImageCount} image(s)`}>
-                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                                    <circle cx="8.5" cy="8.5" r="1.5"/>
-                                    <polyline points="21 15 16 10 5 21"/>
-                                </svg>
-                                {#if stepImageCount > 1}<span>{stepImageCount}</span>{/if}
-                            </span>
-                        {/if}
-                    </div>
-                {/each}
-            </div>
+            <InlineStepsList
+                {task}
+                {actualApp}
+                categoryFilepath={targetCatPath}
+                {enableMarkdownRendering}
+                {centerAlignTasks}
+                {collapseCompletedSteps}
+                {minimalPlaceholders}
+                onCommitSteps={onCommitInlineSteps}
+                onSaveStepImage={onSaveStepImage}
+                onCleanupOrphanImage={onCleanupOrphanImage}
+                onHoverThumbnail={onHoverThumbnail}
+            />
         {/if}
         {#if expandedMeta.showMetaRow}
             <div class="task-meta-row">
