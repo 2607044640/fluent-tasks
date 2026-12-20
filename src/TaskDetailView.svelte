@@ -1421,6 +1421,46 @@
                     new Notice(t("unlink_task_note_success"));
                 });
         });
+        menu.addItem((item: any) => {
+            item.setTitle(t("unlink_and_delete_task_note"))
+                .setIcon("trash-2")
+                .setWarning(true)
+                .onClick(async () => {
+                    if (!task || !plugin?.app) return;
+                    const currentTask = task;
+                    const effectiveCategory = (categoryFilepath === STARRED_CATEGORY_PATH && currentTask.sourceFilepath)
+                        ? currentTask.sourceFilepath
+                        : categoryFilepath;
+                    let file = LinkedNoteService.resolveTaskNoteFile(plugin.app, currentTask, effectiveCategory);
+                    if (!file && currentTask.id) {
+                        file = await LinkedNoteService.findFileByTaskIdAsync(plugin.app, currentTask.id, effectiveCategory);
+                    }
+                    let trashedFileName: string | null = null;
+                    if (file && !LinkedNoteService.isCategoryListFile(file)) {
+                        try {
+                            await LinkedNoteService.trashTaskNoteFile(plugin.app, file);
+                            trashedFileName = file.name;
+                        } catch (err: any) {
+                            console.error("Failed to trash task note:", err);
+                            new Notice(t("unlink_and_delete_task_note_failed", err?.message || String(err)));
+                            return;
+                        }
+                    }
+                    delete currentTask.task_note;
+                    if (currentTask.note_link && LinkedNoteService.isHardBoundNote(currentTask.note_link)) {
+                        delete currentTask.note_link;
+                    }
+                    if (task?.id === currentTask.id) {
+                        task = currentTask;
+                    }
+                    await immediateSave();
+                    new Notice(
+                        trashedFileName
+                            ? t("unlink_and_delete_task_note_success", trashedFileName)
+                            : t("unlink_and_delete_task_note_missing")
+                    );
+                });
+        });
         menu.showAtMouseEvent(e);
     }
 

@@ -69,6 +69,10 @@ const zhCn: typeof en = {
     open_task_note: "打开任务笔记",
     unlink_task_note: "取消关联专属笔记",
     unlink_task_note_success: "已取消专属笔记关联",
+    unlink_and_delete_task_note: "取消关联并删除任务笔记",
+    unlink_and_delete_task_note_success: "已取消关联并将任务笔记移入废纸篓: {0}",
+    unlink_and_delete_task_note_missing: "已取消关联（原任务笔记文件已不存在）",
+    unlink_and_delete_task_note_failed: "将任务笔记移入废纸篓失败: {0}",
 
     // Legacy Aliases
     linked_note_tooltip_exists: "任务专属笔记: {0} (点击跳转，悬停预览，右键管理)",

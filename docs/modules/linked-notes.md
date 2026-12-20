@@ -8,7 +8,7 @@ Optional hard-bound Markdown notes under `TodoData/<ListName>/` with YAML `taskI
 |---|---|---|
 | `LinkedNoteService` (`src/services/LinkedNoteService.ts`) | Path sanitize, folder ensure, create/open note, title ↔ filename sync, rename echo suppression | Task list parse, recurrence |
 | `ConfirmDeleteLinkedNoteModal` + `promptDeleteTaskWithLinkedNote` | Ask keep/trash note when deleting a task that resolves to a `TFile` | Sidebar tree |
-| `TaskDetailView` header button | Create or open `task.note_link`; hover-link preview; context menu unlink | Implementing rename math (delegates to service) |
+| `TaskDetailView` header button | Create or open `task.note_link`; hover-link preview; context menu unlink / unlink+delete | Implementing rename math (delegates to service) |
 | `FluentTasksPlugin` vault `rename` | Call `syncNoteRenameToTasks` unless `isInternalRename` | Creating notes |
 
 ## Key Invariants
@@ -37,6 +37,7 @@ Optional hard-bound Markdown notes under `TodoData/<ListName>/` with YAML `taskI
 | `findFileByTaskId` / `findFileByTaskIdAsync` | `(app, taskId, categoryFilepath?): TFile \| null` | Metadata / vault frontmatter lookup |
 | `resolveLinkedNoteFile` | `(app, noteLink?, sourcePath?, taskId?): TFile \| null` | Path lookup with `taskId` fallback |
 | `openLinkedNoteFile` | `(app, file): Promise<void>` | Focus existing markdown leaf or `getLeaf("tab").openFile` |
+| `trashTaskNoteFile` | `(app, file): Promise<"local-trash" \| "file-manager">` | Moves note to `.trash/` if `obsidian-trash-explorer` is active, else `fileManager.trashFile` |
 | `getAvailableNotePath` | `(app, folder, baseTitle, currentFilePath?): string` | None (lookup) |
 | `createOrGetLinkedNote` | `(app, task, categoryFilepath, dataService?)` | May create folder + `.md` named `<List>_<SanitizedTitle>` with tag `<title5>_<List>_<Group>_<id>` |
 | `syncTaskTitleToNote` | `(app, task, categoryFilepath, dataService?)` | May `renameFile`, auto-heals `note_link` |

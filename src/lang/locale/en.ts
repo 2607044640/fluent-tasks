@@ -67,6 +67,10 @@ const en = {
     open_task_note: "Open task note",
     unlink_task_note: "Unlink task note",
     unlink_task_note_success: "Task note unlinked successfully",
+    unlink_and_delete_task_note: "Unlink and delete task note",
+    unlink_and_delete_task_note_success: "Task note unlinked and moved to trash: {0}",
+    unlink_and_delete_task_note_missing: "Task note unlinked (note file was already missing)",
+    unlink_and_delete_task_note_failed: "Failed to move task note to trash: {0}",
 
     // Legacy Aliases
     linked_note_tooltip_exists: "Task note: {0} (Click to open, hover to preview, right-click to manage)",

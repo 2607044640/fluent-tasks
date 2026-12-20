@@ -677,6 +677,30 @@ export class LinkedNoteService {
         return rel.includes("/") && !this.isCategoryListFile(clean.endsWith(".md") ? clean : `${clean}.md`);
     }
 
+    /** Returns true if the Obsidian Trash Explorer plugin is installed/enabled (uses `.trash/`). */
+    static hasTrashExplorerPlugin(app: App): boolean {
+        const pluginsApi = (app as unknown as {
+            plugins?: { plugins?: Record<string, unknown>; enabledPlugins?: Set<string> };
+        }).plugins;
+        return Boolean(
+            pluginsApi?.plugins?.["obsidian-trash-explorer"] ||
+            pluginsApi?.enabledPlugins?.has?.("obsidian-trash-explorer")
+        );
+    }
+
+    /**
+     * Move a dedicated task note file to Obsidian's local `.trash/` folder when
+     * `obsidian-trash-explorer` is active, otherwise use Obsidian's configured trashFile.
+     */
+    static async trashTaskNoteFile(app: App, file: TFile): Promise<"local-trash" | "file-manager"> {
+        if (this.hasTrashExplorerPlugin(app)) {
+            await app.vault.trash(file, false);
+            return "local-trash";
+        }
+        await app.fileManager.trashFile(file);
+        return "file-manager";
+    }
+
     /**
      * Open or focus a linked note file in a tab without displacing active view
      */
