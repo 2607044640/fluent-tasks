@@ -1464,6 +1464,221 @@
         menu.showAtMouseEvent(e);
     }
 
+    async function copyMetaText(text: string): Promise<void> {
+        if (!text) return;
+        const ok = await copyTextToClipboard(text);
+        if (ok) {
+            new Notice(t("meta_chip_copied"));
+        }
+    }
+
+    function handleWhyChipContextMenu(e: MouseEvent, whyItem: string, idx: number) {
+        if (!task) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const menu = new Menu();
+        menu.addItem((item) => {
+            item.setTitle(t("meta_chip_edit"))
+                .setIcon("pencil")
+                .onClick(() => {
+                    openAddMetaModal("why", idx);
+                });
+        });
+        menu.addItem((item) => {
+            item.setTitle(t("meta_chip_copy"))
+                .setIcon("copy")
+                .onClick(() => {
+                    void copyMetaText(whyItem);
+                });
+        });
+        menu.addSeparator();
+        menu.addItem((item) => {
+            item.setTitle(t("meta_chip_delete"))
+                .setIcon("trash-2")
+                .setWarning(true)
+                .onClick(() => {
+                    void deleteWhyEntry(idx);
+                });
+        });
+        menu.showAtMouseEvent(e);
+    }
+
+    function handleNoteChipContextMenu(e: MouseEvent, noteItem: string, idx: number) {
+        if (!task || !plugin?.app) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const menu = new Menu();
+        menu.addItem((item) => {
+            item.setTitle(t("meta_chip_open_note"))
+                .setIcon("file-text")
+                .onClick(async () => {
+                    await handleTestOpenNote(noteItem);
+                    if (isModal) {
+                        closePanel();
+                    }
+                });
+        });
+        menu.addItem((item) => {
+            item.setTitle(t("meta_chip_edit"))
+                .setIcon("pencil")
+                .onClick(() => {
+                    openAddMetaModal("note_link", idx);
+                });
+        });
+        menu.addItem((item) => {
+            item.setTitle(t("meta_chip_copy"))
+                .setIcon("copy")
+                .onClick(() => {
+                    void copyMetaText(noteItem);
+                });
+        });
+        menu.addSeparator();
+        menu.addItem((item) => {
+            item.setTitle(t("unlink_note"))
+                .setIcon("unlink")
+                .onClick(async () => {
+                    await deleteNoteLinkEntry(idx);
+                    new Notice(t("unlink_note_success"));
+                });
+        });
+        menu.addItem((item) => {
+            item.setTitle(t("unlink_and_delete_note"))
+                .setIcon("trash-2")
+                .setWarning(true)
+                .onClick(async () => {
+                    if (!task || !plugin?.app) return;
+                    const currentTask = task;
+                    const effectiveCategory = (categoryFilepath === STARRED_CATEGORY_PATH && currentTask.sourceFilepath)
+                        ? currentTask.sourceFilepath
+                        : categoryFilepath;
+                    const file = LinkedNoteService.resolveLinkedNoteFile(
+                        plugin.app,
+                        noteItem,
+                        effectiveCategory
+                    );
+                    let trashedFileName: string | null = null;
+                    if (file && !LinkedNoteService.isCategoryListFile(file)) {
+                        try {
+                            await LinkedNoteService.trashTaskNoteFile(plugin.app, file);
+                            trashedFileName = file.name;
+                        } catch (err: any) {
+                            console.error("Failed to trash linked note:", err);
+                            new Notice(t("unlink_and_delete_task_note_failed", err?.message || String(err)));
+                            return;
+                        }
+                    }
+                    await deleteNoteLinkEntry(idx);
+                    new Notice(
+                        trashedFileName
+                            ? t("unlink_and_delete_task_note_success", trashedFileName)
+                            : t("unlink_and_delete_task_note_missing")
+                    );
+                });
+        });
+        menu.showAtMouseEvent(e);
+    }
+
+    function handleSvgChipContextMenu(e: MouseEvent, svgItem: string, idx: number) {
+        if (!task || !plugin?.app) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const resolved = resolveSvgItem(svgItem);
+        const svgFile = resolveSourceFileFromSvg(svgItem);
+        const menu = new Menu();
+        if (!resolved.isInline && resolved.cleanPath) {
+            menu.addItem((item) => {
+                item.setTitle(t("meta_chip_open_svg"))
+                    .setIcon("file-text")
+                    .onClick(() => {
+                        handleOpenSvgFile(resolved);
+                        if (isModal) {
+                            closePanel();
+                        }
+                    });
+            });
+        }
+        menu.addItem((item) => {
+            item.setTitle(t("meta_chip_edit"))
+                .setIcon("pencil")
+                .onClick(() => {
+                    openAddMetaModal("svg", idx);
+                });
+        });
+        menu.addItem((item) => {
+            item.setTitle(t("meta_chip_copy"))
+                .setIcon("copy")
+                .onClick(() => {
+                    void copyMetaText(svgItem);
+                });
+        });
+        menu.addSeparator();
+        menu.addItem((item) => {
+            item.setTitle(t("meta_chip_unlink_svg"))
+                .setIcon("unlink")
+                .onClick(() => {
+                    void deleteSvgEntry(idx);
+                });
+        });
+        if (svgFile && !LinkedNoteService.isCategoryListFile(svgFile)) {
+            menu.addItem((item) => {
+                item.setTitle(t("meta_chip_unlink_and_delete_svg"))
+                    .setIcon("trash-2")
+                    .setWarning(true)
+                    .onClick(async () => {
+                        if (!plugin?.app) return;
+                        try {
+                            await LinkedNoteService.trashTaskNoteFile(plugin.app, svgFile);
+                            await deleteSvgEntry(idx);
+                            new Notice(t("meta_chip_svg_trashed", svgFile.name));
+                        } catch (err: any) {
+                            console.error("Failed to trash SVG file:", err);
+                            new Notice(t("meta_chip_svg_trash_failed", err?.message || String(err)));
+                        }
+                    });
+            });
+        }
+        menu.showAtMouseEvent(e);
+    }
+
+    function handleCustomChipContextMenu(e: MouseEvent, key: string, value: unknown) {
+        if (!task) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const strVal = value === null || value === undefined ? "" : String(value);
+        const menu = new Menu();
+        menu.addItem((item) => {
+            item.setTitle(t("meta_chip_edit"))
+                .setIcon("pencil")
+                .onClick(() => {
+                    openAddMetaModal("custom", key);
+                });
+        });
+        menu.addItem((item) => {
+            item.setTitle(t("meta_chip_copy_value"))
+                .setIcon("copy")
+                .onClick(() => {
+                    void copyMetaText(strVal);
+                });
+        });
+        menu.addItem((item) => {
+            item.setTitle(t("meta_chip_copy_pair"))
+                .setIcon("clipboard-copy")
+                .onClick(() => {
+                    void copyMetaText(`${key}: ${strVal}`);
+                });
+        });
+        menu.addSeparator();
+        menu.addItem((item) => {
+            item.setTitle(t("meta_chip_delete"))
+                .setIcon("trash-2")
+                .setWarning(true)
+                .onClick(() => {
+                    void deleteCustomKey(key);
+                });
+        });
+        menu.showAtMouseEvent(e);
+    }
+
     // =============================================
     // Image Attachment Helpers
     // =============================================
@@ -2224,7 +2439,7 @@
         }
         if (!plugin?.app?.fileManager) return;
         try {
-            await plugin.app.fileManager.trashFile(file);
+            await LinkedNoteService.trashTaskNoteFile(plugin.app, file);
             new Notice(`已将源文件移至废纸篓: ${file.name}`);
         } catch (err: any) {
             console.error("Failed to trash file:", err);
@@ -2946,6 +3161,7 @@
                         <!-- svelte-ignore a11y-no-static-element-interactions -->
                         <div class="meta-chip why-chip" title={whyItem}
                              on:click={() => openAddMetaModal('why', idx)}
+                             on:contextmenu={(e) => handleWhyChipContextMenu(e, whyItem, idx)}
                              role="button" tabindex="0">
                             <span class="chip-label">{getTaskWhys(task).length > 1 ? `Why #${idx + 1}` : 'Why'}</span>
                             <span class="chip-val">
@@ -2967,6 +3183,7 @@
                         <div class="meta-chip note-chip" title={noteItem}
                              on:mouseenter={(e) => handleNoteChipHover(e, noteItem)}
                              on:click={() => openAddMetaModal('note_link', idx)}
+                             on:contextmenu={(e) => handleNoteChipContextMenu(e, noteItem, idx)}
                              role="button" tabindex="0">
                             <span class="chip-label">{getTaskNoteLinks(task).length > 1 ? `Note #${idx + 1}` : 'Note'}</span>
                             <span class="chip-val">{noteItem}</span>
@@ -2981,6 +3198,7 @@
                         <!-- svelte-ignore a11y-no-static-element-interactions -->
                         <div class="meta-chip svg-chip" title={svgItem}
                              on:click={() => openAddMetaModal('svg', idx)}
+                             on:contextmenu={(e) => handleSvgChipContextMenu(e, svgItem, idx)}
                              role="button" tabindex="0">
                             <span class="chip-label">{task.svgs.length > 1 ? `SVG #${idx + 1}` : 'SVG'}</span>
                             <span class="chip-val">{svgItem.length > 30 ? svgItem.slice(0, 30) + '...' : svgItem}</span>
@@ -3001,6 +3219,7 @@
                         <!-- svelte-ignore a11y-no-static-element-interactions -->
                         <div class="meta-chip custom-chip" title={`${k}: ${v}`}
                              on:click={() => openAddMetaModal('custom', k)}
+                             on:contextmenu={(e) => handleCustomChipContextMenu(e, k, v)}
                              role="button" tabindex="0">
                             <span class="chip-label">
                                 {#if isSearchActive && searchResult && searchResult.customKeyHtmlByKey[k] !== undefined}
