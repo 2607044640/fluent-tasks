@@ -87,7 +87,12 @@ export class BackupService {
             for (const filePath of listing.files) {
                 const normPath = normalizePath(filePath);
                 const fname = normPath.split("/").pop() || "";
-                if (fname === "debug.log" || normPath.includes("/Backups/") || normPath.includes("/.backups/")) {
+                if (
+                    fname === "debug.log" ||
+                    fname === ".staging.json" ||
+                    normPath.includes("/Backups/") ||
+                    normPath.includes("/.backups/")
+                ) {
                     continue;
                 }
                 if (fname.endsWith(".md") || fname.endsWith(".json")) {

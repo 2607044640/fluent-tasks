@@ -175,6 +175,7 @@ export enum EventName {
     SETTINGS_CHANGED = "settings:changed",
     TRIGGER_SIDEBAR_RENAME = "sidebar:trigger-rename",
     REVEAL_SIDEBAR_CATEGORY = "sidebar:reveal-category",
+    STAGED_QUEUE_CHANGED = "staging:changed",
 }
 
 export interface CategoryRenamedPayload {
