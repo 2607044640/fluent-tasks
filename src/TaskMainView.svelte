@@ -133,6 +133,19 @@
     let hasFloatingModalHotkey: boolean = true;
     $: showNoHotkeyWarning = hideLeftSidebar && !hasFloatingModalHotkey;
 
+    // Pending AI Staged Proposals indicator (glowing pulsing green dot beside ⋮)
+    let stagedCount: number = plugin?.stagingService?.getCachedCount?.() ?? 0;
+    let stagedTooltip: string = plugin?.stagingService?.buildSummaryTooltip?.(isChinese()) ?? "";
+
+    function syncStagedIndicator() {
+        stagedCount = plugin?.stagingService?.getCachedCount?.() ?? 0;
+        stagedTooltip = plugin?.stagingService?.buildSummaryTooltip?.(isChinese()) ?? "";
+    }
+
+    function openStagedReviewModal() {
+        plugin?.openStagedReviewModal?.();
+    }
+
     // Focused Lists & Groups State
     let enableFocusedLists: boolean = plugin?.settings?.enableFocusedLists ?? false;
     let focusedPills: FocusedPillItem[] = [];
@@ -2062,6 +2075,11 @@
         EventBus.on(EventName.TASK_DELETED, handleTaskDeleted);
         EventBus.on(EventName.TASK_NAVIGATE, handleTaskNavigate);
         EventBus.on(EventName.SETTINGS_CHANGED, handleSettingsChanged);
+        EventBus.on(EventName.STAGED_QUEUE_CHANGED, syncStagedIndicator);
+        syncStagedIndicator();
+        void plugin?.stagingService?.refreshIfChanged?.().then(() => {
+            syncStagedIndicator();
+        });
         window.addEventListener('pointermove', handleDragPointerMove);
         window.addEventListener('pointerup', handleGlobalPointerUp, true);
         window.addEventListener('pointercancel', handleGlobalPointerUp, true);
@@ -2137,6 +2155,7 @@
         EventBus.off(EventName.TASK_DELETED, handleTaskDeleted);
         EventBus.off(EventName.TASK_NAVIGATE, handleTaskNavigate);
         EventBus.off(EventName.SETTINGS_CHANGED, handleSettingsChanged);
+        EventBus.off(EventName.STAGED_QUEUE_CHANGED, syncStagedIndicator);
     });
 
     // =============================================
@@ -4849,6 +4868,23 @@
                         </span>
                     </div>
                 {:else}
+                    {#if stagedCount > 0}
+                        <button
+                            type="button"
+                            class="staged-review-dot-btn"
+                            title={stagedTooltip}
+                            aria-label={stagedTooltip || `Review ${stagedCount} staged AI changes`}
+                            on:click|stopPropagation={openStagedReviewModal}
+                        >
+                            <span class="staged-dot-beacon" aria-hidden="true">
+                                <span class="staged-dot-ring"></span>
+                                <span class="staged-dot-core"></span>
+                            </span>
+                            {#if stagedCount > 1}
+                                <span class="staged-dot-count">{stagedCount}</span>
+                            {/if}
+                        </button>
+                    {/if}
                     <!-- More options menu (three vertical dots) -->
                     <span class="icon-btn"
                           on:click|stopPropagation={openHeaderMoreMenu}
@@ -5523,18 +5559,37 @@
             </div>
         {/if}
     {:else}
-        {#if showNoHotkeyWarning}
+        {#if showNoHotkeyWarning || stagedCount > 0}
             <div class="main-empty-header-actions">
-                <button class="header-hotkey-warning-pill"
-                        on:click={handleOpenHotkeySettings}
-                        title={t("warn_bind_hotkey_tooltip")}>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                        <line x1="12" y1="9" x2="12" y2="13"/>
-                        <line x1="12" y1="17" x2="12.01" y2="17"/>
-                    </svg>
-                    <span>{t("warn_bind_hotkey_btn")}</span>
-                </button>
+                {#if stagedCount > 0}
+                    <button
+                        type="button"
+                        class="staged-review-dot-btn"
+                        title={stagedTooltip}
+                        aria-label={stagedTooltip || `Review ${stagedCount} staged AI changes`}
+                        on:click|stopPropagation={openStagedReviewModal}
+                    >
+                        <span class="staged-dot-beacon" aria-hidden="true">
+                            <span class="staged-dot-ring"></span>
+                            <span class="staged-dot-core"></span>
+                        </span>
+                        {#if stagedCount > 1}
+                            <span class="staged-dot-count">{stagedCount}</span>
+                        {/if}
+                    </button>
+                {/if}
+                {#if showNoHotkeyWarning}
+                    <button class="header-hotkey-warning-pill"
+                            on:click={handleOpenHotkeySettings}
+                            title={t("warn_bind_hotkey_tooltip")}>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                            <line x1="12" y1="9" x2="12" y2="13"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                        <span>{t("warn_bind_hotkey_btn")}</span>
+                    </button>
+                {/if}
             </div>
         {/if}
         <div class="detail-empty">

@@ -379,7 +379,11 @@ export class StagingService {
         try {
             if (entry.op === "add") {
                 const p = entry.proposedTask;
+                const existingInTarget = await this.dataService.getTasks(entry.categoryFilepath);
+                const canReuseId = Boolean(p.id && !existingInTarget.some((t) => t.id === p.id));
                 const addOptions: Partial<TaskItem> = {
+                    ...(canReuseId ? { id: p.id } : {}),
+                    ...(p.createdAt ? { createdAt: p.createdAt } : {}),
                     completed: Boolean(p.completed),
                     starred: Boolean(p.starred),
                     steps: (p.steps || []).map((s) => ({

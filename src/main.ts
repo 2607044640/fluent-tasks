@@ -32,7 +32,9 @@ import { TaskDetailModal } from "./modals/TaskDetailModal";
 import { BackupModal } from "./modals/BackupModal";
 import { ColorThemeModal } from "./modals/ColorThemeModal";
 import { LayoutModal } from "./modals/LayoutModal";
+import { StagedReviewModal } from "./modals/StagedReviewModal";
 import { BackupService } from "./services/BackupService";
+import { StagingService } from "./services/StagingService";
 import { MARKDOWN_COLOR_FIELDS, normalizeHexColor } from "./utils/markdownRenderUtils";
 import { resolveActiveLayoutPresetId, resolveTaskLayoutConfig } from "./utils/layoutPresetUtils";
 import { DEFAULT_FOLD_ALL_SHORTCUT, toObsidianScopeBinding, type ListFoldState } from "./utils/taskFoldUtils";
@@ -512,6 +514,8 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
     private undoContainerEl: HTMLElement | null = null;
     private undoToastComponent: UndoToastContainer | null = null;
     public historyService!: HistoryService;
+    public stagingService!: StagingService;
+    private activeStagedReviewModal: StagedReviewModal | null = null;
     private historyToastContainerEl: HTMLElement | null = null;
     private historyToastComponent: HistoryToastContainer | null = null;
     private settingsWriteChain: Promise<void> = Promise.resolve();
@@ -588,6 +592,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
     async onload(): Promise<void> {
         // Synchronous initialization before any async awaits
         this.dataService = new DataService(this.app);
+        this.stagingService = new StagingService(this.app, this.dataService);
         this.sidebarCoordinator = new SidebarCoordinator(this);
         this.addSettingTab(new FluentTasksSettingTab(this.app, this));
 
@@ -936,6 +941,14 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
             },
         });
 
+        this.addCommand({
+            id: "open-staged-review-modal",
+            name: "Review staged AI task changes",
+            callback: () => {
+                this.openStagedReviewModal();
+            },
+        });
+
         // FIX: All workspace/vault operations MUST wait until layout is ready.
         // Running them before this causes silent startup crashes on Obsidian boot.
         this.app.workspace.onLayoutReady(() => {
@@ -1198,6 +1211,21 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
             // 1. Immediate recurring tasks rollover check on startup (force=true)
             void this.checkRecurringTasksRollover(true);
 
+            // 1b. Initial staged AI proposals scan + real-time watcher (raw fs event + lightweight stat fallback)
+            void this.stagingService.refreshNow();
+            this.registerEvent(
+                (this.app.vault as unknown as { on: (name: string, cb: (path: string) => void) => any }).on("raw", (rawPath: string) => {
+                    if (typeof rawPath === "string" && rawPath.replace(/\\/g, "/").endsWith("/.staging.json")) {
+                        void this.stagingService.refreshIfChanged();
+                    }
+                })
+            );
+            this.registerInterval(
+                window.setInterval(() => {
+                    void this.stagingService.refreshIfChanged();
+                }, 2500)
+            );
+
             // 2. Schedule recurring tasks check every 10 seconds ("每大概10s检查一下到没到明天")
             this.registerInterval(
                 window.setInterval(() => {
@@ -1208,6 +1236,7 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
             // 3. Check on window focus (when switching back to Obsidian)
             this.registerDomEvent(window, "focus", () => {
                 void this.checkRecurringTasksRollover();
+                void this.stagingService.refreshIfChanged();
             });
 
             // 4. Re-evaluate dark-mode-only Markdown color overrides on Obsidian theme changes
@@ -1297,6 +1326,11 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         // Clean up sidebar coordinator
         this.sidebarCoordinator?.destroy();
 
+        if (this.activeStagedReviewModal) {
+            this.activeStagedReviewModal.close();
+            this.activeStagedReviewModal = null;
+        }
+
         // Clean up EventBus to prevent memory leaks
         EventBus.destroy();
 
@@ -1312,6 +1346,24 @@ export default class FluentTasksPlugin extends Plugin implements ISidebarPluginH
         document.body.setCssProps(this.buildMarkdownColorCssProps(false));
 
         void Logger.log("Fluent Tasks plugin unloaded.");
+    }
+
+    /** Open the floating full-screen AI Staged Review modal. */
+    openStagedReviewModal(): void {
+        if (this.activeStagedReviewModal) {
+            this.activeStagedReviewModal.close();
+            this.activeStagedReviewModal = null;
+        }
+        const modal = new StagedReviewModal(this.app, this);
+        const origOnClose = modal.onClose.bind(modal);
+        modal.onClose = () => {
+            if (this.activeStagedReviewModal === modal) {
+                this.activeStagedReviewModal = null;
+            }
+            origOnClose();
+        };
+        this.activeStagedReviewModal = modal;
+        modal.open();
     }
 
     /** Open the floating full-screen Color Theme Studio modal. */
